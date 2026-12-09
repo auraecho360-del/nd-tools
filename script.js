@@ -2044,3 +2044,63 @@ clearCalculator();
 // =====================================
 
 console.log("ND TOOLS is ready!");
+// =====================================
+// MAKE THE ENTIRE TOOL CARD CLICKABLE
+// =====================================
+
+(function enableWholeToolCards() {
+
+    function prepareToolCards() {
+        document.querySelectorAll(".tool-card").forEach(function (card) {
+            card.setAttribute("tabindex", "0");
+            card.setAttribute("aria-keyshortcuts", "Enter Space");
+        });
+    }
+
+    prepareToolCards();
+
+    document.addEventListener("click", function (event) {
+
+        const card = event.target.closest(".tool-card");
+
+        if (!card) {
+            return;
+        }
+
+        // Let links, buttons, form fields and other controls
+        // keep their own normal behavior.
+        if (event.target.closest(
+            "a, button, input, textarea, select, label"
+        )) {
+            return;
+        }
+
+        const cardLink = card.querySelector(".tool-link");
+
+        if (cardLink && !cardLink.hasAttribute("aria-disabled")) {
+            cardLink.click();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+
+        const card = event.target.closest(".tool-card");
+
+        if (!card || event.target !== card) {
+            return;
+        }
+
+        if (event.key !== "Enter" && event.key !== " ") {
+            return;
+        }
+
+        event.preventDefault();
+
+        const cardLink = card.querySelector(".tool-link");
+
+        if (cardLink && !cardLink.hasAttribute("aria-disabled")) {
+            cardLink.click();
+        }
+    });
+
+})();
