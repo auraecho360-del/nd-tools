@@ -1,3 +1,4 @@
+
 /* ND TOOLS - IMAGE TOOLS
    All image processing happens locally in the browser.
 */
@@ -146,11 +147,49 @@
         overflow: auto;
       }
 
-      .nd-image-preview canvas {
+      .nd-image-stage {
+        position: relative;
+        display: inline-block;
+        max-width: 100%;
+        line-height: 0;
+      }
+
+      .nd-image-stage canvas {
         display: block;
         max-width: 100%;
         max-height: 430px;
         object-fit: contain;
+      }
+
+      .nd-watermark-preview {
+        position: absolute;
+        z-index: 5;
+        left: 80%;
+        top: 85%;
+        transform: translate(-50%, -50%);
+        max-width: 95%;
+        color: white;
+        font-family: Arial, sans-serif;
+        font-weight: bold;
+        line-height: 1.2;
+        white-space: nowrap;
+        text-shadow:
+          -1px -1px 2px #222,
+          1px -1px 2px #222,
+          -1px 1px 2px #222,
+          1px 1px 2px #222;
+        cursor: grab;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+      }
+
+      .nd-watermark-preview:active {
+        cursor: grabbing;
+      }
+
+      .nd-watermark-preview[hidden] {
+        display: none;
       }
 
       .nd-image-status {
@@ -182,6 +221,10 @@
 
         .nd-image-header h2 {
           font-size: 18px;
+        }
+
+        .nd-image-stage canvas {
+          max-height: 350px;
         }
       }
     `;
@@ -275,14 +318,184 @@
     let currentName = "image";
     let loadToken = 0;
 
+    // Watermark position uses normalized image coordinates.
+    let watermarkPosition = {
+      x: 0.8,
+      y: 0.85
+    };
+
+    let watermarkApplied = false;
+    let imageStage = null;
+    let watermarkOverlay = null;
+
     function setStatus(message, error = false) {
       status.textContent = message;
       status.classList.toggle("error", error);
     }
 
+    function updateWatermarkPreview() {
+      if (!watermarkOverlay || !canvas.width) return;
+
+      const isWatermark = toolSelect.value === "watermark";
+
+      if (!isWatermark || watermarkApplied) {
+        watermarkOverlay.hidden = true;
+        return;
+      }
+
+      const textInput =
+        options.querySelector('[name="watermark"]');
+
+      const sizeInput =
+        options.querySelector('[name="size"]');
+
+      const opacityInput =
+        options.querySelector('[name="opacity"]');
+
+      const text = textInput ? textInput.value : "ND TOOLS";
+      const size = sizeInput ? Number(sizeInput.value) : 32;
+      const opacity = opacityInput
+        ? Number(opacityInput.value)
+        : 50;
+
+      const rect = canvas.getBoundingClientRect();
+
+      const scale = rect.width / canvas.width;
+
+      watermarkOverlay.textContent = text || "ND TOOLS";
+
+      watermarkOverlay.style.left =
+        `${watermarkPosition.x * 100}%`;
+
+      watermarkOverlay.style.top =
+        `${watermarkPosition.y * 100}%`;
+
+      watermarkOverlay.style.fontSize =
+        `${Math.max(8, size * scale)}px`;
+
+      watermarkOverlay.style.opacity =
+        String(Math.max(0.05, Math.min(1, opacity / 100)));
+
+      watermarkOverlay.hidden = false;
+    }
+
     function showCanvas() {
       preview.replaceChildren();
-      preview.appendChild(canvas);
+
+      imageStage = document.createElement("div");
+      imageStage.className = "nd-image-stage";
+
+      watermarkOverlay = document.createElement("div");
+      watermarkOverlay.className = "nd-watermark-preview";
+      watermarkOverlay.setAttribute("role", "button");
+      watermarkOverlay.setAttribute(
+        "aria-label",
+        "Drag to move watermark"
+      );
+      watermarkOverlay.setAttribute("tabindex", "0");
+
+      imageStage.appendChild(canvas);
+      imageStage.appendChild(watermarkOverlay);
+
+      preview.appendChild(imageStage);
+
+      // Drag watermark with mouse or touch.
+      let dragging = false;
+
+      watermarkOverlay.addEventListener("pointerdown", event => {
+        if (toolSelect.value !== "watermark") return;
+        if (watermarkApplied) return;
+
+        event.preventDefault();
+
+        dragging = true;
+
+        watermarkOverlay.setPointerCapture(event.pointerId);
+
+        setStatus("Move the watermark to your preferred position.");
+      });
+
+      watermarkOverlay.addEventListener("pointermove", event => {
+        if (!dragging) return;
+
+        const rect = canvas.getBoundingClientRect();
+
+        if (!rect.width || !rect.height) return;
+
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+
+        watermarkPosition.x = Math.max(0, Math.min(1, x));
+        watermarkPosition.y = Math.max(0, Math.min(1, y));
+
+        watermarkApplied = false;
+
+        updateWatermarkPreview();
+      });
+
+      function stopDragging() {
+        if (!dragging) return;
+
+        dragging = false;
+
+        setStatus("Watermark position updated.");
+      }
+
+      watermarkOverlay.addEventListener(
+        "pointerup",
+        stopDragging
+      );
+
+      watermarkOverlay.addEventListener(
+        "pointercancel",
+        stopDragging
+      );
+
+      watermarkOverlay.addEventListener(
+        "lostpointercapture",
+        stopDragging
+      );
+
+      // Keyboard movement for accessibility.
+      watermarkOverlay.addEventListener("keydown", event => {
+        if (toolSelect.value !== "watermark") return;
+
+        const step = event.shiftKey ? 0.05 : 0.01;
+
+        let moved = true;
+
+        if (event.key === "ArrowLeft") {
+          watermarkPosition.x -= step;
+        } else if (event.key === "ArrowRight") {
+          watermarkPosition.x += step;
+        } else if (event.key === "ArrowUp") {
+          watermarkPosition.y -= step;
+        } else if (event.key === "ArrowDown") {
+          watermarkPosition.y += step;
+        } else {
+          moved = false;
+        }
+
+        if (moved) {
+          event.preventDefault();
+
+          watermarkPosition.x = Math.max(
+            0,
+            Math.min(1, watermarkPosition.x)
+          );
+
+          watermarkPosition.y = Math.max(
+            0,
+            Math.min(1, watermarkPosition.y)
+          );
+
+          watermarkApplied = false;
+
+          updateWatermarkPreview();
+        }
+      });
+
+      updateWatermarkPreview();
     }
 
     function createCanvas(width, height) {
@@ -402,6 +615,8 @@
       }
 
       options.innerHTML = html;
+
+      updateWatermarkPreview();
     }
 
     function getNumber(name, fallback) {
@@ -606,6 +821,10 @@
 
           ctx.drawImage(canvas, 0, 0);
 
+          // Use the exact position selected in the preview.
+          const x = watermarkPosition.x * canvas.width;
+          const y = watermarkPosition.y * canvas.height;
+
           ctx.save();
 
           ctx.globalAlpha = opacity / 100;
@@ -613,28 +832,20 @@
           ctx.strokeStyle = "#222222";
           ctx.lineWidth = Math.max(1, size / 15);
           ctx.font = `bold ${size}px Arial`;
-          ctx.textAlign = "right";
-          ctx.textBaseline = "bottom";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
 
-          ctx.strokeText(
-            watermark,
-            canvas.width - 20,
-            canvas.height - 20
-          );
-
-          ctx.fillText(
-            watermark,
-            canvas.width - 20,
-            canvas.height - 20
-          );
+          ctx.strokeText(watermark, x, y);
+          ctx.fillText(watermark, x, y);
 
           ctx.restore();
+
+          watermarkApplied = true;
         }
 
         if (output) {
           canvas = output;
 
-          // Pixel edits use PNG by default.
           if (
             tool !== "compress" &&
             tool !== "convert"
@@ -719,6 +930,13 @@
 
         canvas.getContext("2d").drawImage(image, 0, 0);
 
+        watermarkPosition = {
+          x: 0.8,
+          y: 0.85
+        };
+
+        watermarkApplied = false;
+
         showCanvas();
 
         applyButton.disabled = false;
@@ -760,6 +978,13 @@
 
       outputMime = originalMime;
       outputQuality = 0.92;
+
+      watermarkPosition = {
+        x: 0.8,
+        y: 0.85
+      };
+
+      watermarkApplied = false;
 
       showCanvas();
       renderOptions();
@@ -811,18 +1036,32 @@
       }, outputMime, outputQuality);
     }
 
-    // Image controls
+    // Image controls.
     fileInput.addEventListener("change", () => {
       loadFile(fileInput.files[0]);
     });
 
-    toolSelect.addEventListener("change", renderOptions);
+    toolSelect.addEventListener("change", () => {
+      watermarkApplied = false;
+      renderOptions();
+    });
+
+    // Update the watermark preview when its settings change.
+    options.addEventListener("input", event => {
+      if (
+        event.target.matches(
+          '[name="watermark"], [name="size"], [name="opacity"]'
+        )
+      ) {
+        watermarkApplied = false;
+        updateWatermarkPreview();
+      }
+    });
 
     applyButton.addEventListener("click", applyTool);
     resetButton.addEventListener("click", resetImage);
     downloadButton.addEventListener("click", downloadImage);
 
-    // FIXED: Close button is selected by its class.
     closeButton.addEventListener("click", () => {
       dialog.close();
     });
@@ -862,14 +1101,12 @@
       }
     }
 
-    // Capture the click before category.js handles it.
     document.addEventListener(
       "click",
       openImageTools,
       true
     );
 
-    // Keyboard support.
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && dialog.open) {
         dialog.close();
