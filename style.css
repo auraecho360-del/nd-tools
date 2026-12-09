@@ -790,3 +790,29 @@ textarea:focus-visible {
     position: relative;
     z-index: 1;
 }
+/* =====================================
+   MAKE ENTIRE TOOL CARD CLICKABLE
+===================================== */
+
+.tool-card {
+    position: relative;
+    cursor: pointer;
+}
+
+.tool-card .tool-link {
+    position: static;
+    z-index: auto;
+}
+
+.tool-card .tool-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    display: block;
+    cursor: pointer;
+}
+
+.tool-card:focus-within {
+    outline: 3px solid #6366f1;
+    outline-offset: 4px;
+}
