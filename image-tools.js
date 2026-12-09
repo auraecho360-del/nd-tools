@@ -793,9 +793,11 @@
     resetButton.addEventListener("click", resetImage);
     downloadButton.addEventListener("click", downloadImage);
 
-    $("nd-image-close").addEventListener("click", () => {
-      dialog.close();
-    });
+    // FIX: Close button uses a class, not an ID.
+    dialog.querySelector(".nd-image-close")
+      .addEventListener("click", () => {
+        dialog.close();
+      });
 
     dialog.addEventListener("click", event => {
       if (event.target === dialog) {
@@ -805,7 +807,11 @@
 
     // Open Image Tools from the category card.
     function openImageTools(event) {
-      const card = event.target.closest(".category-card");
+      const target = event.target;
+
+      if (!(target instanceof Element)) return;
+
+      const card = target.closest(".category-card");
 
       if (!card) return;
 
