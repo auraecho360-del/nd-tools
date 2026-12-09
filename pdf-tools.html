@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0b1020">
-<title>PDF Tools — ND TOOLS</title>
+<title>PDF Tools - ND TOOLS</title>
 <link rel="stylesheet" href="style.css">
 <style>
 .pdf-page{width:min(1050px,calc(100% - 30px));margin:45px auto}
@@ -18,298 +18,240 @@
 .pdf-card label{display:block;margin-top:15px;font-weight:600}
 .pdf-status{min-height:45px;margin-top:15px;padding:12px;border-radius:9px;background:var(--surface,#0b1020);overflow-wrap:anywhere}
 .pdf-action:disabled{opacity:.5;cursor:not-allowed}
-.pdf-back{color:var(--primary,#7890ff)}
 @media(max-width:600px){.pdf-page{margin:25px auto}.pdf-card{padding:17px}}
 </style>
 </head>
 <body>
 <main class="pdf-page">
-  <header class="pdf-top">
-    <div>
-      <h1>📄 ND TOOLS — PDF Tools</h1>
-      <p class="pdf-help">Merge, split and optimize your PDF documents.</p>
-    </div>
-    <a href="index.html">← Back to ND TOOLS</a>
-  </header>
+<header class="pdf-top">
+<div>
+<h1>📄 ND TOOLS — PDF Tools</h1>
+<p class="pdf-help">Merge, split and optimize your PDF documents.</p>
+</div>
+<a href="index.html">← Back to ND TOOLS</a>
+</header>
 
-  <section class="pdf-grid">
-    <article class="pdf-card">
-      <h2>📚 PDF Merge</h2>
-      <p>Combine multiple PDF files into one document.</p>
-      <label for="mergeFiles">Select PDF files</label>
-      <input id="mergeFiles" type="file" accept="application/pdf,.pdf" multiple>
-      <button class="pdf-action" id="mergeButton">Merge PDFs</button>
-      <div class="pdf-status" id="mergeStatus" role="status">Select two or more PDF files.</div>
-    </article>
+<section class="pdf-grid">
+<article class="pdf-card">
+<h2>📚 PDF Merge</h2>
+<p>Combine multiple PDF files into one document.</p>
+<label for="mergeFiles">Select PDF files</label>
+<input id="mergeFiles" type="file" accept="application/pdf,.pdf" multiple>
+<button class="pdf-action" id="mergeButton">Merge PDFs</button>
+<div class="pdf-status" id="mergeStatus" role="status">Select two or more PDF files.</div>
+</article>
 
-    <article class="pdf-card">
-      <h2>✂️ PDF Split</h2>
-      <p>Extract the pages you need into a new PDF.</p>
-      <label for="splitFile">Select a PDF file</label>
-      <input id="splitFile" type="file" accept="application/pdf,.pdf">
-      <label for="pageRange">Pages to extract</label>
-      <input id="pageRange" type="text" placeholder="Example: 1-3, 5, 8-10">
-      <p class="pdf-help">Use page numbers separated by commas. Ranges are supported.</p>
-      <button class="pdf-action" id="splitButton">Extract Pages</button>
-      <div class="pdf-status" id="splitStatus" role="status">Choose a PDF and enter its page numbers.</div>
-    </article>
+<article class="pdf-card">
+<h2>✂️ PDF Split</h2>
+<p>Extract the pages you need into a new PDF.</p>
+<label for="splitFile">Select a PDF file</label>
+<input id="splitFile" type="file" accept="application/pdf,.pdf">
+<label for="pageRange">Pages to extract</label>
+<input id="pageRange" type="text" placeholder="Example: 1-3, 5, 8-10">
+<p class="pdf-help">Use page numbers separated by commas. Ranges are supported.</p>
+<button class="pdf-action" id="splitButton">Extract Pages</button>
+<div class="pdf-status" id="splitStatus" role="status">Choose a PDF and enter its page numbers.</div>
+</article>
 
-    <article class="pdf-card">
-      <h2>🗜️ PDF Compress</h2>
-      <p>Optimize PDF structure to try to reduce its file size.</p>
-      <label for="compressFile">Select a PDF file</label>
-      <input id="compressFile" type="file" accept="application/pdf,.pdf">
-      <button class="pdf-action" id="compressButton">Optimize PDF</button>
-      <div class="pdf-status" id="compressStatus" role="status">Choose a PDF to optimize.</div>
-      <p class="pdf-help">Compression results depend on the original PDF. Some files may not become smaller.</p>
-    </article>
-  </section>
+<article class="pdf-card">
+<h2>🗜️ PDF Compress</h2>
+<p>Optimize PDF structure to try to reduce its file size.</p>
+<label for="compressFile">Select a PDF file</label>
+<input id="compressFile" type="file" accept="application/pdf,.pdf">
+<button class="pdf-action" id="compressButton">Optimize PDF</button>
+<div class="pdf-status" id="compressStatus" role="status">Choose a PDF to optimize.</div>
+<p class="pdf-help">Compression results depend on the original PDF. Some files may not become smaller.</p>
+</article>
+</section>
 
-  <p class="pdf-help" style="margin-top:25px">
-    Privacy: PDF processing happens in your browser. Files are not uploaded to an ND TOOLS server.
-  </p>
+<p class="pdf-help" style="margin-top:25px">PDF processing happens in your browser. Files are not uploaded to an ND TOOLS server.</p>
 </main>
 
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script>
-(function () {
-  "use strict";
+(function(){
+"use strict";
 
-  const { PDFDocument } = PDFLib;
+const {PDFDocument}=PDFLib;
 
-  function setStatus(id, message) {
-    document.getElementById(id).textContent = message;
-  }
+function status(id,message){
+document.getElementById(id).textContent=message;
+}
 
-  function validPDF(file) {
-    return file && (
-      file.type === "application/pdf" ||
-      file.name.toLowerCase().endsWith(".pdf")
-    );
-  }
+function validPDF(file){
+return file&&(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf"));
+}
 
-  function downloadPDF(bytes, filename) {
-    const blob = new Blob([bytes], { type: "application/pdf" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-  }
+function downloadPDF(bytes,filename){
+const blob=new Blob([bytes],{type:"application/pdf"});
+const url=URL.createObjectURL(blob);
+const link=document.createElement("a");
+link.href=url;
+link.download=filename;
+document.body.appendChild(link);
+link.click();
+link.remove();
+setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
 
-  function setBusy(button, busy, label) {
-    button.disabled = busy;
-    if (busy) {
-      button.dataset.originalText = button.textContent;
-      button.textContent = label;
-    } else {
-      button.textContent = button.dataset.originalText || label;
-    }
-  }
+function busy(button,value,label){
+button.disabled=value;
+if(value){
+button.dataset.originalText=button.textContent;
+button.textContent=label;
+}else{
+button.textContent=button.dataset.originalText||label;
+}
+}
 
-  // PDF MERGE
-  const mergeButton = document.getElementById("mergeButton");
+function formatBytes(bytes){
+if(bytes<1024)return bytes+" B";
+if(bytes<1024*1024)return(bytes/1024).toFixed(1)+" KB";
+return(bytes/(1024*1024)).toFixed(2)+" MB";
+}
 
-  mergeButton.addEventListener("click", async function () {
-    const files = Array.from(document.getElementById("mergeFiles").files);
+// PDF MERGE
+const mergeButton=document.getElementById("mergeButton");
 
-    if (files.length < 2) {
-      setStatus("mergeStatus", "Please select at least two PDF files.");
-      return;
-    }
+mergeButton.addEventListener("click",async function(){
+const files=Array.from(document.getElementById("mergeFiles").files);
 
-    if (!files.every(validPDF)) {
-      setStatus("mergeStatus", "Please select PDF files only.");
-      return;
-    }
+if(files.length<2){
+status("mergeStatus","Please select at least two PDF files.");
+return;
+}
 
-    setBusy(mergeButton, true, "Merging...");
-    setStatus("mergeStatus", "Combining PDF pages...");
+if(!files.every(validPDF)){
+status("mergeStatus","Please select PDF files only.");
+return;
+}
 
-    try {
-      const merged = await PDFDocument.create();
+busy(mergeButton,true,"Merging...");
+status("mergeStatus","Combining PDF pages...");
 
-      for (const file of files) {
-        const source = await PDFDocument.load(await file.arrayBuffer());
-        const pages = await merged.copyPages(
-          source,
-          source.getPageIndices()
-        );
+try{
+const merged=await PDFDocument.create();
 
-        pages.forEach(page => merged.addPage(page));
-      }
+for(const file of files){
+const source=await PDFDocument.load(await file.arrayBuffer());
+const pages=await merged.copyPages(source,source.getPageIndices());
+pages.forEach(page=>merged.addPage(page));
+}
 
-      const bytes = await merged.save();
-      downloadPDF(bytes, "ND-TOOLS-Merged.pdf");
+const bytes=await merged.save();
+downloadPDF(bytes,"ND-TOOLS-Merged.pdf");
+status("mergeStatus","Success! "+files.length+" PDF files merged.");
 
-      setStatus(
-        "mergeStatus",
-        "Success! " + files.length + " PDF files merged."
-      );
-    } catch (error) {
-      console.error(error);
-      setStatus(
-        "mergeStatus",
-        "Could not merge these PDFs. Check that they are valid and not password-protected."
-      );
-    } finally {
-      setBusy(mergeButton, false, "Merging...");
-    }
-  });
+}catch(error){
+console.error(error);
+status("mergeStatus","Could not merge PDFs. Check that they are valid and not password-protected.");
+}finally{
+busy(mergeButton,false,"Merging...");
+}
+});
 
-  // PDF SPLIT
-  const splitButton = document.getElementById("splitButton");
+// PDF SPLIT
+const splitButton=document.getElementById("splitButton");
 
-  splitButton.addEventListener("click", async function () {
-    const file = document.getElementById("splitFile").files[0];
-    const rangeText = document.getElementById("pageRange").value.trim();
+splitButton.addEventListener("click",async function(){
+const file=document.getElementById("splitFile").files[0];
+const rangeText=document.getElementById("pageRange").value.trim();
 
-    if (!validPDF(file)) {
-      setStatus("splitStatus", "Please select a valid PDF file.");
-      return;
-    }
+if(!validPDF(file)){
+status("splitStatus","Please select a valid PDF file.");
+return;
+}
 
-    if (!rangeText) {
-      setStatus("splitStatus", "Enter the page numbers to extract.");
-      return;
-    }
+if(!rangeText){
+status("splitStatus","Enter the page numbers to extract.");
+return;
+}
 
-    setBusy(splitButton, true, "Extracting...");
-    setStatus("splitStatus", "Reading PDF pages...");
+busy(splitButton,true,"Extracting...");
+status("splitStatus","Reading PDF pages...");
 
-    try {
-      const source = await PDFDocument.load(await file.arrayBuffer());
-      const totalPages = source.getPageCount();
-      const selected = new Set();
+try{
+const source=await PDFDocument.load(await file.arrayBuffer());
+const totalPages=source.getPageCount();
+const selected=new Set();
 
-      const parts = rangeText.split(",");
+for(const part of rangeText.split(",")){
+const match=part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
 
-      for (const part of parts) {
-        const item = part.trim();
-        const match = item.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+if(!match)throw new Error("Invalid page range.");
 
-        if (!match) {
-          throw new Error("Invalid page range.");
-        }
+const start=Number(match[1]);
+const end=match[2]?Number(match[2]):start;
 
-        const start = Number(match[1]);
-        const end = match[2] ? Number(match[2]) : start;
+if(start<1||end<start||end>totalPages){
+throw new Error("Page numbers must be between 1 and "+totalPages+".");
+}
 
-        if (
-          start < 1 ||
-          end < start ||
-          end > totalPages
-        ) {
-          throw new Error("Page numbers must be between 1 and " + totalPages + ".");
-        }
+for(let page=start;page<=end;page++)selected.add(page-1);
+}
 
-        for (let page = start; page <= end; page++) {
-          selected.add(page - 1);
-        }
-      }
+const indices=Array.from(selected).sort((a,b)=>a-b);
+const output=await PDFDocument.create();
+const pages=await output.copyPages(source,indices);
+pages.forEach(page=>output.addPage(page));
 
-      const indices = Array.from(selected).sort((a, b) => a - b);
-      const output = await PDFDocument.create();
-      const pages = await output.copyPages(source, indices);
+const bytes=await output.save();
+downloadPDF(bytes,"ND-TOOLS-Extracted-Pages.pdf");
+status("splitStatus","Success! Extracted "+indices.length+" page(s).");
 
-      pages.forEach(page => output.addPage(page));
+}catch(error){
+console.error(error);
+status("splitStatus",error.message||"Could not split this PDF.");
+}finally{
+busy(splitButton,false,"Extracting...");
+}
+});
 
-      const bytes = await output.save();
-      downloadPDF(bytes, "ND-TOOLS-Extracted-Pages.pdf");
+// PDF COMPRESS / OPTIMIZE
+const compressButton=document.getElementById("compressButton");
 
-      setStatus(
-        "splitStatus",
-        "Success! Extracted " + indices.length + " page(s) from " + totalPages + "."
-      );
-    } catch (error) {
-      console.error(error);
-      setStatus(
-        "splitStatus",
-        error.message || "Could not split this PDF."
-      );
-    } finally {
-      setBusy(splitButton, false, "Extracting...");
-    }
-  });
+compressButton.addEventListener("click",async function(){
+const file=document.getElementById("compressFile").files[0];
 
-  // PDF COMPRESS / OPTIMIZE
-  const compressButton = document.getElementById("compressButton");
+if(!validPDF(file)){
+status("compressStatus","Please select a valid PDF file.");
+return;
+}
 
-  compressButton.addEventListener("click", async function () {
-    const file = document.getElementById("compressFile").files[0];
+busy(compressButton,true,"Optimizing...");
+status("compressStatus","Optimizing PDF structure...");
 
-    if (!validPDF(file)) {
-      setStatus("compressStatus", "Please select a valid PDF file.");
-      return;
-    }
+try{
+const source=await PDFDocument.load(await file.arrayBuffer());
+const bytes=await source.save({useObjectStreams:true,objectsPerTick:50});
 
-    setBusy(compressButton, true, "Optimizing...");
-    setStatus("compressStatus", "Optimizing PDF structure...");
+const before=file.size;
+const after=bytes.length;
+const difference=before-after;
+const percent=before?Math.max(0,difference/before*100).toFixed(1):"0.0";
 
-    try {
-      const source = await PDFDocument.load(await file.arrayBuffer());
+downloadPDF(bytes,"ND-TOOLS-Optimized.pdf");
 
-      const bytes = await source.save({
-        useObjectStreams: true,
-        objectsPerTick: 50
-      });
+if(difference>0){
+status("compressStatus","Done! Original: "+formatBytes(before)+" | Optimized: "+formatBytes(after)+" | Reduced by "+percent+"%.");
+}else{
+status("compressStatus","PDF optimized and downloaded. Its size did not decrease.");
+}
 
-      const before = file.size;
-      const after = bytes.length;
-      const difference = before - after;
-      const percent = before
-        ? Math.max(0, (difference / before) * 100).toFixed(1)
-        : "0.0";
+}catch(error){
+console.error(error);
+status("compressStatus","Could not optimize this PDF. It may be invalid or password-protected.");
+}finally{
+busy(compressButton,false,"Optimizing...");
+}
+});
 
-      downloadPDF(bytes, "ND-TOOLS-Optimized.pdf");
+if(!window.PDFLib){
+status("mergeStatus","PDF library did not load. Check your internet connection.");
+status("splitStatus","PDF library did not load. Check your internet connection.");
+status("compressStatus","PDF library did not load. Check your internet connection.");
+}
 
-      if (difference > 0) {
-        setStatus(
-          "compressStatus",
-          "Done! Original: " + formatBytes(before) +
-          " | Optimized: " + formatBytes(after) +
-          " | Reduced by " + percent + "%."
-        );
-      } else {
-        setStatus(
-          "compressStatus",
-          "PDF optimized and downloaded. This file was already compact, so its size did not decrease."
-        );
-      }
-    } catch (error) {
-      console.error(error);
-      setStatus(
-        "compressStatus",
-        "Could not optimize this PDF. It may be invalid or password-protected."
-      );
-    } finally {
-      setBusy(compressButton, false, "Optimizing...");
-    }
-  });
-
-  function formatBytes(bytes) {
-    if (bytes < 1024) return bytes + " B";
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
-  }
-
-  if (!window.PDFLib) {
-    setStatus(
-      "mergeStatus",
-      "PDF library did not load. Check your internet connection and reload."
-    );
-    setStatus(
-      "splitStatus",
-      "PDF library did not load. Check your internet connection and reload."
-    );
-    setStatus(
-      "compressStatus",
-      "PDF library did not load. Check your internet connection and reload."
-    );
-  }
 })();
 </script>
 </body>
