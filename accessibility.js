@@ -1,7 +1,9 @@
 
 /* =========================================
    ND TOOLS
-   ACTION 03 - SCREEN READER IMPROVEMENTS
+   PHASE 2 - STEP 08
+   ACTION 03 + ACTION 04
+   Accessibility Improvements
 ========================================= */
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -42,15 +44,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const dialogDescriptions = [
         {
             dialog: "wordCounterDialog",
-            description: "Word counter instructions"
+            description: "word-counter-description"
         },
         {
             dialog: "qrDialog",
-            description: "QR tool instructions"
+            description: "qr-tool-description"
         },
         {
             dialog: "calculatorDialog",
-            description: "Calculator instructions"
+            description: "calculator-description"
         }
     ];
 
@@ -86,13 +88,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // -----------------------------------------
-    // 3. SHARED TAB KEYBOARD ACCESSIBILITY
+    // 3. SHARED ACCESSIBLE TAB SYSTEM
     // -----------------------------------------
 
     function setupAccessibleTabs(tabList, tabs, panels) {
         if (!tabList || !tabs.length || !panels.length) return;
 
         tabs.forEach(function (tab, index) {
+            if (!tab || !panels[index]) return;
+
+            if (!tab.id) {
+                tab.id = "nd-accessible-tab-" + index;
+            }
+
+            if (!panels[index].id) {
+                panels[index].id = "nd-accessible-panel-" + index;
+            }
+
             tab.setAttribute("role", "tab");
             tab.setAttribute("aria-controls", panels[index].id);
 
@@ -153,27 +165,31 @@ document.addEventListener("DOMContentLoaded", function () {
     // 4. QR GENERATOR AND SCANNER TABS
     // -----------------------------------------
 
-    const qrTabList = document.querySelector("#qrDialog .qr-tabs");
+    function improveQRTabs() {
+        const qrTabList = document.querySelector("#qrDialog .qr-tabs");
 
-    const generatorTab = document.getElementById("generatorTab");
-    const scannerTab = document.getElementById("scannerTab");
+        const generatorTab = document.getElementById("generatorTab");
+        const scannerTab = document.getElementById("scannerTab");
 
-    const generatorPanel = document.getElementById("generatorPanel");
-    const scannerPanel = document.getElementById("scannerPanel");
+        const generatorPanel = document.getElementById("generatorPanel");
+        const scannerPanel = document.getElementById("scannerPanel");
 
-    if (
-        qrTabList &&
-        generatorTab &&
-        scannerTab &&
-        generatorPanel &&
-        scannerPanel
-    ) {
-        setupAccessibleTabs(
-            qrTabList,
-            [generatorTab, scannerTab],
-            [generatorPanel, scannerPanel]
-        );
+        if (
+            qrTabList &&
+            generatorTab &&
+            scannerTab &&
+            generatorPanel &&
+            scannerPanel
+        ) {
+            setupAccessibleTabs(
+                qrTabList,
+                [generatorTab, scannerTab],
+                [generatorPanel, scannerPanel]
+            );
+        }
     }
+
+    improveQRTabs();
 
 
     // -----------------------------------------
@@ -320,17 +336,155 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // -----------------------------------------
-    // 8. WATCH FOR DYNAMICALLY CREATED CONTENT
+    // 8. DIALOG FOCUS MANAGEMENT
+    // -----------------------------------------
+
+    let lastFocusedOutsideDialog = null;
+
+    const dialogOpeners = new WeakMap();
+
+    function getFocusableElements(dialog) {
+        return Array.from(
+            dialog.querySelectorAll(
+                'a[href], button:not([disabled]), input:not([disabled]), ' +
+                'select:not([disabled]), textarea:not([disabled]), ' +
+                '[tabindex]:not([tabindex="-1"])'
+            )
+        ).filter(function (element) {
+            return (
+                !element.hidden &&
+                element.getAttribute("aria-hidden") !== "true" &&
+                element.getClientRects().length > 0
+            );
+        });
+    }
+
+    function setupDialogFocus(dialog) {
+        if (!(dialog instanceof HTMLDialogElement)) return;
+
+        if (dialog.dataset.focusManagementReady === "true") return;
+
+        dialog.dataset.focusManagementReady = "true";
+
+        dialog.addEventListener("keydown", function (event) {
+            if (event.key !== "Tab" || !dialog.open) return;
+
+            const focusable = getFocusableElements(dialog);
+
+            if (focusable.length === 0) {
+                event.preventDefault();
+                dialog.focus();
+                return;
+            }
+
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+
+            if (
+                event.shiftKey &&
+                (
+                    document.activeElement === first ||
+                    !dialog.contains(document.activeElement)
+                )
+            ) {
+                event.preventDefault();
+                last.focus();
+            } else if (
+                !event.shiftKey &&
+                (
+                    document.activeElement === last ||
+                    !dialog.contains(document.activeElement)
+                )
+            ) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
+
+        dialog.addEventListener("close", function () {
+            const opener = dialogOpeners.get(dialog);
+
+            if (
+                opener &&
+                opener.isConnected &&
+                !opener.disabled
+            ) {
+                opener.focus();
+            }
+
+            dialogOpeners.delete(dialog);
+        });
+    }
+
+    function setupAllDialogs() {
+        document.querySelectorAll("dialog").forEach(function (dialog) {
+            setupDialogFocus(dialog);
+        });
+    }
+
+    document.addEventListener("focusin", function (event) {
+        const target = event.target;
+
+        if (!(target instanceof HTMLElement)) return;
+
+        const insideOpenDialog = target.closest("dialog[open]");
+
+        if (!insideOpenDialog) {
+            lastFocusedOutsideDialog = target;
+        }
+    });
+
+    function rememberDialogOpener(dialog) {
+        if (!dialog.open) return;
+
+        if (!dialogOpeners.has(dialog)) {
+            dialogOpeners.set(
+                dialog,
+                lastFocusedOutsideDialog
+            );
+        }
+
+        const activeElement = document.activeElement;
+
+        if (!dialog.contains(activeElement)) {
+            const focusable = getFocusableElements(dialog);
+
+            if (focusable.length > 0) {
+                focusable[0].focus();
+            } else {
+                dialog.setAttribute("tabindex", "-1");
+                dialog.focus();
+            }
+        }
+    }
+
+    function checkOpenDialogs() {
+        setupAllDialogs();
+
+        document.querySelectorAll("dialog[open]").forEach(function (dialog) {
+            rememberDialogOpener(dialog);
+        });
+    }
+
+    checkOpenDialogs();
+
+
+    // -----------------------------------------
+    // 9. WATCH FOR DYNAMIC CONTENT
     // -----------------------------------------
 
     const accessibilityObserver = new MutationObserver(function () {
         improveScannerDialog();
+        improveQRTabs();
         improveToolCards();
+        checkOpenDialogs();
     });
 
     accessibilityObserver.observe(document.body, {
         childList: true,
-        subtree: true
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["open"]
     });
 
 });
