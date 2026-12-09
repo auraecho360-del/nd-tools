@@ -1,5 +1,7 @@
 
 document.addEventListener("DOMContentLoaded", function () {
+    "use strict";
+
     const categoryCards = document.querySelectorAll(".category-card");
 
     const categoryTools = {
@@ -42,6 +44,7 @@ document.addEventListener("DOMContentLoaded", function () {
     document.body.appendChild(dialog);
 
     const style = document.createElement("style");
+
     style.textContent = `
         .nd-category-dialog {
             width: min(480px, calc(100% - 28px));
@@ -137,6 +140,19 @@ document.addEventListener("DOMContentLoaded", function () {
     const description = dialog.querySelector(".nd-category-description");
     const content = dialog.querySelector(".nd-category-content");
 
+    function openImageTools() {
+        const imageDialog = document.querySelector(".nd-image-dialog");
+
+        if (!imageDialog) {
+            console.error("ND TOOLS: Image Tools dialog was not found.");
+            return;
+        }
+
+        if (!imageDialog.open) {
+            imageDialog.showModal();
+        }
+    }
+
     function openTool(id) {
         const tool = document.getElementById(id);
 
@@ -146,47 +162,9 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    function showCategory(name) {
-        const category = categoryTools[name];
-
-        if (!category) return;
-
-        title.textContent = name;
-        description.textContent = category.description;
-        content.innerHTML = "";
-
-        if (name === "Image Tools") {
-            const message = document.createElement("div");
-            message.className = "nd-category-status";
-            message.textContent =
-                "🖼️ Image Tools are available. Click the Image Tools category to open the image editor.";
-            content.appendChild(message);
-        } else if (name === "Text Tools") {
-            addToolButton("📝 Word Counter", "openWordCounter");
-        } else if (name === "Productivity") {
-            addToolButton("🧮 Calculator", "openCalculator");
-        } else if (name === "Other Tools") {
-            addToolButton("▦ QR Generator & Scanner", "openQRTool");
-        } else if (name === "PDF Tools") {
-            const link = document.createElement("a");
-            link.className = "nd-category-tool";
-            link.href = "pdf-tools.html";
-            link.textContent = "📁 Open PDF Tools →";
-            content.appendChild(link);
-            return;
-        }
-
-        if (category.status === "Coming Soon") {
-            const message = document.createElement("div");
-            message.className = "nd-category-status";
-            message.textContent =
-                "🚧 Coming Soon — We are working on this category.";
-            content.appendChild(message);
-        }
-    }
-
     function addToolButton(label, targetId) {
         const button = document.createElement("button");
+
         button.type = "button";
         button.className = "nd-category-tool";
         button.textContent = label;
@@ -198,8 +176,41 @@ document.addEventListener("DOMContentLoaded", function () {
         content.appendChild(button);
     }
 
+    function showCategory(name) {
+        const category = categoryTools[name];
+
+        if (!category) return;
+
+        title.textContent = name;
+        description.textContent = category.description;
+        content.innerHTML = "";
+
+        if (name === "Text Tools") {
+            addToolButton("📝 Word Counter", "openWordCounter");
+        } else if (name === "Productivity") {
+            addToolButton("🧮 Calculator", "openCalculator");
+        } else if (name === "Other Tools") {
+            addToolButton("▦ QR Generator & Scanner", "openQRTool");
+        }
+
+        if (category.status === "Coming Soon") {
+            const message = document.createElement("div");
+
+            message.className = "nd-category-status";
+            message.textContent =
+                "🚧 Coming Soon — We are working on this category.";
+
+            content.appendChild(message);
+        }
+
+        if (name !== "PDF Tools") {
+            dialog.showModal();
+        }
+    }
+
     categoryCards.forEach(function (card) {
         const heading = card.querySelector("h3");
+
         if (!heading) return;
 
         const name = heading.textContent.trim();
@@ -209,13 +220,18 @@ document.addEventListener("DOMContentLoaded", function () {
         card.setAttribute("aria-haspopup", "dialog");
 
         card.addEventListener("click", function (event) {
-            if (event.target.closest("a")) return;
+            const target = event.target;
 
-            // Image Tools is handled by image-tools.js.
-            if (name === "Image Tools") return;
+            if (target instanceof Element && target.closest("a")) {
+                return;
+            }
+
+            if (name === "Image Tools") {
+                openImageTools();
+                return;
+            }
 
             showCategory(name);
-            dialog.showModal();
         });
 
         card.addEventListener("keydown", function (event) {
