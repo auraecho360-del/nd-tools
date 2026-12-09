@@ -2104,3 +2104,53 @@ console.log("ND TOOLS is ready!");
     });
 
 })();
+// =====================================
+// ACCESSIBILITY IMPROVEMENTS
+// Keyboard Navigation + Visible Focus
+// =====================================
+
+document.querySelectorAll(".tool-card").forEach(function (card) {
+    const link = card.querySelector(".tool-link");
+
+    if (!link) return;
+
+    card.setAttribute("tabindex", "0");
+    card.setAttribute("role", "group");
+
+    card.addEventListener("keydown", function (event) {
+        if (
+            event.target !== card ||
+            (event.key !== "Enter" && event.key !== " ")
+        ) {
+            return;
+        }
+
+        event.preventDefault();
+        link.click();
+    });
+});
+
+const accessibilityStyle = document.createElement("style");
+
+accessibilityStyle.textContent = `
+    :focus-visible {
+        outline: 3px solid #38bdf8 !important;
+        outline-offset: 4px !important;
+    }
+
+    .tool-card:focus-visible {
+        outline: 3px solid #38bdf8 !important;
+        outline-offset: 5px !important;
+    }
+
+    .tool-link:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible {
+        outline: 3px solid #38bdf8 !important;
+        outline-offset: 4px !important;
+    }
+`;
+
+document.head.appendChild(accessibilityStyle);
