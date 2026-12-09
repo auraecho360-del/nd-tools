@@ -1,3 +1,4 @@
+
 /* ND TOOLS - IMAGE TOOLS
    All image processing happens locally in the browser.
 */
@@ -119,6 +120,7 @@
       display:inline-block;
       max-width:100%;
       line-height:0;
+      isolation:isolate;
     }
     .nd-image-preview canvas {
       display:block;
@@ -127,8 +129,8 @@
       object-fit:contain;
     }
     .nd-watermark-preview {
-      position:absolute;
-      z-index:10;
+      position:absolute!important;
+      z-index:9999!important;
       transform:translate(-50%,-50%);
       color:white;
       font-weight:bold;
@@ -138,15 +140,15 @@
         -1px 1px 2px #000,
         1px 1px 2px #000;
       white-space:nowrap;
-      cursor:grab;
-      user-select:none;
-      -webkit-user-select:none;
-      touch-action:none;
-      pointer-events:auto;
+      cursor:grab!important;
+      user-select:none!important;
+      -webkit-user-select:none!important;
+      touch-action:none!important;
+      pointer-events:auto!important;
       line-height:1.2;
-      padding:5px;
+      padding:8px;
     }
-    .nd-watermark-preview:active { cursor:grabbing; }
+    .nd-watermark-preview:active { cursor:grabbing!important; }
     .nd-watermark-preview[hidden] { display:none!important; }
     .nd-image-status {
       margin-top:12px;
@@ -240,7 +242,6 @@
   let originalType = "image/png";
   let currentName = "image";
 
-  // Watermark position is stored as a percentage of the image.
   let watermarkPosition = { x: 0.75, y: 0.85 };
   let watermarkApplied = false;
   let watermarkDragging = false;
@@ -263,45 +264,6 @@
       "aria-label",
       "Drag to move watermark"
     );
-
-    watermarkOverlay.addEventListener("pointerdown", event => {
-      if (toolSelect.value !== "watermark" || watermarkApplied) return;
-      if (!canvas.width || !canvas.height) return;
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      watermarkDragging = true;
-      watermarkOverlay.style.cursor = "grabbing";
-
-      updateWatermarkPosition(event);
-    });
-
-    watermarkOverlay.addEventListener("keydown", event => {
-      if (toolSelect.value !== "watermark" || watermarkApplied) return;
-
-      const step = event.shiftKey ? 0.05 : 0.01;
-      let moved = true;
-
-      if (event.key === "ArrowLeft") {
-        watermarkPosition.x -= step;
-      } else if (event.key === "ArrowRight") {
-        watermarkPosition.x += step;
-      } else if (event.key === "ArrowUp") {
-        watermarkPosition.y -= step;
-      } else if (event.key === "ArrowDown") {
-        watermarkPosition.y += step;
-      } else {
-        moved = false;
-      }
-
-      if (moved) {
-        event.preventDefault();
-        watermarkPosition.x = Math.max(0, Math.min(1, watermarkPosition.x));
-        watermarkPosition.y = Math.max(0, Math.min(1, watermarkPosition.y));
-        updateWatermarkPreview();
-      }
-    });
   }
 
   function showCanvas() {
@@ -316,6 +278,11 @@
     if (!watermarkOverlay) createWatermarkOverlay();
 
     imageStage.appendChild(watermarkOverlay);
+
+    // IMPORTANT: Listen on the whole image stage.
+    // This still works if another CSS rule blocks the overlay itself.
+    imageStage.addEventListener("pointerdown", startWatermarkDrag);
+
     updateWatermarkPreview();
   }
 
@@ -335,9 +302,32 @@
     updateWatermarkPreview();
   }
 
-  // Document-level listeners keep dragging active even outside the text.
+  function startWatermarkDrag(event) {
+    if (toolSelect.value !== "watermark" || watermarkApplied) return;
+    if (!canvas.width || !canvas.height) return;
+
+    // Only start when the user presses on the image or watermark.
+    if (
+      event.target !== canvas &&
+      event.target !== watermarkOverlay &&
+      event.target !== imageStage
+    ) return;
+
+    event.preventDefault();
+
+    watermarkDragging = true;
+
+    if (watermarkOverlay) {
+      watermarkOverlay.style.cursor = "grabbing";
+    }
+
+    updateWatermarkPosition(event);
+  }
+
+  // Continue dragging even when the pointer leaves the image.
   document.addEventListener("pointermove", event => {
     if (!watermarkDragging) return;
+
     event.preventDefault();
     updateWatermarkPosition(event);
   }, { passive: false });
@@ -486,9 +476,7 @@
     updateWatermarkPreview();
   }
 
-  options.addEventListener("input", () => {
-    updateWatermarkPreview();
-  });
+  options.addEventListener("input", updateWatermarkPreview);
 
   function getNumber(name, fallback) {
     const input = options.querySelector(`[name="${name}"]`);
@@ -798,7 +786,6 @@
     if (event.key === "Escape" && dialog.open) dialog.close();
   });
 
-  // Open Image Tools category.
   document.addEventListener("click", event => {
     const card = event.target.closest(".category-card");
     if (!card) return;
