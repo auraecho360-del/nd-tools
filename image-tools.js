@@ -1,4 +1,3 @@
-
 /* ND TOOLS - IMAGE TOOLS
    All image processing happens locally in the browser.
 */
@@ -84,6 +83,7 @@
         display: flex;
         flex-direction: column;
         gap: 7px;
+        min-width: 0;
       }
 
       .nd-image-field label {
@@ -101,6 +101,7 @@
         background: var(--surface, #222);
         color: var(--text, #fff);
         font: inherit;
+        box-sizing: border-box;
       }
 
       .nd-image-actions {
@@ -263,6 +264,7 @@
     const applyButton = $("nd-image-apply");
     const resetButton = $("nd-image-reset");
     const downloadButton = $("nd-image-download");
+    const closeButton = dialog.querySelector(".nd-image-close");
 
     let originalImage = null;
     let canvas = document.createElement("canvas");
@@ -271,6 +273,7 @@
     let outputMime = "image/png";
     let outputQuality = 0.92;
     let currentName = "image";
+    let loadToken = 0;
 
     function setStatus(message, error = false) {
       status.textContent = message;
@@ -631,6 +634,15 @@
         if (output) {
           canvas = output;
 
+          // Pixel edits use PNG by default.
+          if (
+            tool !== "compress" &&
+            tool !== "convert"
+          ) {
+            outputMime = "image/png";
+            outputQuality = 0.92;
+          }
+
           showCanvas();
 
           resetButton.disabled = false;
@@ -652,6 +664,8 @@
     function loadFile(file) {
       if (!file) return;
 
+      const token = ++loadToken;
+
       if (!file.type.startsWith("image/")) {
         setStatus("Please select a valid image file.", true);
         return;
@@ -665,11 +679,19 @@
         return;
       }
 
+      applyButton.disabled = true;
+      resetButton.disabled = true;
+      downloadButton.disabled = true;
+
+      setStatus("Loading image...");
+
       const image = new Image();
       const objectURL = URL.createObjectURL(file);
 
       image.onload = () => {
         URL.revokeObjectURL(objectURL);
+
+        if (token !== loadToken) return;
 
         if (image.width > 10000 || image.height > 10000) {
           setStatus(
@@ -713,6 +735,8 @@
       image.onerror = () => {
         URL.revokeObjectURL(objectURL);
 
+        if (token !== loadToken) return;
+
         setStatus(
           "Could not open this image file.",
           true
@@ -748,7 +772,12 @@
     function downloadImage() {
       if (!canvas.width || !canvas.height) return;
 
+      downloadButton.disabled = true;
+      setStatus("Preparing download...");
+
       canvas.toBlob(blob => {
+        downloadButton.disabled = false;
+
         if (!blob) {
           setStatus(
             "Could not create the download image.",
@@ -793,11 +822,10 @@
     resetButton.addEventListener("click", resetImage);
     downloadButton.addEventListener("click", downloadImage);
 
-    // FIX: Close button uses a class, not an ID.
-    dialog.querySelector(".nd-image-close")
-      .addEventListener("click", () => {
-        dialog.close();
-      });
+    // FIXED: Close button is selected by its class.
+    closeButton.addEventListener("click", () => {
+      dialog.close();
+    });
 
     dialog.addEventListener("click", event => {
       if (event.target === dialog) {
@@ -841,7 +869,7 @@
       true
     );
 
-    // Support keyboard activation.
+    // Keyboard support.
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && dialog.open) {
         dialog.close();
@@ -851,7 +879,6 @@
     console.log("ND TOOLS Image Tools loaded successfully.");
   }
 
-  // Wait until the page is ready.
   if (document.readyState === "loading") {
     document.addEventListener(
       "DOMContentLoaded",
