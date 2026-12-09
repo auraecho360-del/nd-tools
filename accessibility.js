@@ -34,6 +34,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     improveToolCards();
 
+
     // -----------------------------------------
     // 2. DIALOG LABELS AND DESCRIPTIONS
     // -----------------------------------------
@@ -60,7 +61,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const heading = dialog.querySelector("h2");
 
-        if (heading && heading.id) {
+        if (heading) {
+            if (!heading.id) {
+                heading.id = item.dialog + "-heading";
+            }
+
             dialog.setAttribute("aria-labelledby", heading.id);
         }
 
@@ -73,18 +78,82 @@ document.addEventListener("DOMContentLoaded", function () {
                 description.id = item.description;
             }
 
-            dialog.setAttribute(
-                "aria-describedby",
-                description.id
-            );
+            dialog.setAttribute("aria-describedby", description.id);
         }
 
         dialog.setAttribute("aria-modal", "true");
     });
 
+
     // -----------------------------------------
-    // 3. QR TABS AND TAB PANELS
+    // 3. SHARED TAB KEYBOARD ACCESSIBILITY
     // -----------------------------------------
+
+    function setupAccessibleTabs(tabList, tabs, panels) {
+        if (!tabList || !tabs.length || !panels.length) return;
+
+        tabs.forEach(function (tab, index) {
+            tab.setAttribute("role", "tab");
+            tab.setAttribute("aria-controls", panels[index].id);
+
+            panels[index].setAttribute("role", "tabpanel");
+            panels[index].setAttribute("aria-labelledby", tab.id);
+            panels[index].setAttribute("tabindex", "0");
+
+            if (tab.dataset.accessibilityReady === "true") {
+                return;
+            }
+
+            tab.dataset.accessibilityReady = "true";
+
+            tab.addEventListener("keydown", function (event) {
+                const currentIndex = tabs.indexOf(tab);
+                let nextIndex = currentIndex;
+
+                if (event.key === "ArrowRight") {
+                    nextIndex = (currentIndex + 1) % tabs.length;
+                } else if (event.key === "ArrowLeft") {
+                    nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+                } else if (event.key === "Home") {
+                    nextIndex = 0;
+                } else if (event.key === "End") {
+                    nextIndex = tabs.length - 1;
+                } else {
+                    return;
+                }
+
+                event.preventDefault();
+
+                tabs[nextIndex].click();
+                tabs[nextIndex].focus();
+            });
+        });
+
+        function updateTabState() {
+            tabs.forEach(function (tab) {
+                const selected =
+                    tab.getAttribute("aria-selected") === "true";
+
+                tab.setAttribute("tabindex", selected ? "0" : "-1");
+            });
+        }
+
+        tabs.forEach(function (tab) {
+            if (tab.dataset.accessibilityClickReady === "true") return;
+
+            tab.dataset.accessibilityClickReady = "true";
+            tab.addEventListener("click", updateTabState);
+        });
+
+        updateTabState();
+    }
+
+
+    // -----------------------------------------
+    // 4. QR GENERATOR AND SCANNER TABS
+    // -----------------------------------------
+
+    const qrTabList = document.querySelector("#qrDialog .qr-tabs");
 
     const generatorTab = document.getElementById("generatorTab");
     const scannerTab = document.getElementById("scannerTab");
@@ -93,131 +162,113 @@ document.addEventListener("DOMContentLoaded", function () {
     const scannerPanel = document.getElementById("scannerPanel");
 
     if (
+        qrTabList &&
         generatorTab &&
         scannerTab &&
         generatorPanel &&
         scannerPanel
     ) {
-        generatorTab.setAttribute("aria-controls", "generatorPanel");
-        scannerTab.setAttribute("aria-controls", "scannerPanel");
-
-        generatorPanel.setAttribute("role", "tabpanel");
-        scannerPanel.setAttribute("role", "tabpanel");
-
-        generatorPanel.setAttribute(
-            "aria-labelledby",
-            "generatorTab"
+        setupAccessibleTabs(
+            qrTabList,
+            [generatorTab, scannerTab],
+            [generatorPanel, scannerPanel]
         );
-
-        scannerPanel.setAttribute(
-            "aria-labelledby",
-            "scannerTab"
-        );
-
-        generatorTab.setAttribute("tabindex", "0");
-        scannerTab.setAttribute("tabindex", "-1");
-
-        function updateTabAccessibility() {
-            const generatorActive =
-                generatorTab.getAttribute("aria-selected") === "true";
-
-            generatorTab.setAttribute(
-                "tabindex",
-                generatorActive ? "0" : "-1"
-            );
-
-            scannerTab.setAttribute(
-                "tabindex",
-                generatorActive ? "-1" : "0"
-            );
-        }
-
-        generatorTab.addEventListener("click", updateTabAccessibility);
-        scannerTab.addEventListener("click", updateTabAccessibility);
-
-        [generatorTab, scannerTab].forEach(function (tab) {
-            tab.addEventListener("keydown", function (event) {
-                if (
-                    event.key !== "ArrowLeft" &&
-                    event.key !== "ArrowRight" &&
-                    event.key !== "Home" &&
-                    event.key !== "End"
-                ) {
-                    return;
-                }
-
-                event.preventDefault();
-
-                let targetTab;
-
-                if (event.key === "Home" || event.key === "ArrowLeft") {
-                    targetTab = generatorTab;
-                } else {
-                    targetTab = scannerTab;
-                }
-
-                targetTab.click();
-                targetTab.focus();
-            });
-        });
-
-        updateTabAccessibility();
     }
 
+
     // -----------------------------------------
-    // 4. LIVE STATUS ANNOUNCEMENTS
+    // 5. LIVE STATUS ANNOUNCEMENTS
     // -----------------------------------------
 
     [
         "generatorStatus",
         "scannerStatus",
-        "noResults"
+        "noResults",
+        "wcWords",
+        "wcCharacters",
+        "wcSentences",
+        "wcParagraphs",
+        "wcNoSpaces",
+        "wcReadingTime"
     ].forEach(function (id) {
-        const status = document.getElementById(id);
+        const element = document.getElementById(id);
 
-        if (!status) return;
+        if (!element) return;
 
-        status.setAttribute("role", "status");
-        status.setAttribute("aria-live", "polite");
-        status.setAttribute("aria-atomic", "true");
+        element.setAttribute("aria-live", "polite");
+        element.setAttribute("aria-atomic", "true");
     });
 
-    // -----------------------------------------
-    // 5. WORD COUNTER ANNOUNCEMENTS
-    // -----------------------------------------
+    const wordStats = document.querySelector(".wc-stats");
 
-    const wordCount = document.getElementById("wcWords");
-
-    if (wordCount) {
-        wordCount.setAttribute("aria-live", "polite");
-        wordCount.setAttribute("aria-atomic", "true");
-        wordCount.setAttribute("aria-label", "Word count");
+    if (wordStats) {
+        wordStats.setAttribute("role", "status");
+        wordStats.setAttribute("aria-live", "polite");
+        wordStats.setAttribute("aria-atomic", "true");
     }
 
+    const calculatorDisplay = document.querySelector(".calc-display");
+
+    if (calculatorDisplay) {
+        calculatorDisplay.setAttribute("role", "status");
+        calculatorDisplay.setAttribute("aria-live", "polite");
+        calculatorDisplay.setAttribute("aria-atomic", "true");
+    }
+
+
     // -----------------------------------------
-    // 6. DYNAMIC DOCUMENT SCANNER DIALOG
+    // 6. CALCULATOR BUTTON ACCESSIBLE NAMES
+    // -----------------------------------------
+
+    document.querySelectorAll(".calc-key").forEach(function (button) {
+        const action = button.dataset.action;
+        const value = button.dataset.value;
+
+        if (action === "clear") {
+            button.setAttribute("aria-label", "Clear calculator");
+        } else if (action === "backspace") {
+            button.setAttribute("aria-label", "Delete last character");
+        } else if (action === "equals") {
+            button.setAttribute("aria-label", "Calculate result");
+        } else if (value === "/") {
+            button.setAttribute("aria-label", "Divide");
+        } else if (value === "*") {
+            button.setAttribute("aria-label", "Multiply");
+        } else if (value === "-") {
+            button.setAttribute("aria-label", "Subtract");
+        } else if (value === "+") {
+            button.setAttribute("aria-label", "Add");
+        } else if (value === "%") {
+            button.setAttribute("aria-label", "Percent");
+        } else if (value !== undefined) {
+            button.setAttribute("aria-label", value);
+        }
+    });
+
+
+    // -----------------------------------------
+    // 7. DYNAMIC DOCUMENT SCANNER ACCESSIBILITY
     // -----------------------------------------
 
     function improveScannerDialog() {
-        const dialog = document.querySelector(".nd-scanner-dialog");
+        const dialog = document.getElementById("ndDocumentScannerDialog");
 
         if (!dialog) return;
 
-        const heading = dialog.querySelector("h2");
+        const heading = dialog.querySelector("#ndScannerHeading");
+        const intro = dialog.querySelector(".nd-scanner-intro");
 
         if (heading) {
             if (!heading.id) {
-                heading.id = "nd-scanner-heading";
+                heading.id = "ndScannerHeading";
             }
 
             dialog.setAttribute("aria-labelledby", heading.id);
         }
 
-        const intro = dialog.querySelector(".nd-scanner-intro");
-
         if (intro) {
             if (!intro.id) {
-                intro.id = "nd-scanner-description";
+                intro.id = "ndScannerDescription";
             }
 
             dialog.setAttribute("aria-describedby", intro.id);
@@ -225,32 +276,59 @@ document.addEventListener("DOMContentLoaded", function () {
 
         dialog.setAttribute("aria-modal", "true");
 
-        dialog.querySelectorAll(
-            ".nd-scanner-tab"
-        ).forEach(function (tab) {
-            if (!tab.hasAttribute("role")) {
-                tab.setAttribute("role", "tab");
-            }
-        });
+        const tabList = dialog.querySelector(".nd-scanner-tabs");
 
-        dialog.querySelectorAll(
-            ".nd-scanner-status, [data-scanner-status]"
-        ).forEach(function (status) {
-            status.setAttribute("role", "status");
-            status.setAttribute("aria-live", "polite");
-            status.setAttribute("aria-atomic", "true");
+        const cameraTab = dialog.querySelector("#ndCameraTab");
+        const uploadTab = dialog.querySelector("#ndUploadTab");
+
+        const cameraPanel = dialog.querySelector("#ndCameraPanel");
+        const uploadPanel = dialog.querySelector("#ndUploadPanel");
+
+        if (
+            tabList &&
+            cameraTab &&
+            uploadTab &&
+            cameraPanel &&
+            uploadPanel
+        ) {
+            setupAccessibleTabs(
+                tabList,
+                [cameraTab, uploadTab],
+                [cameraPanel, uploadPanel]
+            );
+        }
+
+        [
+            "ndScannerStatus",
+            "ndPageCount",
+            "ndPDFStatus"
+        ].forEach(function (id) {
+            const element = dialog.querySelector("#" + id);
+
+            if (!element) return;
+
+            element.setAttribute("aria-live", "polite");
+            element.setAttribute("aria-atomic", "true");
+
+            if (id === "ndScannerStatus") {
+                element.setAttribute("role", "status");
+            }
         });
     }
 
     improveScannerDialog();
 
-    // Watch for dynamically created scanner elements.
-    const scannerObserver = new MutationObserver(function () {
+
+    // -----------------------------------------
+    // 8. WATCH FOR DYNAMICALLY CREATED CONTENT
+    // -----------------------------------------
+
+    const accessibilityObserver = new MutationObserver(function () {
         improveScannerDialog();
         improveToolCards();
     });
 
-    scannerObserver.observe(document.body, {
+    accessibilityObserver.observe(document.body, {
         childList: true,
         subtree: true
     });
