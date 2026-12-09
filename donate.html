@@ -1,0 +1,272 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Support ND TOOLS and help us build more useful digital tools.">
+    <meta name="theme-color" content="#0b1020">
+    <title>Support ND TOOLS</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .donate-page {
+            min-height: 75vh;
+            padding: 75px 0;
+        }
+
+        .donate-container {
+            width: 90%;
+            max-width: 950px;
+            margin: auto;
+        }
+
+        .donate-heading {
+            text-align: center;
+            margin-bottom: 45px;
+        }
+
+        .donate-heading .section-label {
+            color: var(--primary);
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .donate-heading h1 {
+            margin: 12px 0;
+            font-size: clamp(32px, 6vw, 48px);
+        }
+
+        .donate-heading p {
+            max-width: 650px;
+            margin: auto;
+            color: var(--muted);
+        }
+
+        .donate-methods {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px;
+        }
+
+        .donate-card {
+            padding: 30px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            box-shadow: 0 12px 35px rgba(0,0,0,.12);
+        }
+
+        .donate-icon {
+            width: 58px;
+            height: 58px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 18px;
+            background: var(--surface);
+            border-radius: 14px;
+            font-size: 30px;
+        }
+
+        .donate-card h2 {
+            margin-bottom: 10px;
+            font-size: 23px;
+        }
+
+        .donate-card p {
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .donate-status {
+            display: block;
+            margin-top: 22px;
+            padding: 12px 15px;
+            color: var(--muted);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .donate-note {
+            margin-top: 28px;
+            padding: 20px;
+            color: var(--muted);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-align: center;
+            line-height: 1.7;
+        }
+
+        .back-home {
+            display: inline-block;
+            margin-top: 30px;
+            padding: 12px 22px;
+            color: white;
+            background: var(--primary);
+            border-radius: 9px;
+            font-weight: 700;
+        }
+
+        .donate-footer {
+            padding: 25px 0;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            text-align: center;
+        }
+
+        @media (max-width: 650px) {
+            .donate-methods {
+                grid-template-columns: 1fr;
+            }
+
+            .donate-page {
+                padding: 50px 0;
+            }
+
+            .donate-card {
+                padding: 23px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="container navbar">
+
+            <a href="index.html" class="logo" aria-label="ND TOOLS Home">
+                <span class="logo-icon" aria-hidden="true">ND</span>
+                <span>ND TOOLS</span>
+            </a>
+
+            <nav class="nav-links" aria-label="Main navigation">
+                <a href="index.html">Home</a>
+                <a href="index.html#tools">Tools</a>
+                <a href="index.html#about">About</a>
+                <a href="donate.html" aria-current="page">❤️ Donate</a>
+            </nav>
+
+            <button
+                class="theme-toggle"
+                id="themeToggle"
+                type="button"
+                aria-label="Switch color theme"
+                aria-pressed="false">
+                ☀ Light Mode
+            </button>
+
+        </div>
+    </header>
+
+    <main class="donate-page">
+        <div class="donate-container">
+
+            <div class="donate-heading">
+                <span class="section-label">SUPPORT OUR PROJECT</span>
+
+                <h1>❤️ Support ND TOOLS</h1>
+
+                <p>
+                    Help us keep ND TOOLS growing!
+                    Your support can help us improve existing tools
+                    and build more useful digital experiences.
+                </p>
+            </div>
+
+            <section class="donate-methods" aria-label="Donation methods">
+
+                <article class="donate-card">
+                    <div class="donate-icon" aria-hidden="true">🌍</div>
+
+                    <h2>PayPal</h2>
+
+                    <p>
+                        Support ND TOOLS from anywhere in the world
+                        using PayPal.
+                    </p>
+
+                    <span class="donate-status">
+                        PayPal donation link is not configured yet.
+                    </span>
+                </article>
+
+                <article class="donate-card">
+                    <div class="donate-icon" aria-hidden="true">🏦</div>
+
+                    <h2>Bank Transfer</h2>
+
+                    <p>
+                        Support ND TOOLS through a Sri Lankan
+                        bank transfer.
+                    </p>
+
+                    <span class="donate-status">
+                        Bank transfer details are not available yet.
+                    </span>
+                </article>
+
+            </section>
+
+            <div class="donate-note">
+                <strong>Thank you for supporting ND TOOLS!</strong>
+                <br>
+                Every contribution is appreciated.
+                Donation options will become available once
+                the official payment details are ready.
+            </div>
+
+            <div style="text-align:center;">
+                <a href="index.html" class="back-home">
+                    ← Back to ND TOOLS
+                </a>
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="donate-footer">
+        <p>© 2026 ND TOOLS. All rights reserved.</p>
+        <p>One Platform. Endless Possibilities.</p>
+    </footer>
+
+    <script>
+        const themeToggle = document.getElementById("themeToggle");
+        const savedTheme = localStorage.getItem("nd-tools-theme");
+
+        if (savedTheme === "light") {
+            document.body.classList.add("light-mode");
+        }
+
+        function updateThemeButton() {
+            const isLight = document.body.classList.contains("light-mode");
+
+            themeToggle.textContent = isLight
+                ? "🌙 Dark Mode"
+                : "☀ Light Mode";
+
+            themeToggle.setAttribute("aria-pressed", String(isLight));
+        }
+
+        updateThemeButton();
+
+        themeToggle.addEventListener("click", function () {
+            document.body.classList.toggle("light-mode");
+
+            const isLight = document.body.classList.contains("light-mode");
+
+            localStorage.setItem(
+                "nd-tools-theme",
+                isLight ? "light" : "dark"
+            );
+
+            updateThemeButton();
+        });
+    </script>
+
+</body>
+</html>
