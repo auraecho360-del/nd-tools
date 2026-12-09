@@ -1,0 +1,5 @@
+
+User-agent: *
+Allow: /
+
+Sitemap: https://auraecho360-del.github.io/nd-tools/sitemap.xml
