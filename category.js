@@ -8,8 +8,8 @@ document.addEventListener("DOMContentLoaded", function () {
             description: "AI-powered tools are being planned for ND TOOLS."
         },
         "Image Tools": {
-            status: "Coming Soon",
-            description: "Image editing and optimization tools are being planned."
+            status: "Available",
+            description: "10 image editing and optimization tools are available."
         },
         "Text Tools": {
             status: "Available",
@@ -155,7 +155,13 @@ document.addEventListener("DOMContentLoaded", function () {
         description.textContent = category.description;
         content.innerHTML = "";
 
-        if (name === "Text Tools") {
+        if (name === "Image Tools") {
+            const message = document.createElement("div");
+            message.className = "nd-category-status";
+            message.textContent =
+                "🖼️ Image Tools are available. Click the Image Tools category to open the image editor.";
+            content.appendChild(message);
+        } else if (name === "Text Tools") {
             addToolButton("📝 Word Counter", "openWordCounter");
         } else if (name === "Productivity") {
             addToolButton("🧮 Calculator", "openCalculator");
@@ -205,6 +211,9 @@ document.addEventListener("DOMContentLoaded", function () {
         card.addEventListener("click", function (event) {
             if (event.target.closest("a")) return;
 
+            // Image Tools is handled by image-tools.js.
+            if (name === "Image Tools") return;
+
             showCategory(name);
             dialog.showModal();
         });
@@ -214,8 +223,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
-                showCategory(name);
-                dialog.showModal();
+                card.click();
             }
         });
     });
