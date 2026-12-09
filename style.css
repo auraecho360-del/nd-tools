@@ -773,3 +773,20 @@ textarea:focus-visible {
     }
 
 }
+/* =====================================
+   FULL TOOL CARD CLICK SUPPORT
+===================================== */
+
+.tool-card {
+    cursor: pointer;
+}
+
+.tool-card:focus-visible {
+    outline: 3px solid var(--focus, #6366f1);
+    outline-offset: 4px;
+}
+
+.tool-card .tool-link {
+    position: relative;
+    z-index: 1;
+}
