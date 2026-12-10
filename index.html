@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="ND TOOLS - One Platform. Endless Possibilities. Discover powerful digital tools for everyday work.">
     <meta name="theme-color" content="#0b1020">
-    <meta name="google-site-verification" content="kIeLszCU5r9alS67O06h3NKcY7TCVXtFlYXJgAE3ktY" />
+    <meta name="google-site-verification" content="kIeLszCU5r9alS67O06h3NKcY7TCVXtFlYXJgAE3ktY">
     <title>ND TOOLS — One Platform. Endless Possibilities.</title>
     <link rel="stylesheet" href="style.css">
 
@@ -397,6 +398,44 @@
             line-height: 1.6;
         }
 
+        /* FEEDBACK LINK */
+
+        .nav-feedback {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 9px 16px;
+            color: white !important;
+            background: var(--primary);
+            border-radius: 9px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: opacity .2s ease, transform .2s ease;
+        }
+
+        .nav-feedback:hover {
+            opacity: .88;
+            transform: translateY(-1px);
+        }
+
+        .nav-feedback:focus-visible,
+        .footer-feedback:focus-visible {
+            outline: 3px solid var(--primary);
+            outline-offset: 4px;
+        }
+
+        .footer-feedback {
+            display: inline-block;
+            margin-top: 10px;
+            color: var(--primary);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .footer-feedback:hover {
+            text-decoration: underline;
+        }
+
         @media (max-width: 600px) {
             .word-counter-dialog,
             .qr-dialog,
@@ -426,51 +465,15 @@
         @media (prefers-reduced-motion: reduce) {
             .word-counter-dialog *,
             .qr-dialog *,
-            .calculator-dialog * {
+            .calculator-dialog *,
+            .nav-feedback {
                 animation: none !important;
                 transition: none !important;
             }
         }
     </style>
 </head>
-<script>
-document.addEventListener("DOMContentLoaded", function () {
 
-    document.querySelectorAll(".tool-card").forEach(function (card) {
-
-        const link = card.querySelector(".tool-link");
-
-        if (!link) return;
-
-        card.style.cursor = "pointer";
-
-        card.addEventListener("click", function (event) {
-
-            if (event.target.closest("a, button")) {
-                return;
-            }
-
-            window.location.href = link.href;
-
-        });
-
-        card.setAttribute("tabindex", "0");
-
-        card.addEventListener("keydown", function (event) {
-
-            if (event.key === "Enter" || event.key === " ") {
-
-                event.preventDefault();
-                window.location.href = link.href;
-
-            }
-
-        });
-
-    });
-
-});
-</script>
 <body>
 
     <!-- SKIP NAVIGATION -->
@@ -492,6 +495,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 <a href="#tools">Tools</a>
                 <a href="#categories">Categories</a>
                 <a href="#about">About</a>
+
+                <!-- NEW FEEDBACK BUTTON -->
+                <a
+                    href="https://docs.google.com/forms/d/e/1FAIpQLSfYRVeeNz6spsHImK8c3eGENe48L1-10xcAsmkfE_K2EiSneg/viewform?usp=preview"
+                    class="nav-feedback"
+                    target="_blank"
+                    rel="noopener noreferrer">
+                    Feedback
+                </a>
             </nav>
 
             <button
@@ -589,7 +601,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         </a>
                     </article>
 
-                    <!-- PDF TOOLS LINK UPDATED -->
+                    <!-- PDF TOOLS LINK -->
                     <article class="tool-card" data-name="pdf tools">
                         <div class="tool-icon" aria-hidden="true">📄</div>
                         <h3>PDF Tools</h3>
@@ -635,11 +647,11 @@ document.addEventListener("DOMContentLoaded", function () {
                         <p>Smart AI-powered utilities.</p>
                     </div>
 
-                 <a href="pdf-tools.html" class="category-card">
-    <span aria-hidden="true">📁</span>
-    <h3>PDF Tools</h3>
-    <p>Manage your PDF documents.</p>
-</a>
+                    <a href="pdf-tools.html" class="category-card">
+                        <span aria-hidden="true">📁</span>
+                        <h3>PDF Tools</h3>
+                        <p>Manage your PDF documents.</p>
+                    </a>
 
                     <div class="category-card">
                         <span aria-hidden="true">🖼️</span>
@@ -670,261 +682,263 @@ document.addEventListener("DOMContentLoaded", function () {
             </div>
         </section>
 
-       <!-- ABOUT SECTION -->
-<section
-    class="section about-section"
-    id="about"
-    aria-labelledby="about-heading">
+        <!-- ABOUT SECTION -->
+        <section
+            class="section about-section"
+            id="about"
+            aria-labelledby="about-heading">
 
-    <div class="container about-content">
+            <div class="container about-content">
 
-        <span class="section-label">ABOUT THE CREATOR</span>
+                <span class="section-label">ABOUT THE CREATOR</span>
 
-        <div class="creator-profile">
+                <div class="creator-profile">
 
-            <div class="creator-avatar" aria-hidden="true">
-                ND
+                    <div class="creator-avatar" aria-hidden="true">
+                        ND
+                    </div>
+
+                    <h2 id="about-heading">
+                        Nethuja Dinsanda
+                    </h2>
+
+                    <h3>Founder & Developer of ND TOOLS</h3>
+
+                    <p>
+                        Building useful digital tools to make everyday
+                        tasks easier, faster and smarter.
+                    </p>
+
+                    <div class="creator-brand">
+                        <strong>ND TOOLS</strong>
+                        <span>One Platform. Endless Possibilities.</span>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- WORD COUNTER POPUP -->
+        <dialog class="word-counter-dialog" id="wordCounterDialog" aria-labelledby="word-counter-heading">
+
+            <div class="wc-header">
+                <h2 id="word-counter-heading">📝 Word Counter</h2>
+                <button type="button" class="wc-close" id="closeWordCounter">Close ✕</button>
             </div>
 
-            <h2 id="about-heading">
-                Nethuja Dinsanda
-            </h2>
-
-            <h3>Founder & Developer of ND TOOLS</h3>
-
-            <p>
-                Building useful digital tools to make everyday
-                tasks easier, faster and smarter.
+            <p class="wc-description">
+                Enter or paste your text below to count words and characters.
             </p>
 
-            <div class="creator-brand">
-                <strong>ND TOOLS</strong>
-                <span>One Platform. Endless Possibilities.</span>
-            </div>
-
-        </div>
-
-    </div>
-</section>
-
-    <!-- WORD COUNTER POPUP -->
-    <dialog class="word-counter-dialog" id="wordCounterDialog" aria-labelledby="word-counter-heading">
-
-        <div class="wc-header">
-            <h2 id="word-counter-heading">📝 Word Counter</h2>
-            <button type="button" class="wc-close" id="closeWordCounter">Close ✕</button>
-        </div>
-
-        <p class="wc-description">
-            Enter or paste your text below to count words and characters.
-        </p>
-
-        <label for="wordCounterInput" class="visually-hidden">
-            Enter text to count
-        </label>
-
-        <textarea
-            id="wordCounterInput"
-            class="wc-textarea"
-            placeholder="Start typing or paste your text here..."
-            spellcheck="true"></textarea>
-
-        <div class="wc-stats" aria-live="polite" aria-atomic="true">
-
-            <div class="wc-stat">
-                <strong id="wcWords">0</strong>
-                <span>Words</span>
-            </div>
-
-            <div class="wc-stat">
-                <strong id="wcCharacters">0</strong>
-                <span>Characters</span>
-            </div>
-
-            <div class="wc-stat">
-                <strong id="wcSentences">0</strong>
-                <span>Sentences</span>
-            </div>
-
-            <div class="wc-stat">
-                <strong id="wcParagraphs">0</strong>
-                <span>Paragraphs</span>
-            </div>
-
-        </div>
-
-        <div class="wc-extra">
-
-            <div class="wc-stat">
-                <strong id="wcNoSpaces">0</strong>
-                <span>Characters without spaces</span>
-            </div>
-
-            <div class="wc-stat">
-                <strong id="wcReadingTime">0 min</strong>
-                <span>Estimated reading time</span>
-            </div>
-
-        </div>
-
-        <div class="wc-actions">
-            <button type="button" class="wc-clear" id="clearWordCounter">
-                Clear Text
-            </button>
-        </div>
-
-    </dialog>
-
-    <!-- QR GENERATOR AND SCANNER POPUP -->
-    <dialog class="qr-dialog" id="qrDialog" aria-labelledby="qr-heading">
-
-        <div class="qr-header">
-            <h2 id="qr-heading">▦ QR Generator & Scanner</h2>
-            <button type="button" class="qr-close" id="closeQRTool">Close ✕</button>
-        </div>
-
-        <p class="qr-description">
-            Generate QR codes or scan existing QR codes.
-        </p>
-
-        <div class="qr-tabs" role="tablist" aria-label="QR tool options">
-            <button type="button" class="qr-tab active" id="generatorTab" role="tab" aria-selected="true">
-                QR Generator
-            </button>
-
-            <button type="button" class="qr-tab" id="scannerTab" role="tab" aria-selected="false">
-                QR Scanner
-            </button>
-
-        </div>
-
-        <section class="qr-panel" id="generatorPanel">
-
-            <label for="qrText" class="qr-label">
-                Enter text or website URL
+            <label for="wordCounterInput" class="visually-hidden">
+                Enter text to count
             </label>
 
             <textarea
-                id="qrText"
-                class="qr-input"
-                rows="4"
-                placeholder="https://example.com or enter your text..."></textarea>
+                id="wordCounterInput"
+                class="wc-textarea"
+                placeholder="Start typing or paste your text here..."
+                spellcheck="true"></textarea>
 
-            <button type="button" class="qr-button" id="generateQR">
-                Generate QR Code
-            </button>
+            <div class="wc-stats" aria-live="polite" aria-atomic="true">
 
-            <div class="qr-result" id="qrResult" hidden>
-                <div id="qrCodeOutput"></div>
-                <button type="button" class="qr-button" id="downloadQR">
-                    Download QR Code PNG
+                <div class="wc-stat">
+                    <strong id="wcWords">0</strong>
+                    <span>Words</span>
+                </div>
+
+                <div class="wc-stat">
+                    <strong id="wcCharacters">0</strong>
+                    <span>Characters</span>
+                </div>
+
+                <div class="wc-stat">
+                    <strong id="wcSentences">0</strong>
+                    <span>Sentences</span>
+                </div>
+
+                <div class="wc-stat">
+                    <strong id="wcParagraphs">0</strong>
+                    <span>Paragraphs</span>
+                </div>
+
+            </div>
+
+            <div class="wc-extra">
+
+                <div class="wc-stat">
+                    <strong id="wcNoSpaces">0</strong>
+                    <span>Characters without spaces</span>
+                </div>
+
+                <div class="wc-stat">
+                    <strong id="wcReadingTime">0 min</strong>
+                    <span>Estimated reading time</span>
+                </div>
+
+            </div>
+
+            <div class="wc-actions">
+                <button type="button" class="wc-clear" id="clearWordCounter">
+                    Clear Text
                 </button>
             </div>
 
-            <p class="qr-small">
-                Your QR Code is generated in your browser.
+        </dialog>
+
+        <!-- QR GENERATOR AND SCANNER POPUP -->
+        <dialog class="qr-dialog" id="qrDialog" aria-labelledby="qr-heading">
+
+            <div class="qr-header">
+                <h2 id="qr-heading">▦ QR Generator & Scanner</h2>
+                <button type="button" class="qr-close" id="closeQRTool">Close ✕</button>
+            </div>
+
+            <p class="qr-description">
+                Generate QR codes or scan existing QR codes.
             </p>
 
-            <div class="qr-status" id="generatorStatus" role="status" aria-live="polite">
-                Enter text above to create a QR Code.
+            <div class="qr-tabs" role="tablist" aria-label="QR tool options">
+                <button type="button" class="qr-tab active" id="generatorTab" role="tab" aria-selected="true">
+                    QR Generator
+                </button>
+
+                <button type="button" class="qr-tab" id="scannerTab" role="tab" aria-selected="false">
+                    QR Scanner
+                </button>
+
             </div>
 
-        </section>
+            <section class="qr-panel" id="generatorPanel">
 
-        <section class="qr-panel" id="scannerPanel" hidden>
+                <label for="qrText" class="qr-label">
+                    Enter text or website URL
+                </label>
 
-            <p class="qr-small">
-                Scan a QR Code using your camera or upload an image containing a QR Code.
-            </p>
+                <textarea
+                    id="qrText"
+                    class="qr-input"
+                    rows="4"
+                    placeholder="https://example.com or enter your text..."></textarea>
 
-            <div class="qr-scanner-box">
-                <div id="qrReader"></div>
-            </div>
+                <button type="button" class="qr-button" id="generateQR">
+                    Generate QR Code
+                </button>
 
-            <div class="qr-scanner-actions">
-                <button type="button" class="qr-button" id="startQRScanner">Start Camera</button>
-                <button type="button" class="qr-button" id="stopQRScanner">Stop Camera</button>
-            </div>
+                <div class="qr-result" id="qrResult" hidden>
+                    <div id="qrCodeOutput"></div>
+                    <button type="button" class="qr-button" id="downloadQR">
+                        Download QR Code PNG
+                    </button>
+                </div>
 
-            <label for="qrImageFile" class="qr-label" style="margin-top:20px;">
-                Scan QR from an image
-            </label>
+                <p class="qr-small">
+                    Your QR Code is generated in your browser.
+                </p>
 
-            <input type="file" id="qrImageFile" class="qr-file" accept="image/*">
+                <div class="qr-status" id="generatorStatus" role="status" aria-live="polite">
+                    Enter text above to create a QR Code.
+                </div>
 
-            <div class="qr-status" id="scannerStatus" role="status" aria-live="polite">
-                Camera is not running. You can also upload a QR image.
-            </div>
+            </section>
 
-            <div id="scanResult" hidden style="margin-top:15px;">
-                <h3>Scan Result</h3>
-                <div class="qr-result-text" id="scanResultText"></div>
-                <button type="button" class="qr-button" id="copyScanResult" style="margin-top:12px;">
-                    Copy Result
+            <section class="qr-panel" id="scannerPanel" hidden>
+
+                <p class="qr-small">
+                    Scan a QR Code using your camera or upload an image containing a QR Code.
+                </p>
+
+                <div class="qr-scanner-box">
+                    <div id="qrReader"></div>
+                </div>
+
+                <div class="qr-scanner-actions">
+                    <button type="button" class="qr-button" id="startQRScanner">Start Camera</button>
+                    <button type="button" class="qr-button" id="stopQRScanner">Stop Camera</button>
+                </div>
+
+                <label for="qrImageFile" class="qr-label" style="margin-top:20px;">
+                    Scan QR from an image
+                </label>
+
+                <input type="file" id="qrImageFile" class="qr-file" accept="image/*">
+
+                <div class="qr-status" id="scannerStatus" role="status" aria-live="polite">
+                    Camera is not running. You can also upload a QR image.
+                </div>
+
+                <div id="scanResult" hidden style="margin-top:15px;">
+                    <h3>Scan Result</h3>
+                    <div class="qr-result-text" id="scanResultText"></div>
+                    <button type="button" class="qr-button" id="copyScanResult" style="margin-top:12px;">
+                        Copy Result
+                    </button>
+                </div>
+
+                <p class="qr-small">
+                    Camera scanning requires browser camera permission and a secure connection (HTTPS or localhost).
+                </p>
+
+            </section>
+
+        </dialog>
+
+        <!-- CALCULATOR POPUP -->
+        <dialog class="calculator-dialog" id="calculatorDialog" aria-labelledby="calculator-heading">
+
+            <div class="calc-header">
+                <h2 id="calculator-heading">🧮 Calculator</h2>
+                <button type="button" class="calc-close" id="closeCalculator">
+                    Close ✕
                 </button>
             </div>
 
-            <p class="qr-small">
-                Camera scanning requires browser camera permission and a secure connection (HTTPS or localhost).
+            <div class="calc-display" aria-live="polite" aria-atomic="true">
+                <div class="calc-expression" id="calcExpression">Ready</div>
+                <div class="calc-current" id="calcCurrent">0</div>
+            </div>
+
+            <div class="calc-grid" id="calculatorKeys">
+
+                <button type="button" class="calc-key utility" data-action="clear">AC</button>
+                <button type="button" class="calc-key utility" data-action="backspace">⌫</button>
+                <button type="button" class="calc-key operator" data-value="(">(</button>
+                <button type="button" class="calc-key operator" data-value=")">)</button>
+
+                <button type="button" class="calc-key" data-value="7">7</button>
+                <button type="button" class="calc-key" data-value="8">8</button>
+                <button type="button" class="calc-key" data-value="9">9</button>
+                <button type="button" class="calc-key operator" data-value="/">÷</button>
+
+                <button type="button" class="calc-key" data-value="4">4</button>
+                <button type="button" class="calc-key" data-value="5">5</button>
+                <button type="button" class="calc-key" data-value="6">6</button>
+                <button type="button" class="calc-key operator" data-value="*">×</button>
+
+                <button type="button" class="calc-key" data-value="1">1</button>
+                <button type="button" class="calc-key" data-value="2">2</button>
+                <button type="button" class="calc-key" data-value="3">3</button>
+                <button type="button" class="calc-key operator" data-value="-">−</button>
+
+                <button type="button" class="calc-key operator" data-value="%">%</button>
+                <button type="button" class="calc-key zero" data-value="0">0</button>
+                <button type="button" class="calc-key" data-value=".">.</button>
+
+                <button type="button" class="calc-key operator" data-value="+">+</button>
+                <button type="button" class="calc-key equals" data-action="equals" style="grid-column: span 4;">
+                    = Calculate
+                </button>
+
+            </div>
+
+            <p class="calc-help">
+                You can also use your keyboard. Enter = Calculate · Escape = Clear · Backspace = Delete
             </p>
 
-        </section>
+        </dialog>
 
-    </dialog>
-
-    <!-- CALCULATOR POPUP -->
-    <dialog class="calculator-dialog" id="calculatorDialog" aria-labelledby="calculator-heading">
-
-        <div class="calc-header">
-            <h2 id="calculator-heading">🧮 Calculator</h2>
-            <button type="button" class="calc-close" id="closeCalculator">
-                Close ✕
-            </button>
-        </div>
-
-        <div class="calc-display" aria-live="polite" aria-atomic="true">
-            <div class="calc-expression" id="calcExpression">Ready</div>
-            <div class="calc-current" id="calcCurrent">0</div>
-        </div>
-
-        <div class="calc-grid" id="calculatorKeys">
-
-            <button type="button" class="calc-key utility" data-action="clear">AC</button>
-            <button type="button" class="calc-key utility" data-action="backspace">⌫</button>
-            <button type="button" class="calc-key operator" data-value="(">(</button>
-            <button type="button" class="calc-key operator" data-value=")">)</button>
-
-            <button type="button" class="calc-key" data-value="7">7</button>
-            <button type="button" class="calc-key" data-value="8">8</button>
-            <button type="button" class="calc-key" data-value="9">9</button>
-            <button type="button" class="calc-key operator" data-value="/">÷</button>
-
-            <button type="button" class="calc-key" data-value="4">4</button>
-            <button type="button" class="calc-key" data-value="5">5</button>
-            <button type="button" class="calc-key" data-value="6">6</button>
-            <button type="button" class="calc-key operator" data-value="*">×</button>
-
-            <button type="button" class="calc-key" data-value="1">1</button>
-            <button type="button" class="calc-key" data-value="2">2</button>
-            <button type="button" class="calc-key" data-value="3">3</button>
-            <button type="button" class="calc-key operator" data-value="-">−</button>
-
-            <button type="button" class="calc-key operator" data-value="%">%</button>
-            <button type="button" class="calc-key zero" data-value="0">0</button>
-            <button type="button" class="calc-key" data-value=".">.</button>
-
-            <button type="button" class="calc-key operator" data-value="+">+</button>
-            <button type="button" class="calc-key equals" data-action="equals" style="grid-column: span 4;">
-                = Calculate
-            </button>
-
-        </div>
-
-        <p class="calc-help">
-            You can also use your keyboard. Enter = Calculate · Escape = Clear · Backspace = Delete
-        </p>
-
-    </dialog>
+    </main>
 
     <!-- FOOTER -->
     <footer class="footer">
@@ -937,6 +951,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 </a>
 
                 <p>One Platform. Endless Possibilities.</p>
+
+                <!-- NEW FOOTER FEEDBACK LINK -->
+                <a
+                    href="https://docs.google.com/forms/d/e/1FAIpQLSfYRVeeNz6spsHImK8c3eGENe48L1-10xcAsmkfE_K2EiSneg/viewform?usp=preview"
+                    class="footer-feedback"
+                    target="_blank"
+                    rel="noopener noreferrer">
+                    Send Feedback →
+                </a>
             </div>
 
             <p class="copyright">
@@ -945,12 +968,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         </div>
     </footer>
-<script src="category.js"></script>
-<script src="ai-tools.js"></script>
-<script src="image-tools.js"></script>
-<script src="script.js"></script>
-<script src="accessibility.js"></script>
-<script src="donate.js"></script>
-<script src="mobile-accessibility.js"></script>
+
+    <script src="script.js"></script>
+
 </body>
 </html>
