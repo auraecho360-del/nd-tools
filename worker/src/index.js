@@ -82,60 +82,83 @@ export default {
     }
 
     if (url.pathname === "/video/create" && request.method === "POST") {
-      const apiKey = env.AGNES_API_KEY;
-      if (!apiKey) return json({ error: "AI video generation is not configured yet. The site owner must add the Agnes API key to the Worker secret AGNES_API_KEY." }, 503);
+      const apiKey = env.RUNWAYML_API_SECRET;
+      if (!apiKey) return json({ error: "Runway API එක තවම සකසා නැහැ. Worker Secret RUNWAYML_API_SECRET එක එකතු කරන්න.\nRunway API is not configured. Add the Worker secret RUNWAYML_API_SECRET." }, 503);
       let body;
-      try { body = await request.json(); } catch { return json({ error: "Send valid JSON." }, 400); }
-      if (typeof body.prompt !== "string") return json({ error: "Please enter a video description." }, 400);
+      try { body = await request.json(); } catch { return json({ error: "වලංගු JSON දත්ත යවන්න.\nPlease send valid JSON." }, 400); }
+      if (typeof body.prompt !== "string") return json({ error: "වීඩියෝ විස්තරයක් ඇතුළත් කරන්න.\nPlease enter a video description." }, 400);
       const prompt = body.prompt.trim();
-      if (!prompt || prompt.length > 1800) return json({ error: "Your description must be between 1 and 1,800 characters." }, 400);
-      const seconds = ["4", "5", "6", "8", "10", "12"].includes(String(body.seconds)) ? String(body.seconds) : "5";
-      const aspectRatio = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"].includes(body.aspect_ratio) ? body.aspect_ratio : "16:9";
+      if (!prompt || prompt.length > 1000) return json({ error: "වීඩියෝ විස්තරය අකුරු 1ත් 1,000ත් අතර විය යුතුයි.\nThe video prompt must be between 1 and 1,000 characters." }, 400);
+      const seconds = [4, 5, 6, 8, 10, 12].includes(Number(body.seconds)) ? Number(body.seconds) : 5;
+      const aspectRatio = body.aspect_ratio === "9:16" ? "720:1280" : "1280:720";
       try {
-        const upstream = await fetch("https://apihub.agnes-ai.com/v1/videos", {
+        const upstream = await fetch("https://api.dev.runwayml.com/v1/text_to_video", {
           method: "POST",
-          headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
-          body: JSON.stringify({ model: "agnes-video-2.5-flash", prompt, mode: "text", seconds, size: "720P", aspect_ratio: aspectRatio, n: 1 })
+          headers: {
+            "Authorization": "Bearer " + apiKey,
+            "Content-Type": "application/json",
+            "X-Runway-Version": "2024-11-06"
+          },
+          body: JSON.stringify({
+            model: "seedance2_5",
+            promptText: prompt,
+            ratio: aspectRatio,
+            duration: seconds
+          })
         });
         const responseText = await upstream.text();
         let result = {};
         try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
         if (!upstream.ok) {
-          const providerCode = result.code || result.error?.code || result.error?.type || "";
-          const providerMessage = result.error?.message || result.message || result.error_description || result.msg || result.data?.message || "";
-          const requestId = result.request_id || result.requestId || result.data?.request_id || upstream.headers.get("x-request-id") || "";
-          let message = providerMessage || "Agnes AI did not provide a readable error message.";
-          if (upstream.status === 401) message = "Agnes AI API Key එක පිළිගත්තේ නැහැ. Cloudflare Secret AGNES_API_KEY එක නිවැරදිද සහ කල් ඉකුත් වී නැද්ද කියලා පරීක්ෂා කරන්න.";
-          else if (upstream.status === 403) message = providerMessage || "Agnes AI API එක මෙම ඉල්ලීමට අවසර ලබා දුන්නේ නැහැ. Account/model අවසර පරීක්ෂා කරන්න.";
-          else if (upstream.status === 429) message = "Agnes AI API සීමාවට ළඟා වී ඇත. මඳ වේලාවක් ඉඳලා නැවත උත්සාහ කරන්න.\nAgnes AI API rate limit reached. Please wait a while and try again.";
-          else if (upstream.status === 503 || /video.?queue.?full|queue.{0,20}full|video query is full/i.test(String(providerCode) + " " + providerMessage)) message = "Agnes AI වීඩියෝ පෝලිම දැනට පිරී ඇත. පසුව නැවත උත්සාහ කරන්න.";
-          return json({ error: message, provider_status: upstream.status, provider_code: providerCode || null, request_id: requestId || null }, upstream.status);
+          const providerError = result.error || {};
+          const code = providerError.code || result.code || "";
+          const requestId = providerError.request_id || result.request_id || upstream.headers.get("x-request-id") || "";
+          let message = providerError.message || result.message || "Runway API request failed.";
+          if (upstream.status === 401) message = "Runway API Key එක වලංගු නැහැ. Secret එක පරීක්ෂා කරන්න.\nThe Runway API key is invalid. Check the Worker secret.";
+          else if (upstream.status === 402) message = "Runway ගිණුමේ ප්‍රමාණවත් ක්‍රෙඩිට් නැහැ.\nYour Runway account does not have enough credits.";
+          else if (upstream.status === 403) message = "මෙම වීඩියෝ මාදිලියට ඔබගේ Runway ගිණුමට අවසර නැහැ.\nYour Runway account does not have access to this video model.";
+          else if (upstream.status === 429) message = "Runway API ඉල්ලීම් සීමාවට ළඟා වී ඇත. මඳ වේලාවකින් නැවත උත්සාහ කරන්න.\nRunway API rate limit reached. Please retry after a short wait.";
+          return json({ error: message, provider_status: upstream.status, provider_code: code || null, request_id: requestId || null }, upstream.status);
         }
-        const videoId = result.video_id || result.id || result.data?.video_id;
-        if (!videoId) return json({ error: "The video service did not return a video ID." }, 502);
-        return json({ ok: true, video_id: videoId, model: "agnes-video-2.5-flash" });
+        const taskId = result.id || result.task_id;
+        if (!taskId) return json({ error: "Runway සේවාව Task ID එකක් ලබා දුන්නේ නැහැ.\nRunway did not return a task ID." }, 502);
+        return json({ ok: true, video_id: taskId, model: "seedance2_5", estimated_cost: result.estimatedCost || null });
       } catch (error) {
-        console.error("AI video request failed:", error);
-        return json({ error: "Could not connect to the AI video service. Please try again later." }, 502);
+        console.error("Runway video request failed:", error);
+        return json({ error: "Runway සේවාවට සම්බන්ධ වීමට නොහැකි වුණා. පසුව නැවත උත්සාහ කරන්න.\nCould not connect to Runway. Please try again later." }, 502);
       }
     }
 
     if (url.pathname === "/video/status" && request.method === "GET") {
-      const apiKey = env.AGNES_API_KEY;
+      const apiKey = env.RUNWAYML_API_SECRET;
       const videoId = url.searchParams.get("video_id");
-      if (!apiKey) return json({ error: "AI video generation is not configured yet. The site owner must add the Agnes API key to the Worker secret AGNES_API_KEY." }, 503);
-      if (!videoId || videoId.length > 200 || !/^[a-zA-Z0-9_-]+$/.test(videoId)) return json({ error: "Invalid video ID." }, 400);
+      if (!apiKey) return json({ error: "Runway API එක තවම සකසා නැහැ.\nRunway API is not configured." }, 503);
+      if (!videoId || videoId.length > 200 || !/^[a-zA-Z0-9_-]+$/.test(videoId)) return json({ error: "වලංගු Video Task ID එකක් අවශ්‍යයි.\nA valid video task ID is required." }, 400);
       try {
-        const statusUrl = new URL("https://apihub.agnes-ai.com/agnesapi");
-        statusUrl.searchParams.set("video_id", videoId);
-        statusUrl.searchParams.set("model_name", "agnes-video-2.5-flash");
-        const upstream = await fetch(statusUrl, { headers: { "Authorization": "Bearer " + apiKey } });
+        const upstream = await fetch("https://api.dev.runwayml.com/v1/tasks/" + encodeURIComponent(videoId), {
+          headers: {
+            "Authorization": "Bearer " + apiKey,
+            "X-Runway-Version": "2024-11-06"
+          }
+        });
         const result = await upstream.json().catch(() => ({}));
-        if (!upstream.ok) return json({ error: result.error?.message || result.message || "Could not check video status." }, upstream.status);
-        return json({ ok: true, status: result.status || "processing", video_url: result.url || result.video_url || null });
+        if (!upstream.ok) {
+          const providerError = result.error || {};
+          const message = upstream.status === 401
+            ? "Runway API Key එක වලංගු නැහැ.\nThe Runway API key is invalid."
+            : (providerError.message || result.message || "Could not check Runway video status.");
+          return json({ error: message, provider_status: upstream.status, provider_code: providerError.code || null, request_id: providerError.request_id || null }, upstream.status);
+        }
+        const output = result.output;
+        let videoUrl = result.video_url || output?.video_url || output?.url || null;
+        if (!videoUrl && Array.isArray(output)) {
+          const firstOutput = output.find(item => typeof item === "string" || item?.url || item?.uri);
+          videoUrl = typeof firstOutput === "string" ? firstOutput : (firstOutput?.url || firstOutput?.uri || null);
+        }
+        return json({ ok: true, status: String(result.status || "PENDING").toLowerCase(), video_url: videoUrl });
       } catch (error) {
-        console.error("AI video status request failed:", error);
-        return json({ error: "Could not check video status. Please try again." }, 502);
+        console.error("Runway video status failed:", error);
+        return json({ error: "වීඩියෝ තත්ත්වය පරීක්ෂා කළ නොහැක. නැවත උත්සාහ කරන්න.\nCould not check video status. Please try again." }, 502);
       }
     }
 
