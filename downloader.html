@@ -15,25 +15,25 @@ a{color:#9fb5ff;text-decoration:none}.brand{font-weight:800;letter-spacing:.08em
 label{display:block;font-weight:650;margin:0 0 8px}.url{width:100%;padding:16px;border-radius:12px;border:1px solid #344767;background:#081122;color:white;font:inherit;outline:none}.url:focus,select:focus,input:focus-visible,button:focus-visible{outline:2px solid #91a6ff;outline-offset:2px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}.field select,.field input{width:100%;padding:13px;border-radius:11px;border:1px solid #344767;background:#081122;color:white;font:inherit}
 button{border:0;border-radius:12px;padding:14px 20px;font:700 15px system-ui;cursor:pointer}.primary{width:100%;margin-top:22px;color:white;background:linear-gradient(100deg,var(--accent),var(--accent2))}.primary:disabled{opacity:.65;cursor:wait}.secondary{background:#1a2945;color:white;border:1px solid #344767}
-.filebox{margin-top:24px;padding:20px;border:1px dashed #52668d;border-radius:14px;background:#0b1427}.filebox input{max-width:100%;margin-top:10px}.status{margin-top:18px;padding:14px;border-radius:12px;background:#0a1427;border:1px solid var(--line);color:var(--muted);overflow-wrap:anywhere;min-height:52px}.notice{margin-top:20px;color:#c4cde0;font-size:13px;line-height:1.7}.notice strong{color:#fff}.platforms{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin-top:22px}.chip{padding:6px 12px;border:1px solid #344767;border-radius:99px;color:#c8d4ec;font-size:13px}.back{display:inline-block;margin-top:22px}@media(max-width:620px){.grid{grid-template-columns:1fr}.wrap{margin:30px auto}}
+.filebox{margin-top:24px;padding:20px;border:1px dashed #52668d;border-radius:14px;background:#0b1427}.filebox input{max-width:100%;margin-top:10px}.status{margin-top:18px;padding:14px;border-radius:12px;background:#0a1427;border:1px solid var(--line);color:var(--muted);overflow-wrap:anywhere;min-height:52px}.status a{display:inline-block;margin-top:10px;font-weight:700;text-decoration:underline}.notice{margin-top:20px;color:#c4cde0;font-size:13px;line-height:1.7}.notice strong{color:#fff}.platforms{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin-top:22px}.chip{padding:6px 12px;border:1px solid #344767;border-radius:99px;color:#c8d4ec;font-size:13px}.back{display:inline-block;margin-top:22px}@media(max-width:620px){.grid{grid-template-columns:1fr}.wrap{margin:30px auto}}
 </style>
 </head>
 <body>
 <header><a class="brand" href="/nd-tools/">ND TOOLS</a><span style="float:right"><a href="/nd-tools/">Home</a></span></header>
 <main class="wrap">
-<section class="hero"><div class="eyebrow">CLOUDFLARE WORKER CONNECTED</div><h1>Video & Audio Downloader</h1><p>Validate a direct media-file link with the ND TOOLS Cloudflare Worker, or save a media file already on your device.</p>
-<div class="platforms"><span class="chip">Direct MP4 / WebM</span><span class="chip">Direct MP3 / Audio</span><span class="chip">Local media files</span></div></section>
+<section class="hero"><div class="eyebrow">CLOUDFLARE WORKER CONNECTED</div><h1>Video & Audio Downloader</h1><p>Check YouTube and TikTok links with the ND TOOLS Worker, validate direct media links, or save a media file already on your device.</p>
+<div class="platforms"><span class="chip">YouTube link detection</span><span class="chip">TikTok link detection</span><span class="chip">Direct MP4 / WebM</span><span class="chip">Local media files</span></div></section>
 <section class="panel">
-<label for="mediaUrl">Paste a direct media-file URL</label>
-<input class="url" id="mediaUrl" type="url" placeholder="https://example.com/video.mp4" autocomplete="url">
+<label for="mediaUrl">Paste a YouTube, TikTok, or direct media URL</label>
+<input class="url" id="mediaUrl" type="url" placeholder="https://… (YouTube / TikTok / video.mp4)" autocomplete="url">
 <div class="grid">
 <div class="field"><label for="quality">Preferred quality</label><select id="quality"><option value="720" selected>720p (Default)</option><option value="best">Auto / Best available</option><option value="1080">1080p</option><option value="480">480p</option><option value="360">360p</option></select></div>
 <div class="field"><label for="format">Preferred format</label><select id="format"><option value="mp4" selected>MP4 video</option><option value="mp3">MP3 audio</option></select></div>
 </div>
-<button class="primary" id="openLink">Validate with Worker &amp; open media</button>
+<button class="primary" id="openLink">Check link with Worker</button>
 <div class="filebox"><label for="localFile">Or choose a media file from your device</label><input id="localFile" type="file" accept="video/*,audio/*"><p style="color:var(--muted);font-size:13px;margin-bottom:0">The selected file is saved in its original format. This page does not convert video to MP3 or change its resolution.</p><button class="secondary" id="saveFile" style="margin-top:14px" disabled>Save selected file</button></div>
-<div class="status" id="status" role="status" aria-live="polite">Ready. Paste a direct media-file URL or select a file from your device.</div>
-<p class="notice"><strong>Important:</strong> Cloudflare Worker validates whether the URL looks like a direct media file. It does not download or host the file, extract videos from YouTube/TikTok/Facebook, bypass platform protections, convert formats, or change resolution. Use each platform's official download/export option where available, then select the downloaded file above. The quality and format selectors are preferences only and are not applied in this version.</p>
+<div class="status" id="status" role="status" aria-live="polite">Ready. Paste a YouTube, TikTok, or direct media URL, or select a file from your device.</div>
+<p class="notice"><strong>Important:</strong> The Cloudflare Worker detects YouTube and TikTok links and shows their official download/export options. It does not extract platform streams or bypass platform restrictions. Direct media links can be opened at their original source. Local files can be saved in their original format. Quality and format selectors are preferences only and do not convert files or change resolution.</p>
 </section>
 <a class="back" href="/nd-tools/">← Back to ND TOOLS</a>
 </main>
@@ -46,6 +46,22 @@ button{border:0;border-radius:12px;padding:14px 20px;font:700 15px system-ui;cur
  const status=document.getElementById('status');
  const open=document.getElementById('openLink');
  let selected=null;
+
+ function showPlatformHelp(result){
+   status.replaceChildren();
+   const message=document.createElement('div');
+   message.textContent=result.message||'Platform link detected. Use the official download option where available.';
+   status.appendChild(message);
+   if(result.officialUrl){
+     const link=document.createElement('a');
+     link.href=result.officialUrl;
+     link.target='_blank';
+     link.rel='noopener noreferrer';
+     link.textContent=result.platform==='youtube'?'Open YouTube Studio':'Open TikTok';
+     status.appendChild(document.createElement('br'));
+     status.appendChild(link);
+   }
+ }
 
  file.addEventListener('change',function(){
    selected=file.files&&file.files[0]||null;
@@ -68,7 +84,7 @@ button{border:0;border-radius:12px;padding:14px 20px;font:700 15px system-ui;cur
 
  open.addEventListener('click',async function(){
    const value=url.value.trim();
-   if(!value){status.textContent='Please paste a direct media-file URL first.';url.focus();return;}
+   if(!value){status.textContent='Please paste a video or direct media URL first.';url.focus();return;}
    let parsed;
    try{
      parsed=new URL(value);
@@ -90,8 +106,13 @@ button{border:0;border-radius:12px;padding:14px 20px;font:700 15px system-ui;cur
      let result;
      try{result=await response.json();}catch(e){throw new Error('The Worker returned an unreadable response.');}
      if(!response.ok)throw new Error(result.error||'Worker validation failed (HTTP '+response.status+').');
+
+     if(result.platform==='youtube'||result.platform==='tiktok'){
+       showPlatformHelp(result);
+       return;
+     }
      if(!result.supported){
-       status.textContent=result.message||'This is not a supported direct media-file URL. Use the platform’s official download/export option.';
+       status.textContent=result.message||'This is not a supported direct media-file URL. Use the source platform’s official download/export option.';
        return;
      }
      if(!result.mediaUrl)throw new Error('The Worker did not return a media URL.');
@@ -101,7 +122,7 @@ button{border:0;border-radius:12px;padding:14px 20px;font:700 15px system-ui;cur
      status.textContent='Could not contact the Cloudflare Worker: '+(error&&error.message?error.message:'Unknown network error')+'. Please try again later.';
    }finally{
      open.disabled=false;
-     open.textContent='Validate with Worker & open media';
+     open.textContent='Check link with Worker';
    }
  });
 })();
