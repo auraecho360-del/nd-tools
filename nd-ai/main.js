@@ -1,0 +1,107 @@
+const { app, BrowserWindow, ipcMain, shell } = require("electron");
+const path = require("path");
+
+const API_BASE = "https://nd-tools.auraecho360.workers.dev";
+let mainWindow;
+
+function assertAppSender(event) {
+  if (!mainWindow || event.sender !== mainWindow.webContents) {
+    throw new Error("Unauthorized application request.");
+  }
+}
+
+async function apiRequest(route, options = {}) {
+  const response = await fetch(API_BASE + route, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "AI service error (" + response.status + ").");
+  return data;
+}
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 850,
+    minWidth: 900,
+    minHeight: 620,
+    title: "ND AI",
+    autoHideMenuBar: true,
+    backgroundColor: "#0b1020",
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      devTools: false
+    }
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === "https:") shell.openExternal(parsed.href);
+    } catch (_) {}
+    return { action: "deny" };
+  });
+
+  mainWindow.webContents.on("will-navigate", (event, url) => {
+    if (!url.startsWith("file://")) event.preventDefault();
+  });
+
+  mainWindow.loadFile(path.join(__dirname, "index.html"));
+  mainWindow.on("closed", () => { mainWindow = null; });
+}
+
+ipcMain.handle("ndai:chat", async (event, messages) => {
+  assertAppSender(event);
+  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 12) {
+    throw new Error("Please send a valid chat conversation.");
+  }
+  return apiRequest("/chat", {
+    method: "POST",
+    body: JSON.stringify({ messages })
+  });
+});
+
+ipcMain.handle("ndai:image", async (event, prompt) => {
+  assertAppSender(event);
+  if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 1200) {
+    throw new Error("Enter an image description (up to 1,200 characters).");
+  }
+  return apiRequest("/generate", {
+    method: "POST",
+    body: JSON.stringify({ prompt: prompt.trim() })
+  });
+});
+
+ipcMain.handle("ndai:video-create", async (event, payload) => {
+  assertAppSender(event);
+  if (!payload || typeof payload.prompt !== "string" || payload.prompt.length > 1000) {
+    throw new Error("Enter a video description (up to 1,000 characters).");
+  }
+  return apiRequest("/video/create", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  });
+});
+
+ipcMain.handle("ndai:video-status", async (event, videoId) => {
+  assertAppSender(event);
+  if (typeof videoId !== "string" || !/^[a-zA-Z0-9_-]{1,200}$/.test(videoId)) {
+    throw new Error("A valid video task ID is required.");
+  }
+  return apiRequest("/video/status?video_id=" + encodeURIComponent(videoId));
+});
+
+app.whenReady().then(() => {
+  createWindow();
+  app.on("activate", () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") app.quit();
+});
