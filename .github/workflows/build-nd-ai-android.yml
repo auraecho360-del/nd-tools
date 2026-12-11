@@ -33,8 +33,10 @@ jobs:
         run: npm install
       - name: Set app build number
         run: sed -i "s/__ND_AI_BUILD_NUMBER__/${{ github.run_number }}/g" nd-ai-android/www/app.js
-      - name: Validate Android JavaScript syntax
-        run: node --check nd-ai-android/www/app.js
+      - name: Validate Android app sources
+        run: |
+          node --check nd-ai-android/www/app.js
+          node -e "const fs=require('fs'); if(fs.readFileSync('nd-ai-android/www/index.html','utf8').includes(String.fromCharCode(92)+'n')) throw new Error('Unexpected escaped newline in Android HTML')"
       - name: Add Android platform
         working-directory: nd-ai-android
         run: npx cap add android
