@@ -62,17 +62,35 @@ export default {
         if (!content || content.length > 4000) return json({ error: "Each chat message must be between 1 and 4,000 characters." }, 400);
         messages.push({ role: item.role, content });
       }
-      const transcript = messages.map(item => (item.role === "user" ? "User: " : "ND AI: ") + item.content).join("\n");
-      const prompt = "You are ND AI, a helpful, accurate, friendly assistant created for ND TOOLS. Help with learning, writing, coding, brainstorming, and general questions. Support Sinhala and English; reply in the language the user uses. Be honest about uncertainty and never claim to have performed actions you did not perform. Keep responses clear and useful.\n\nConversation:\n" + transcript + "\nND AI:";
+      const model = "@cf/zai-org/glm-4.7-flash";
+      const systemPrompt = [
+        "You are ND AI, an intelligent, accurate, friendly assistant created for ND TOOLS.",
+        "Answer the user's latest message in the same language they used in that message.",
+        "If the latest user message is in Sinhala, reply entirely in natural Sinhala using Sinhala script. Do not answer Sinhala questions in English.",
+        "If the latest user message is in English, reply in English. If the user clearly uses another language, reply in that language when possible.",
+        "Do not switch languages just because earlier messages used a different language.",
+        "Give useful, detailed answers. Explain difficult topics clearly, reason carefully, and provide accurate coding help.",
+        "Never invent facts, sources, capabilities, or completed actions. If unsure, say so clearly and distinguish facts from guesses.",
+        "For current or changing information, say when you cannot verify it. Keep the answer focused and helpful."
+      ].join(" ");
       try {
-        const result = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
-          prompt,
-          max_tokens: 1000,
-          temperature: 0.6
+        const result = await env.AI.run(model, {
+          messages: [
+            { role: "system", content: systemPrompt },
+            ...messages
+          ],
+          max_completion_tokens: 1400,
+          temperature: 0.5
         });
-        const response = typeof result?.response === "string" ? result.response.trim() : "";
-        if (!response) throw new Error("The AI model returned an empty response.");
-        return json({ ok: true, response, model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" });
+        const response = (
+          result?.choices?.[0]?.message?.content ??
+          result?.response ??
+          result?.result ??
+          ""
+        );
+        const answer = typeof response === "string" ? response.trim() : "";
+        if (!answer) throw new Error("The AI model returned an empty response.");
+        return json({ ok: true, response: answer, model });
       } catch (error) {
         console.error("ND AI chat failed:", error);
         return json({ error: "ND AI could not answer right now. Please try again later." }, 502);
