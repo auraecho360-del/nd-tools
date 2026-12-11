@@ -43,7 +43,42 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") {
-      return json({ ok: true, service: "ND TOOLS Media Worker", mode: "platform-detection-and-direct-media-validation" });
+      return json({ ok: true, service: "ND TOOLS Worker", features: ["direct-media-validation", "ai-image-generation"] });
+    }
+
+    if (url.pathname === "/generate" && request.method === "POST") {
+      if (!env.AI) return json({ error: "AI image generation is not enabled on this Worker yet. Enable the Workers AI binding and redeploy." }, 503);
+
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Send valid JSON." }, 400); }
+
+      if (typeof body.prompt !== "string") return json({ error: "Please enter an image description." }, 400);
+      const prompt = body.prompt.trim();
+      if (!prompt || prompt.length > 1200) {
+        return json({ error: "Your description must be between 1 and 1,200 characters." }, 400);
+      }
+
+      try {
+        const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+          prompt,
+          steps: 4
+        });
+
+        if (!result || typeof result.image !== "string" || !result.image) {
+          throw new Error("The AI model returned no image.");
+        }
+
+        return json({
+          ok: true,
+          image: "data:image/jpeg;base64," + result.image,
+          model: "FLUX.1 Schnell"
+        });
+      } catch (error) {
+        console.error("AI image generation failed:", error);
+        return json({
+          error: "The image could not be generated right now. Please try again later or check your Workers AI availability and daily allowance."
+        }, 502);
+      }
     }
 
     if (url.pathname === "/validate" && request.method === "POST") {
