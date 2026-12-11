@@ -92,8 +92,8 @@ jobs:
           tag_name: nd-tools-build-${{ github.run_number }}
           name: ND TOOLS Build ${{ github.run_number }}
           body: |
-            Official ND TOOLS installers and ND AI desktop application.
-            Download the ND TOOLS Windows EXE, Android APK, or ND AI Windows EXE below.
+            Official ND TOOLS installers for Windows and Android.
+            ND AI Windows and Android downloads are published independently.
           files: release-assets/*
           fail_on_unmatched_files: true
-          make_latest: true
+          make_latest: false
