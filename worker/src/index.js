@@ -46,6 +46,39 @@ export default {
       return json({ ok: true, service: "ND TOOLS Worker", features: ["direct-media-validation", "ai-image-generation"] });
     }
 
+    if (url.pathname === "/chat" && request.method === "POST") {
+      if (!env.AI) return json({ error: "ND AI chat is not enabled on this Worker. Enable the Workers AI binding and redeploy." }, 503);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Please send valid JSON." }, 400); }
+      if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 12) {
+        return json({ error: "Please send between 1 and 12 chat messages." }, 400);
+      }
+      const messages = [];
+      for (const item of body.messages) {
+        if (!item || !["user", "assistant"].includes(item.role) || typeof item.content !== "string") {
+          return json({ error: "Each chat message must have a valid role and text." }, 400);
+        }
+        const content = item.content.trim();
+        if (!content || content.length > 4000) return json({ error: "Each chat message must be between 1 and 4,000 characters." }, 400);
+        messages.push({ role: item.role, content });
+      }
+      const transcript = messages.map(item => (item.role === "user" ? "User: " : "ND AI: ") + item.content).join("\\n");
+      const prompt = "You are ND AI, a helpful, accurate, friendly assistant created for ND TOOLS. Help with learning, writing, coding, brainstorming, and general questions. Support Sinhala and English; reply in the language the user uses. Be honest about uncertainty and never claim to have performed actions you did not perform. Keep responses clear and useful.\\n\\nConversation:\\n" + transcript + "\\nND AI:";
+      try {
+        const result = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
+          prompt,
+          max_tokens: 1000,
+          temperature: 0.6
+        });
+        const response = typeof result?.response === "string" ? result.response.trim() : "";
+        if (!response) throw new Error("The AI model returned an empty response.");
+        return json({ ok: true, response, model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" });
+      } catch (error) {
+        console.error("ND AI chat failed:", error);
+        return json({ error: "ND AI could not answer right now. Please try again later." }, 502);
+      }
+    }
+
     if (url.pathname === "/generate" && request.method === "POST") {
       if (!env.AI) return json({ error: "AI image generation is not enabled on this Worker yet. Enable the Workers AI binding and redeploy." }, 503);
 
