@@ -11,6 +11,8 @@ const MEMORY_KEY = "nd-ai-personal-memory-v1";
 const MEMORY_UPDATED_KEY = "nd-ai-memory-updated-v1";
 const ACCOUNT_DATA_PREFIX = "nd-ai-account-data-v1:";
 const ACCOUNT_CLAIMED_KEY = "nd-ai-local-data-claimed-v1";
+let authSession = null;
+let cloudSyncTimer = null;
 let conversations = loadConversations();
 let activeConversationId = conversations[0]?.id || null;
 let isSending = false;
@@ -120,7 +122,7 @@ $("saveMemory").addEventListener("click", savePersonalMemory);
 $("clearMemory").addEventListener("click", () => {
   if (!window.confirm("Clear your personal memory from this device?")) return;
   $("memoryInput").value = "";
-  try { localStorage.removeItem(MEMORY_KEY); localStorage.setItem(MEMORY_UPDATED_KEY, String(Date.now())); $("memoryStatus").textContent = "Personal memory cleared."; scheduleCloudSync(); }
+  try { localStorage.removeItem(MEMORY_KEY); localStorage.setItem(MEMORY_UPDATED_KEY, String(Date.now())); $("memoryStatus").textContent = "Personal memory cleared."; scheduleCloudSync(); saveAccountSnapshot(); }
   catch (_) { $("memoryStatus").textContent = "Could not clear memory."; }
 });
 $("newChat").addEventListener("click", () => { if (!isSending) makeConversation(); });
@@ -224,8 +226,6 @@ $("makeVideo").addEventListener("click", async () => {
 
 /* Email sign-in and private cloud sync */
 const SUPABASE = window.ND_SUPABASE_CONFIG || {};
-let authSession = null;
-let cloudSyncTimer = null;
 let authEmailPending = "";
 
 function saveAccountSnapshot() {
