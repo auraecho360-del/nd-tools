@@ -8,7 +8,7 @@ function json(data, status = 200) {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": ALLOWED_ORIGIN,
       "access-control-allow-methods": "GET, POST, OPTIONS",
-      "access-control-allow-headers": "Content-Type",
+      "access-control-allow-headers": "Content-Type, X-Agnes-Key",
       "cache-control": "no-store"
     }
   });
@@ -35,7 +35,7 @@ export default {
         headers: {
           "access-control-allow-origin": ALLOWED_ORIGIN,
           "access-control-allow-methods": "GET, POST, OPTIONS",
-          "access-control-allow-headers": "Content-Type",
+          "access-control-allow-headers": "Content-Type, X-Agnes-Key",
           "access-control-max-age": "86400"
         }
       });
@@ -78,6 +78,52 @@ export default {
         return json({
           error: "The image could not be generated right now. Please try again later or check your Workers AI availability and daily allowance."
         }, 502);
+      }
+    }
+
+    if (url.pathname === "/video/create" && request.method === "POST") {
+      const apiKey = request.headers.get("X-Agnes-Key");
+      if (!apiKey || apiKey.length > 500) return json({ error: "Enter your own Agnes AI API key to use video generation." }, 401);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Send valid JSON." }, 400); }
+      if (typeof body.prompt !== "string") return json({ error: "Please enter a video description." }, 400);
+      const prompt = body.prompt.trim();
+      if (!prompt || prompt.length > 1800) return json({ error: "Your description must be between 1 and 1,800 characters." }, 400);
+      const seconds = ["4", "5", "6", "8", "10", "12"].includes(String(body.seconds)) ? String(body.seconds) : "5";
+      const aspectRatio = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"].includes(body.aspect_ratio) ? body.aspect_ratio : "16:9";
+      try {
+        const upstream = await fetch("https://apihub.agnes-ai.com/v1/videos", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: "agnes-video-2.5-flash", prompt, mode: "text", seconds, size: "720P", aspect_ratio: aspectRatio, n: 1 })
+        });
+        const result = await upstream.json().catch(() => ({}));
+        if (!upstream.ok) return json({ error: result.error?.message || result.message || "The video provider rejected the request. Check the API key, free allowance, and provider availability." }, upstream.status);
+        const videoId = result.video_id || result.id;
+        if (!videoId) return json({ error: "The video service did not return a video ID." }, 502);
+        return json({ ok: true, video_id: videoId, model: "agnes-video-2.5-flash" });
+      } catch (error) {
+        console.error("AI video request failed:", error);
+        return json({ error: "Could not connect to the AI video service. Please try again later." }, 502);
+      }
+    }
+
+    if (url.pathname === "/video/status" && request.method === "GET") {
+      const apiKey = request.headers.get("X-Agnes-Key");
+      const videoId = url.searchParams.get("video_id");
+      if (!apiKey || apiKey.length > 500) return json({ error: "Your Agnes AI API key is required." }, 401);
+      if (!videoId || videoId.length > 200 || !/^[a-zA-Z0-9_-]+$/.test(videoId)) return json({ error: "Invalid video ID." }, 400);
+      try {
+        const statusUrl = new URL("https://apihub.agnes-ai.com/agnesapi");
+        statusUrl.searchParams.set("video_id", videoId);
+        statusUrl.searchParams.set("model_name", "agnes-video-2.5-flash");
+        const upstream = await fetch(statusUrl, { headers: { "Authorization": "Bearer " + apiKey } });
+        const result = await upstream.json().catch(() => ({}));
+        if (!upstream.ok) return json({ error: result.error?.message || result.message || "Could not check video status." }, upstream.status);
+        return json({ ok: true, status: result.status || "processing", video_url: result.url || result.video_url || null });
+      } catch (error) {
+        console.error("AI video status request failed:", error);
+        return json({ error: "Could not check video status. Please try again." }, 502);
       }
     }
 
