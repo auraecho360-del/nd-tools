@@ -1,0 +1,12 @@
+{
+  "appId": "com.ndtools.app",
+  "appName": "ND TOOLS",
+  "webDir": "www",
+  "server": {
+    "url": "https://auraecho360-del.github.io/nd-tools/",
+    "cleartext": false,
+    "allowNavigation": [
+      "auraecho360-del.github.io"
+    ]
+  }
+}
