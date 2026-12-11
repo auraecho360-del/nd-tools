@@ -1,8 +1,8 @@
 {
-  "name": "nd-ai-desktop",
+  "name": "nd-ai-standalone",
   "version": "1.0.0",
   "private": true,
-  "description": "ND AI desktop assistant for Windows 10 and 11",
+  "description": "Independent ND AI desktop assistant for Windows 10 and 11",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -13,7 +13,7 @@
     "electron-builder": "^26.0.12"
   },
   "build": {
-    "appId": "com.ndtools.ai",
+    "appId": "com.ndai.desktop",
     "productName": "ND AI",
     "directories": { "output": "dist" },
     "files": ["**/*", "!dist/**"],
