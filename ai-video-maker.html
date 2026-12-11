@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Create short AI videos from text with ND TOOLS AI Video Maker.">
+<meta name="theme-color" content="#0b1020"><title>AI Video Maker — ND TOOLS</title>
+<link rel="icon" href="/nd-tools/favicon.ico"><link rel="stylesheet" href="style.css">
+<style>
+.video-maker{width:min(900px,92%);margin:48px auto 80px}.video-head{text-align:center;margin-bottom:26px}.video-head h1{margin:10px 0;font-size:clamp(30px,5vw,46px)}.video-head p,.video-note{color:var(--muted)}.video-panel{padding:clamp(20px,4vw,34px);background:var(--card);border:1px solid var(--border);border-radius:20px}.video-label{display:block;margin:16px 0 8px;font-weight:700}.video-input,.video-select{width:100%;padding:13px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px;font:inherit}.video-prompt{min-height:130px;resize:vertical;line-height:1.6}.video-options{display:grid;grid-template-columns:1fr 1fr;gap:14px}.video-button{width:100%;margin-top:20px;padding:14px;background:var(--primary);color:#fff;border:0;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}.video-button:disabled{opacity:.6;cursor:wait}.video-status{min-height:28px;margin-top:14px;text-align:center;color:var(--muted);overflow-wrap:anywhere}.video-output{margin-top:22px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px}.video-output video{display:block;width:100%;max-height:620px;background:#000;border-radius:8px}.video-download{display:inline-block;margin-top:12px;color:var(--primary);font-weight:700}.video-note{font-size:13px;line-height:1.65;margin-top:18px}.video-key-help{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.5}@media(max-width:560px){.video-options{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header class="header"><div class="container navbar"><a href="/nd-tools/" class="logo" aria-label="ND TOOLS Home"><span class="logo-icon">ND</span><span>ND TOOLS</span></a><a href="/nd-tools/" style="padding:10px 14px;border:1px solid var(--border);border-radius:9px">← Back to Tools</a></div></header>
+<main id="main-content" class="video-maker">
+<div class="video-head"><span class="section-label">AI VIDEO GENERATION</span><h1>🎬 AI Video Maker</h1><p>Turn a text idea into a short AI-generated video.</p></div>
+<section class="video-panel" aria-label="AI video generation form">
+<label class="video-label" for="agnesKey">Your Agnes AI API key</label>
+<input class="video-input" id="agnesKey" type="password" autocomplete="off" placeholder="Paste your API key here" maxlength="500">
+<p class="video-key-help">The key is used only for this page session, is not saved by ND TOOLS, and is sent through the ND TOOLS Worker to Agnes AI. Never share it with anyone.</p>
+<label class="video-label" for="videoPrompt">Describe the video you want</label>
+<textarea class="video-input video-prompt" id="videoPrompt" maxlength="1800" placeholder="Example: A small sailboat moving across a calm tropical sea at golden sunset, cinematic camera movement..." required></textarea>
+<div class="video-options"><div><label class="video-label" for="videoSeconds">Video duration</label><select class="video-select" id="videoSeconds"><option value="4">4 seconds</option><option value="5" selected>5 seconds</option><option value="6">6 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option><option value="12">12 seconds</option></select></div><div><label class="video-label" for="videoRatio">Aspect ratio</label><select class="video-select" id="videoRatio"><option value="16:9" selected>16:9 Landscape</option><option value="9:16">9:16 Portrait</option><option value="1:1">1:1 Square</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="21:9">21:9 Cinematic</option></select></div></div>
+<button class="video-button" id="createVideo" type="button">✨ Generate Video</button>
+<p class="video-status" id="videoStatus" role="status" aria-live="polite">Enter your API key and video description to begin.</p>
+<div class="video-output" id="videoOutput" hidden><video id="resultVideo" controls playsinline></video><a class="video-download" id="downloadVideo" href="#" target="_blank" rel="noopener noreferrer">Open / Download Video</a></div>
+<p class="video-note">Uses Agnes AI's video generation service. Free access, rate limits, model availability and any promotional pricing are controlled by Agnes AI and may change. The current Flash model outputs 720P video. Do not enter private or personal information.</p>
+</section></main>
+<script>
+const WORKER="https://nd-tools.auraecho360.workers.dev";
+const keyInput=document.getElementById("agnesKey"),promptInput=document.getElementById("videoPrompt"),button=document.getElementById("createVideo"),statusText=document.getElementById("videoStatus"),output=document.getElementById("videoOutput"),resultVideo=document.getElementById("resultVideo"),downloadLink=document.getElementById("downloadVideo");
+async function readJson(response){const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Video service error ("+response.status+").");return data;}
+button.addEventListener("click",async()=>{
+const apiKey=keyInput.value.trim(),prompt=promptInput.value.trim();
+if(!apiKey){statusText.textContent="Please enter your own Agnes AI API key.";keyInput.focus();return;}
+if(!prompt){statusText.textContent="Please describe the video you want.";promptInput.focus();return;}
+button.disabled=true;button.textContent="Submitting video…";output.hidden=true;resultVideo.removeAttribute("src");
+try{
+const created=await readJson(await fetch(WORKER+"/video/create",{method:"POST",headers:{"Content-Type":"application/json","X-Agnes-Key":apiKey},body:JSON.stringify({prompt,seconds:document.getElementById("videoSeconds").value,aspect_ratio:document.getElementById("videoRatio").value})}));
+if(!created.video_id)throw new Error("The video service did not return a video ID.");
+statusText.textContent="Video submitted. Waiting for the AI render to finish…";button.textContent="Generating…";
+let completedUrl=null;
+for(let attempt=0;attempt<90;attempt++){
+await new Promise(resolve=>setTimeout(resolve,10000));
+const query=new URLSearchParams({video_id:created.video_id});
+const result=await readJson(await fetch(WORKER+"/video/status?"+query.toString(),{headers:{"X-Agnes-Key":apiKey}}));
+const state=String(result.status||"processing").toLowerCase();
+if(["completed","success","succeeded"].includes(state)){completedUrl=result.video_url;if(!completedUrl)throw new Error("The provider did not return a video URL.");break;}
+if(["failed","error"].includes(state))throw new Error("The AI provider could not complete this video. Please try another prompt later.");
+statusText.textContent="Rendering video… ("+(attempt+1)+"/90)";
+}
+if(!completedUrl)throw new Error("This video is taking longer than expected. It may still be processing; try again later.");
+resultVideo.src=completedUrl;downloadLink.href=completedUrl;output.hidden=false;statusText.textContent="Your AI video is ready!";
+}catch(error){statusText.textContent=error.message||"Could not generate the video. Please try again.";}
+finally{button.disabled=false;button.textContent="✨ Generate Video";}
+});
+</script></body></html>
