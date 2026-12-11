@@ -6,7 +6,9 @@ on:
     branches: [main]
     paths:
       - "package.json"
-      - "electron/**"\n      - "nd-ai/**"\n      - "worker/src/index.js"
+      - "electron/**"
+      - "nd-ai/**"
+      - "worker/src/index.js"\n      - "nd-ai/**"\n      - "worker/src/index.js"
       - "capacitor.config.json"
       - "www/**"
       - "download.html"
@@ -74,6 +76,30 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  nd-ai-windows:
+    name: Build ND AI Windows Installer
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ND AI dependencies
+        working-directory: nd-ai
+        run: npm install
+      - name: Build ND AI Windows installer
+        working-directory: nd-ai
+        run: npm run build:win
+      - name: Upload ND AI installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ND-AI-Windows-Installer
+          path: nd-ai/dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
+
   publish:
     name: Publish Public Downloads
     runs-on: ubuntu-latest
@@ -91,8 +117,8 @@ jobs:
           tag_name: nd-tools-build-${{ github.run_number }}
           name: ND TOOLS Build ${{ github.run_number }}
           body: |
-            Official ND TOOLS installers for Windows and Android.
-            Download the Windows EXE or Android APK below.
+            Official ND TOOLS installers and ND AI desktop application.
+            Download the ND TOOLS Windows EXE, Android APK, or ND AI Windows EXE below.
           files: release-assets/*
           fail_on_unmatched_files: true
           make_latest: true
