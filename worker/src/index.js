@@ -25,7 +25,7 @@ function detectPlatform(hostname) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const origin = request.headers.get("Origin");
     if (origin && origin !== ALLOWED_ORIGIN) return json({ error: "Origin not allowed." }, 403);
 
