@@ -1,4 +1,4 @@
-name: Build and Publish ND TOOLS Apps
+name: Build and Publish ND TOOLS and ND AI Apps
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - "package.json"
-      - "electron/**"
+      - "electron/**"\n      - "nd-ai/**"\n      - "worker/src/index.js"
       - "capacitor.config.json"
       - "www/**"
       - "download.html"
@@ -77,12 +77,12 @@ jobs:
   publish:
     name: Publish Public Downloads
     runs-on: ubuntu-latest
-    needs: [windows, android]
+    needs: [windows, android, nd-ai-windows]
     steps:
       - name: Download Windows and Android builds
         uses: actions/download-artifact@v4
         with:
-          pattern: ND-TOOLS-*
+          pattern: ND-*
           path: release-assets
           merge-multiple: true
       - name: Publish GitHub Release
