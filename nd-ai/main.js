@@ -24,25 +24,30 @@ async function apiRequest(route, options = {}) {
   return data;
 }
 
-async function checkForAppUpdates() {
-  if (!app.isPackaged || updateCheckInProgress) return;
+function sendUpdateStatus(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("ndai:update-status", payload);
+  }
+}
+
+async function checkForAppUpdates(manual = false) {
+  if (!app.isPackaged) {
+    if (manual) sendUpdateStatus({ status: "error", message: "Updates are available only in the installed app." });
+    return null;
+  }
+  if (updateCheckInProgress) {
+    if (manual) sendUpdateStatus({ status: "checking", message: "An update check is already running." });
+    return null;
+  }
   updateCheckInProgress = true;
+  sendUpdateStatus({ status: "checking" });
   try {
     console.log("[ND AI updater] Checking for updates...");
-    await autoUpdater.checkForUpdates();
+    return await autoUpdater.checkForUpdates();
   } catch (error) {
     console.error("[ND AI updater] Update check failed:", error);
-    if (!updateErrorShown && mainWindow && !mainWindow.isDestroyed()) {
-      updateErrorShown = true;
-      dialog.showMessageBox(mainWindow, {
-        type: "warning",
-        title: "ND AI update check",
-        message: "ND AI could not check for updates.",
-        detail: "Please check your internet connection. ND AI will try again automatically later.",
-        buttons: ["OK"],
-        noLink: true
-      }).catch(dialogError => console.error("[ND AI updater dialog]", dialogError));
-    }
+    sendUpdateStatus({ status: "error", message: "Could not check for updates. Check your internet connection." });
+    return null;
   } finally {
     updateCheckInProgress = false;
   }
@@ -63,44 +68,33 @@ function configureAutoUpdates() {
   autoUpdater.on("update-available", info => {
     console.log("[ND AI updater] Update available:", info.version);
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("ndai:update-status", {
-        status: "downloading",
-        version: info.version
-      });
+      sendUpdateStatus({ status: "available", version: info.version });
     }
   });
 
   autoUpdater.on("update-not-available", info => {
     console.log("[ND AI updater] App is up to date:", info.version);
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("ndai:update-status", {
-        status: "up-to-date",
-        version: info.version
-      });
+      sendUpdateStatus({ status: "up-to-date", version: info.version });
     }
   });
 
   autoUpdater.on("download-progress", progress => {
     console.log("[ND AI updater] Download progress:", Math.round(progress.percent) + "%");
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("ndai:update-status", {
-        status: "downloading",
-        percent: Math.round(progress.percent)
-      });
+      sendUpdateStatus({ status: "downloading", percent: Math.round(progress.percent) });
     }
   });
 
   autoUpdater.on("error", error => {
     console.error("[ND AI updater] Error:", error);
+    sendUpdateStatus({ status: "error", message: "The update could not be downloaded. Please try again." });
   });
 
   autoUpdater.on("update-downloaded", async info => {
     console.log("[ND AI updater] Update downloaded:", info.version);
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("ndai:update-status", {
-        status: "downloaded",
-        version: info.version
-      });
+      sendUpdateStatus({ status: "downloaded", version: info.version });
     }
     const options = {
       type: "info",
@@ -146,6 +140,11 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, "index.html"));
   mainWindow.on("closed", () => { mainWindow = null; });
 }
+
+ipcMain.handle("ndai:update-check", async (event) => {
+  assertAppSender(event);
+  return checkForAppUpdates(true);
+});
 
 ipcMain.handle("ndai:session-get", async (event) => {
   assertAppSender(event);
