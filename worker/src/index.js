@@ -62,8 +62,8 @@ export default {
         if (!content || content.length > 4000) return json({ error: "Each chat message must be between 1 and 4,000 characters." }, 400);
         messages.push({ role: item.role, content });
       }
-      const transcript = messages.map(item => (item.role === "user" ? "User: " : "ND AI: ") + item.content).join("\\n");
-      const prompt = "You are ND AI, a helpful, accurate, friendly assistant created for ND TOOLS. Help with learning, writing, coding, brainstorming, and general questions. Support Sinhala and English; reply in the language the user uses. Be honest about uncertainty and never claim to have performed actions you did not perform. Keep responses clear and useful.\\n\\nConversation:\\n" + transcript + "\\nND AI:";
+      const transcript = messages.map(item => (item.role === "user" ? "User: " : "ND AI: ") + item.content).join("\n");
+      const prompt = "You are ND AI, a helpful, accurate, friendly assistant created for ND TOOLS. Help with learning, writing, coding, brainstorming, and general questions. Support Sinhala and English; reply in the language the user uses. Be honest about uncertainty and never claim to have performed actions you did not perform. Keep responses clear and useful.\n\nConversation:\n" + transcript + "\nND AI:";
       try {
         const result = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
           prompt,
