@@ -1,4 +1,4 @@
-name = "nd-tools-media-worker"
+name = "nd-tools"
 main = "worker/src/index.js"
 compatibility_date = "2026-12-11"
 workers_dev = true
