@@ -1,0 +1,48 @@
+name: Build Independent ND AI Windows App
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "nd-ai/**"
+      - ".github/workflows/build-nd-ai.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ND AI Windows Installer
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ND AI dependencies
+        working-directory: nd-ai
+        run: npm install
+      - name: Build standalone Windows installer
+        working-directory: nd-ai
+        run: npm run build:win
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ND-AI-Windows-Installer
+          path: nd-ai/dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish standalone ND AI release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nd-ai-build-${{ github.run_number }}
+          name: ND AI Desktop App Build ${{ github.run_number }}
+          body: |
+            Independent ND AI desktop application for Windows 10 and 11.
+            This installer is separate from the ND TOOLS website and desktop application.
+          files: nd-ai/dist/*.exe
+          fail_on_unmatched_files: true
+          make_latest: false
