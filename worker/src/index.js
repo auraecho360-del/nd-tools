@@ -8,7 +8,7 @@ function json(data, status = 200) {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": ALLOWED_ORIGIN,
       "access-control-allow-methods": "GET, POST, OPTIONS",
-      "access-control-allow-headers": "Content-Type, X-Agnes-Key",
+      "access-control-allow-headers": "Content-Type",
       "cache-control": "no-store"
     }
   });
@@ -35,7 +35,7 @@ export default {
         headers: {
           "access-control-allow-origin": ALLOWED_ORIGIN,
           "access-control-allow-methods": "GET, POST, OPTIONS",
-          "access-control-allow-headers": "Content-Type, X-Agnes-Key",
+          "access-control-allow-headers": "Content-Type",
           "access-control-max-age": "86400"
         }
       });
@@ -82,8 +82,8 @@ export default {
     }
 
     if (url.pathname === "/video/create" && request.method === "POST") {
-      const apiKey = request.headers.get("X-Agnes-Key");
-      if (!apiKey || apiKey.length > 500) return json({ error: "Enter your own Agnes AI API key to use video generation." }, 401);
+      const apiKey = env.AGNES_API_KEY;
+      if (!apiKey) return json({ error: "AI video generation is not configured yet. The site owner must add the Agnes API key to the Worker secret AGNES_API_KEY." }, 503);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Send valid JSON." }, 400); }
       if (typeof body.prompt !== "string") return json({ error: "Please enter a video description." }, 400);
@@ -109,9 +109,9 @@ export default {
     }
 
     if (url.pathname === "/video/status" && request.method === "GET") {
-      const apiKey = request.headers.get("X-Agnes-Key");
+      const apiKey = env.AGNES_API_KEY;
       const videoId = url.searchParams.get("video_id");
-      if (!apiKey || apiKey.length > 500) return json({ error: "Your Agnes AI API key is required." }, 401);
+      if (!apiKey) return json({ error: "AI video generation is not configured yet. The site owner must add the Agnes API key to the Worker secret AGNES_API_KEY." }, 503);
       if (!videoId || videoId.length > 200 || !/^[a-zA-Z0-9_-]+$/.test(videoId)) return json({ error: "Invalid video ID." }, 400);
       try {
         const statusUrl = new URL("https://apihub.agnes-ai.com/agnesapi");
