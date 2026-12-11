@@ -1,0 +1,27 @@
+name: Deploy Independent ND AI API
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "nd-ai/worker/**"
+      - "nd-ai/wrangler.toml"
+      - ".github/workflows/deploy-nd-ai-api.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy ND AI API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Deploy independent ND AI Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config nd-ai/wrangler.toml
