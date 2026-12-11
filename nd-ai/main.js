@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, dialog, safeStorage } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const path = require("path");
 
@@ -60,6 +60,39 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, "index.html"));
   mainWindow.on("closed", () => { mainWindow = null; });
 }
+
+
+ipcMain.handle("ndai:session-get", async (event) => {
+  assertAppSender(event);
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return null;
+    const fs = require("fs");
+    const file = path.join(app.getPath("userData"), "account-session.bin");
+    if (!fs.existsSync(file)) return null;
+    return safeStorage.decryptString(fs.readFileSync(file));
+  } catch (error) {
+    console.error("[ND AI session read]", error);
+    return null;
+  }
+});
+
+ipcMain.handle("ndai:session-set", async (event, session) => {
+  assertAppSender(event);
+  if (typeof session !== "string" || session.length > 12000) throw new Error("Invalid account session.");
+  if (!safeStorage.isEncryptionAvailable()) throw new Error("Secure session storage is unavailable on this device.");
+  const fs = require("fs");
+  const file = path.join(app.getPath("userData"), "account-session.bin");
+  fs.writeFileSync(file, safeStorage.encryptString(session), { mode: 0o600 });
+  return true;
+});
+
+ipcMain.handle("ndai:session-clear", async (event) => {
+  assertAppSender(event);
+  const fs = require("fs");
+  const file = path.join(app.getPath("userData"), "account-session.bin");
+  try { if (fs.existsSync(file)) fs.unlinkSync(file); } catch (error) { console.error("[ND AI session clear]", error); }
+  return true;
+});
 
 ipcMain.handle("ndai:chat", async (event, payload) => {
   assertAppSender(event);
