@@ -26,7 +26,7 @@ async function checkForUpdates(manual=false){
       latestApkUrl=apk.browser_download_url;
       showUpdateToast("Update is available");
       if(manual){
-        window.open(latestApkUrl,"_blank","noopener");
+        window.location.href=latestApkUrl;
       }
       return true;
     }
