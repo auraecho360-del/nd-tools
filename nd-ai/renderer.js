@@ -8,6 +8,9 @@ document.querySelectorAll(".nav").forEach(button => button.addEventListener("cli
 
 const STORAGE_KEY = "nd-ai-conversations-v1";
 const MEMORY_KEY = "nd-ai-personal-memory-v1";
+const MEMORY_UPDATED_KEY = "nd-ai-memory-updated-v1";
+const ACCOUNT_DATA_PREFIX = "nd-ai-account-data-v1:";
+const ACCOUNT_CLAIMED_KEY = "nd-ai-local-data-claimed-v1";
 let conversations = loadConversations();
 let activeConversationId = conversations[0]?.id || null;
 let isSending = false;
@@ -23,6 +26,7 @@ function persistConversations() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
     $("saveStatus").textContent = authSession ? "Saved on this device · cloud sync pending" : "Saved on this device";
     scheduleCloudSync();
+    saveAccountSnapshot();
   } catch (_) {
     $("saveStatus").textContent = "Could not save — device storage may be full";
   }
@@ -104,6 +108,7 @@ function savePersonalMemory() {
     localStorage.setItem(MEMORY_UPDATED_KEY, String(Date.now()));
     $("memoryStatus").textContent = authSession ? "Memory saved · syncing to your account…" : "Memory saved on this device.";
     scheduleCloudSync();
+    saveAccountSnapshot();
   } catch (_) { $("memoryStatus").textContent = "Could not save memory on this device."; }
 }
 $("memoryInput").value = getPersonalMemory();
@@ -223,6 +228,39 @@ let authSession = null;
 let cloudSyncTimer = null;
 let authEmailPending = "";
 
+function saveAccountSnapshot() {
+  if (!authSession?.user?.id) return;
+  try {
+    localStorage.setItem(ACCOUNT_DATA_PREFIX + authSession.user.id, JSON.stringify({ conversations, memory: getPersonalMemory(), memoryUpdatedAt: Number(localStorage.getItem(MEMORY_UPDATED_KEY) || 0) }));
+  } catch (_) {}
+}
+function activateAccountStorage(userId) {
+  if (localStorage.getItem(ACCOUNT_CLAIMED_KEY) !== "yes") {
+    localStorage.setItem(ACCOUNT_DATA_PREFIX + userId, JSON.stringify({ conversations, memory: getPersonalMemory(), memoryUpdatedAt: Number(localStorage.getItem(MEMORY_UPDATED_KEY) || 0) }));
+    localStorage.setItem(ACCOUNT_CLAIMED_KEY, "yes");
+  }
+  let snapshot = null;
+  try { snapshot = JSON.parse(localStorage.getItem(ACCOUNT_DATA_PREFIX + userId) || "null"); } catch (_) {}
+  conversations = Array.isArray(snapshot?.conversations) ? snapshot.conversations : [];
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
+  localStorage.setItem(MEMORY_KEY, snapshot?.memory || "");
+  localStorage.setItem(MEMORY_UPDATED_KEY, String(snapshot?.memoryUpdatedAt || 0));
+  $("memoryInput").value = snapshot?.memory || "";
+  activeConversationId = conversations[0]?.id || null;
+  renderHistory();
+  if (activeConversationId) renderConversation(); else { $("chatLog").replaceChildren(); $("chatIntro").hidden = false; }
+}
+function deactivateAccountStorage() {
+  saveAccountSnapshot();
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(MEMORY_KEY);
+  localStorage.removeItem(MEMORY_UPDATED_KEY);
+  conversations = [];
+  activeConversationId = null;
+  renderHistory();
+  renderConversation();
+  $("memoryInput").value = "";
+}
 function accountMessage(message, isError = false) {
   $("accountMessage").textContent = message;
   $("accountMessage").style.color = isError ? "#ff929b" : "#9daaca";
@@ -248,6 +286,7 @@ async function refreshAuthSession() {
       method: "POST", body: JSON.stringify({ refresh_token: authSession.refresh_token })
     }, null);
     authSession = refreshed;
+    if (!authSession.expires_at) authSession.expires_at = Math.floor(Date.now() / 1000) + Number(authSession.expires_in || 3600);
     await window.ndAI.setAuthSession(JSON.stringify(authSession));
     return true;
   } catch (_) {
@@ -289,6 +328,8 @@ async function verifyEmailCode(code) {
   }, null);
   if (!session.access_token || !session.user?.id) throw new Error("The email code could not be verified. Request a new code.");
   authSession = session;
+  if (!authSession.expires_at) authSession.expires_at = Math.floor(Date.now() / 1000) + Number(authSession.expires_in || 3600);
+  activateAccountStorage(authSession.user.id);
   await window.ndAI.setAuthSession(JSON.stringify(authSession));
   authEmailPending = "";
   updateAccountUI();
@@ -381,10 +422,11 @@ $("cancelEmailVerify").addEventListener("click", () => {
 $("signOutButton").addEventListener("click", async () => {
   if (!window.confirm("Sign out of this ND AI account on this device? Your local chats will remain on this device.")) return;
   try { if (authSession?.access_token) await supabaseFetch("/auth/v1/logout", { method: "POST" }); } catch (_) {}
+  deactivateAccountStorage();
   authSession = null;
   await window.ndAI.clearAuthSession();
   updateAccountUI();
-  accountMessage("Signed out. Your local chats remain saved on this device.");
+  accountMessage("Signed out. Your account data remains private and saved for your next sign-in.");
 });
 async function initializeAccount() {
   if (!supabaseReady()) {
@@ -398,6 +440,7 @@ async function initializeAccount() {
       authSession = JSON.parse(saved);
       if (!authSession.access_token || !authSession.refresh_token) throw new Error("Invalid saved session");
       if (new Date((authSession.expires_at || 0) * 1000).getTime() < Date.now() + 60000) await refreshAuthSession();
+      if (authSession) activateAccountStorage(authSession.user.id);
       updateAccountUI();
       if (authSession) {
         await loadCloudData();
