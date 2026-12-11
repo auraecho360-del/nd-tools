@@ -108,62 +108,89 @@ export default {
     }
 
     if (url.pathname === "/video/create" && request.method === "POST") {
-      const apiKey = env.RUNWAYML_API_SECRET;
-      if (!apiKey) return json({ error: "ND AI video service is not configured." }, 503);
+      const apiKey = env.POLLINATIONS_API_KEY;
+      if (!apiKey) return json({ error: "Pollinations video is not configured. Add the Worker secret POLLINATIONS_API_KEY." }, 503);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Please send valid JSON." }, 400); }
       if (typeof body.prompt !== "string" || !body.prompt.trim() || body.prompt.length > 1000) {
         return json({ error: "Enter a video description of up to 1,000 characters." }, 400);
       }
-      const seconds = [4, 5, 6, 8, 10, 12].includes(Number(body.seconds)) ? Number(body.seconds) : 5;
-      const ratio = body.aspect_ratio === "9:16" ? "720:1280" : "1280:720";
+      const requestedSeconds = Number(body.seconds);
+      const seconds = [4, 6, 8].includes(requestedSeconds) ? requestedSeconds : 4;
+      const aspectRatio = body.aspect_ratio === "9:16" ? "9:16" : "16:9";
+      const endpoint = "https://gen.pollinations.ai/video/" + encodeURIComponent(body.prompt.trim())
+        + "?model=google%2Fveo-3.1-fast&duration=" + seconds + "&aspectRatio=" + encodeURIComponent(aspectRatio) + "&audio=true";
       try {
-        const upstream = await fetch("https://api.dev.runwayml.com/v1/text_to_video", {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + apiKey,
-            "Content-Type": "application/json",
-            "X-Runway-Version": "2024-11-06"
-          },
-          body: JSON.stringify({ model: "seedance2_5", promptText: body.prompt.trim(), ratio, duration: seconds })
+        const upstream = await fetch(endpoint, {
+          method: "GET",
+          headers: { "Authorization": "Bearer " + apiKey, "Prefer": "respond-async" }
         });
-        const data = await upstream.json().catch(() => ({}));
+        const contentType = upstream.headers.get("content-type") || "";
+        if (upstream.status === 202) {
+          const job = await upstream.json().catch(() => ({}));
+          const videoId = job.id || job.job_id;
+          if (!videoId) return json({ error: "Pollinations did not return a video job ID." }, 502);
+          return json({ ok: true, video_id: String(videoId), model: "google/veo-3.1-fast" });
+        }
         if (!upstream.ok) {
-          const message = upstream.status === 401 ? "The video service key is invalid."
-            : upstream.status === 402 ? "The video service account has insufficient credits."
-            : upstream.status === 429 ? "The video service is busy. Please try again later."
-            : "The video service could not accept this request.";
+          const details = await upstream.text().catch(() => "");
+          const message = upstream.status === 401 ? "The Pollinations API key is invalid."
+            : upstream.status === 403 ? "The Pollinations key does not have permission for this video model."
+            : upstream.status === 429 ? "Pollinations is busy. Please try again later."
+            : "Pollinations could not generate this video.";
+          console.error("Pollinations video request failed:", upstream.status, details.slice(0, 500));
           return json({ error: message, provider_status: upstream.status }, upstream.status);
         }
-        const videoId = data.id || data.task_id;
-        if (!videoId) return json({ error: "The video service did not return a task ID." }, 502);
-        return json({ ok: true, video_id: videoId, model: "seedance2_5" });
+        if (contentType.includes("video/")) {
+          const bytes = new Uint8Array(await upstream.arrayBuffer());
+          if (bytes.byteLength > 20 * 1024 * 1024) return json({ error: "The generated video is too large to return." }, 413);
+          let binary = "";
+          for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+          return json({ ok: true, video_data: "data:video/mp4;base64," + btoa(binary), model: "google/veo-3.1-fast" });
+        }
+        const data = await upstream.json().catch(() => ({}));
+        const videoId = data.id || data.job_id;
+        if (videoId) return json({ ok: true, video_id: String(videoId), model: "google/veo-3.1-fast" });
+        return json({ error: "Pollinations returned an unexpected video response." }, 502);
       } catch (error) {
-        console.error("ND AI video request failed:", error);
-        return json({ error: "Could not connect to the video service." }, 502);
+        console.error("Pollinations video request failed:", error);
+        return json({ error: "Could not connect to Pollinations. Please try again." }, 502);
       }
     }
 
     if (url.pathname === "/video/status" && request.method === "GET") {
-      const apiKey = env.RUNWAYML_API_SECRET;
+      const apiKey = env.POLLINATIONS_API_KEY;
       const videoId = url.searchParams.get("video_id");
-      if (!apiKey) return json({ error: "ND AI video service is not configured." }, 503);
-      if (!videoId || !/^[a-zA-Z0-9_-]{1,200}$/.test(videoId)) return json({ error: "A valid video task ID is required." }, 400);
+      if (!apiKey) return json({ error: "Pollinations video is not configured." }, 503);
+      if (!videoId || videoId.length > 200 || !/^[a-zA-Z0-9_-]+$/.test(videoId)) return json({ error: "A valid video job ID is required." }, 400);
       try {
-        const upstream = await fetch("https://api.dev.runwayml.com/v1/tasks/" + encodeURIComponent(videoId), {
-          headers: { "Authorization": "Bearer " + apiKey, "X-Runway-Version": "2024-11-06" }
+        const upstream = await fetch("https://gen.pollinations.ai/v1/jobs/" + encodeURIComponent(videoId), {
+          headers: { "Authorization": "Bearer " + apiKey }
         });
-        const data = await upstream.json().catch(() => ({}));
-        if (!upstream.ok) return json({ error: "Could not check video generation status.", provider_status: upstream.status }, upstream.status);
-        const output = data.output;
-        let videoUrl = data.video_url || output?.video_url || output?.url || null;
-        if (!videoUrl && Array.isArray(output)) {
-          const first = output.find(item => typeof item === "string" || item?.url || item?.uri);
-          videoUrl = typeof first === "string" ? first : first?.url || first?.uri || null;
+        const job = await upstream.json().catch(() => ({}));
+        if (!upstream.ok) {
+          const message = upstream.status === 401 ? "The Pollinations API key is invalid."
+            : upstream.status === 404 ? "The video job was not found or has expired."
+            : "Could not check Pollinations video status.";
+          return json({ error: message, provider_status: upstream.status }, upstream.status);
         }
-        return json({ ok: true, status: String(data.status || "PENDING").toLowerCase(), video_url: videoUrl });
+        const state = String(job.status || "processing").toLowerCase();
+        const videoUrl = job.result_url || job.video_url || job.url || null;
+        if (["succeeded", "success", "completed"].includes(state) && !videoUrl) {
+          const resultResponse = await fetch("https://gen.pollinations.ai/v1/jobs/" + encodeURIComponent(videoId) + "/result", {
+            headers: { "Authorization": "Bearer " + apiKey }
+          });
+          if (resultResponse.ok && (resultResponse.headers.get("content-type") || "").includes("video/")) {
+            const bytes = new Uint8Array(await resultResponse.arrayBuffer());
+            if (bytes.byteLength > 20 * 1024 * 1024) return json({ error: "The generated video is too large to return." }, 413);
+            let binary = "";
+            for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+            return json({ ok: true, status: "completed", video_data: "data:video/mp4;base64," + btoa(binary) });
+          }
+        }
+        return json({ ok: true, status: state, video_url: videoUrl });
       } catch (error) {
-        console.error("ND AI video status failed:", error);
+        console.error("Pollinations video status failed:", error);
         return json({ error: "Could not check video generation status." }, 502);
       }
     }
