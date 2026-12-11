@@ -1,0 +1,32 @@
+{
+  "name": "nd-ai-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ND AI desktop assistant for Windows 10 and 11",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.ndtools.ai",
+    "productName": "ND AI",
+    "directories": { "output": "dist" },
+    "files": ["**/*", "!dist/**"],
+    "win": {
+      "target": ["nsis"],
+      "artifactName": "ND-AI-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
