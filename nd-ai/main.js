@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, dialog } = require("electron");
+const { autoUpdater } = require("electron-updater");
 const path = require("path");
 
 const API_BASE = "https://nd-ai-api-github.auraecho360.workers.dev";
@@ -18,6 +19,47 @@ async function apiRequest(route, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "AI service error (" + response.status + ").");
   return data;
+}
+
+function configureAutoUpdates() {
+  if (!app.isPackaged) return;
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.allowPrerelease = false;
+  autoUpdater.logger = console;
+  autoUpdater.on("error", error => {
+    console.error("[ND AI updater]", error);
+  });
+
+  autoUpdater.on("update-downloaded", async info => {
+    const options = {
+      type: "info",
+      title: "ND AI update is ready",
+      message: "ND AI version " + info.version + " has been downloaded.",
+      detail: "Restart ND AI now to install the update, or choose Later to install it when the app closes.",
+      buttons: ["Restart now", "Later"],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true
+    };
+
+    try {
+      const result = mainWindow
+        ? await dialog.showMessageBox(mainWindow, options)
+        : await dialog.showMessageBox(options);
+      if (result.response === 0) autoUpdater.quitAndInstall();
+    } catch (error) {
+      console.error("[ND AI updater dialog]", error);
+    }
+  });
+
+  // Give the main window time to open before checking GitHub Releases.
+  setTimeout(() => {
+    autoUpdater.checkForUpdates().catch(error => {
+      console.error("[ND AI update check]", error);
+    });
+  }, 5000);
 }
 
 function createWindow() {
@@ -97,6 +139,7 @@ ipcMain.handle("ndai:video-status", async (event, videoId) => {
 
 app.whenReady().then(() => {
   createWindow();
+  configureAutoUpdates();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
