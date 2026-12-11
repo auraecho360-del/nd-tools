@@ -18,7 +18,7 @@ async function checkForUpdates(manual=false){
     const response=await fetch(RELEASES_API,{headers:{Accept:"application/vnd.github+json"}});
     if(!response.ok)throw new Error("Update check unavailable");
     const releases=await response.json();
-    const latest=releases.filter(r=>!r.draft&&!r.prerelease&&/^nd-ai-android-build-\\d+$/.test(r.tag_name))
+    const latest=releases.filter(r=>!r.draft&&!r.prerelease&&/^nd-ai-android-build-\d+$/.test(r.tag_name))
       .sort((a,b)=>Number(b.tag_name.split("-").pop())-Number(a.tag_name.split("-").pop()))[0];
     const latestBuild=latest?Number(latest.tag_name.split("-").pop()):0;
     const apk=latest?.assets?.find(a=>a.name==="ND-AI-Android.apk");
