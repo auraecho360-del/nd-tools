@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'">
+<title>ND AI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">ND</span><div><strong>ND AI</strong><small>YOUR AI WORKSPACE</small></div></div>
+    <button class="nav active" data-page="chat"><span>✦</span> AI Chat</button>
+    <button class="nav" data-page="image"><span>▧</span> Image Maker</button>
+    <button class="nav" data-page="video"><span>▶</span> Video Maker</button>
+    <div class="side-bottom"><span class="online-dot"></span> Connected to ND AI API</div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><span class="eyebrow">ND TOOLS INTELLIGENCE</span><h1 id="pageTitle">AI Chat</h1></div><span class="version">DESKTOP · WINDOWS</span></header>
+    <section class="page active" id="chatPage">
+      <div class="chat-intro"><div class="orb">✦</div><h2>What can I help you with?</h2><p>Ask questions, learn something new, or build your next idea.</p></div>
+      <div class="chat-log" id="chatLog" aria-live="polite"></div>
+      <form class="composer" id="chatForm"><textarea id="chatInput" rows="2" maxlength="4000" placeholder="Message ND AI..." required></textarea><button class="send" type="submit" aria-label="Send message">↑</button></form>
+      <p class="hint">ND AI can make mistakes. Check important information.</p>
+    </section>
+    <section class="page" id="imagePage">
+      <div class="tool-card"><div class="tool-icon">▧</div><h2>AI Image Maker</h2><p>Turn your description into an image.</p>
+        <label for="imagePrompt">Image description</label><textarea id="imagePrompt" rows="5" maxlength="1200" placeholder="Describe the image you want to create..."></textarea>
+        <button class="primary" id="makeImage">Generate Image</button><p class="error" id="imageError"></p><div id="imageResult" class="result" hidden><img id="generatedImage" alt="AI generated image"><a id="saveImage" download="nd-ai-image.jpg">Save image</a></div>
+      </div>
+    </section>
+    <section class="page" id="videoPage">
+      <div class="tool-card"><div class="tool-icon">▶</div><h2>AI Video Maker</h2><p>Create a short video from a text prompt.</p>
+        <label for="videoPrompt">Video description</label><textarea id="videoPrompt" rows="5" maxlength="1000" placeholder="Describe the video you want to create..."></textarea>
+        <div class="fields"><div><label for="videoDuration">Duration</label><select id="videoDuration"><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option><option>12</option></select></div><div><label for="videoRatio">Aspect ratio</label><select id="videoRatio"><option value="16:9">Landscape 16:9</option><option value="9:16">Portrait 9:16</option></select></div></div>
+        <button class="primary" id="makeVideo">Generate Video</button><p class="error" id="videoError"></p><div id="videoResult" class="result" hidden><video id="generatedVideo" controls></video><a id="saveVideo" target="_blank" rel="noopener">Open / Download video</a></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="renderer.js"></script>
+</body></html>
