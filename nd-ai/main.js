@@ -23,128 +23,81 @@ async function apiRequest(route, options = {}) {
 
 function configureAutoUpdates() {
   if (!app.isPackaged) return;
-
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.allowPrerelease = false;
   autoUpdater.logger = console;
-  autoUpdater.on("error", error => {
-    console.error("[ND AI updater]", error);
-  });
-
+  autoUpdater.on("error", error => console.error("[ND AI updater]", error));
   autoUpdater.on("update-downloaded", async info => {
     const options = {
-      type: "info",
-      title: "ND AI update is ready",
+      type: "info", title: "ND AI update is ready",
       message: "ND AI version " + info.version + " has been downloaded.",
       detail: "Restart ND AI now to install the update, or choose Later to install it when the app closes.",
-      buttons: ["Restart now", "Later"],
-      defaultId: 0,
-      cancelId: 1,
-      noLink: true
+      buttons: ["Restart now", "Later"], defaultId: 0, cancelId: 1, noLink: true
     };
-
     try {
-      const result = mainWindow
-        ? await dialog.showMessageBox(mainWindow, options)
-        : await dialog.showMessageBox(options);
+      const result = mainWindow ? await dialog.showMessageBox(mainWindow, options) : await dialog.showMessageBox(options);
       if (result.response === 0) autoUpdater.quitAndInstall();
-    } catch (error) {
-      console.error("[ND AI updater dialog]", error);
-    }
+    } catch (error) { console.error("[ND AI updater dialog]", error); }
   });
-
-  // Give the main window time to open before checking GitHub Releases.
-  setTimeout(() => {
-    autoUpdater.checkForUpdates().catch(error => {
-      console.error("[ND AI update check]", error);
-    });
-  }, 5000);
+  setTimeout(() => autoUpdater.checkForUpdates().catch(error => console.error("[ND AI update check]", error)), 5000);
 }
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 850,
-    minWidth: 900,
-    minHeight: 620,
-    title: "ND AI",
-    autoHideMenuBar: true,
-    backgroundColor: "#0b1020",
+    width: 1280, height: 850, minWidth: 900, minHeight: 620,
+    title: "ND AI", autoHideMenuBar: true, backgroundColor: "#0b1020",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
-      nodeIntegration: false,
-      contextIsolation: true,
-      sandbox: true,
-      devTools: false
+      nodeIntegration: false, contextIsolation: true, sandbox: true, devTools: false
     }
   });
-
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    try {
-      const parsed = new URL(url);
-      if (parsed.protocol === "https:") shell.openExternal(parsed.href);
-    } catch (_) {}
+    try { const parsed = new URL(url); if (parsed.protocol === "https:") shell.openExternal(parsed.href); } catch (_) {}
     return { action: "deny" };
   });
-
-  mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith("file://")) event.preventDefault();
-  });
-
+  mainWindow.webContents.on("will-navigate", (event, url) => { if (!url.startsWith("file://")) event.preventDefault(); });
   mainWindow.loadFile(path.join(__dirname, "index.html"));
   mainWindow.on("closed", () => { mainWindow = null; });
 }
 
-ipcMain.handle("ndai:chat", async (event, messages) => {
+ipcMain.handle("ndai:chat", async (event, payload) => {
   assertAppSender(event);
+  const messages = Array.isArray(payload) ? payload : payload?.messages;
+  const memory = Array.isArray(payload) ? "" : payload?.memory;
   if (!Array.isArray(messages) || messages.length < 1 || messages.length > 12) {
     throw new Error("Please send a valid chat conversation.");
   }
+  if (memory !== undefined && (typeof memory !== "string" || memory.length > 3000)) {
+    throw new Error("Personal memory must be 3,000 characters or fewer.");
+  }
   return apiRequest("/chat", {
     method: "POST",
-    body: JSON.stringify({ messages })
+    body: JSON.stringify({ messages, memory: memory || "" })
   });
 });
 
 ipcMain.handle("ndai:image", async (event, prompt) => {
   assertAppSender(event);
-  if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 1200) {
-    throw new Error("Enter an image description (up to 1,200 characters).");
-  }
-  return apiRequest("/generate", {
-    method: "POST",
-    body: JSON.stringify({ prompt: prompt.trim() })
-  });
+  if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 1200) throw new Error("Enter an image description (up to 1,200 characters).");
+  return apiRequest("/generate", { method: "POST", body: JSON.stringify({ prompt: prompt.trim() }) });
 });
 
 ipcMain.handle("ndai:video-create", async (event, payload) => {
   assertAppSender(event);
-  if (!payload || typeof payload.prompt !== "string" || payload.prompt.length > 1000) {
-    throw new Error("Enter a video description (up to 1,000 characters).");
-  }
-  return apiRequest("/video/create", {
-    method: "POST",
-    body: JSON.stringify(payload)
-  });
+  if (!payload || typeof payload.prompt !== "string" || payload.prompt.length > 1000) throw new Error("Enter a video description (up to 1,000 characters).");
+  return apiRequest("/video/create", { method: "POST", body: JSON.stringify(payload) });
 });
 
 ipcMain.handle("ndai:video-status", async (event, videoId) => {
   assertAppSender(event);
-  if (typeof videoId !== "string" || !/^[a-zA-Z0-9_-]{1,200}$/.test(videoId)) {
-    throw new Error("A valid video task ID is required.");
-  }
+  if (typeof videoId !== "string" || !/^[a-zA-Z0-9_-]{1,200}$/.test(videoId)) throw new Error("A valid video task ID is required.");
   return apiRequest("/video/status?video_id=" + encodeURIComponent(videoId));
 });
 
 app.whenReady().then(() => {
   createWindow();
   configureAutoUpdates();
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
+  app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
-
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
-});
+app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
