@@ -20,6 +20,10 @@
     .card{cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
     .card:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 22px 55px #0005}
     .card:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+    .click-hint{display:flex;align-items:center;justify-content:center;gap:9px;margin:10px 0 2px;padding:9px 12px;border:1px solid #647fbd88;border-radius:10px;background:linear-gradient(110deg,#263c67aa,#1b2945aa);color:#dce7ff;font-size:.76rem;font-weight:850;letter-spacing:.13em;text-align:center;text-transform:uppercase;box-shadow:inset 0 1px #ffffff12}
+    .click-hint .hint-icon{font-size:1rem;color:#a9c0ff;animation:hintTap 1.5s ease-in-out infinite}
+    @keyframes hintTap{0%,100%{transform:translateY(0) scale(1);opacity:.8}50%{transform:translateY(-2px) scale(1.12);opacity:1}}
+    @media(prefers-reduced-motion:reduce){.click-hint .hint-icon{animation:none}}
     .button{display:inline-flex;justify-content:center;align-items:center;width:100%;padding:13px 16px;border-radius:11px;background:var(--accent);color:white;text-decoration:none;font-weight:750;margin-top:10px;border:0}
     .ai .button{background:var(--ai)}.button:hover{filter:brightness(1.1)}.button.disabled{background:#39445c;color:#b5bfd2;cursor:not-allowed}
     .version{color:#9db4ff;font-size:.82rem;min-height:1.3em;margin-top:6px}.note{margin:24px 0 0;padding:16px 18px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:.92rem}
@@ -50,12 +54,14 @@
       <section class="card" data-click-download tabindex="0" role="link" aria-label="Download ND TOOLS Windows Installer">
         <div class="icon" aria-hidden="true">🖥️</div><h3>Windows Installer</h3>
         <p>Install ND TOOLS on your Windows PC or laptop.</p>
+        <div class="click-hint"><span class="hint-icon" aria-hidden="true">👆</span><span>Click to download</span></div>
         <a class="button" id="ndtools-exe" href="https://github.com/auraecho360-del/nd-tools/releases/download/nd-tools-build-7/ND-TOOLS-Setup-1.0.0.exe">Download ND TOOLS (.exe)</a>
         <div class="version" id="ndtools-exe-version">Windows version</div>
       </section>
       <section class="card" data-click-download tabindex="0" role="link" aria-label="Download ND TOOLS Android App">
         <div class="icon" aria-hidden="true">📱</div><h3>Android App</h3>
         <p>Install ND TOOLS on your Android phone or tablet.</p>
+        <div class="click-hint"><span class="hint-icon" aria-hidden="true">👆</span><span>Click to download</span></div>
         <a class="button" id="ndtools-apk" href="https://github.com/auraecho360-del/nd-tools/releases/download/nd-tools-build-7/ND-TOOLS-Android.apk">Download ND TOOLS (.apk)</a>
         <div class="version" id="ndtools-apk-version">Android version</div>
       </section>
@@ -66,12 +72,14 @@
       <section class="card ai" data-click-download tabindex="0" role="link" aria-label="Download ND AI Windows App">
         <div class="icon" aria-hidden="true">🤖</div><h3>Windows AI App</h3>
         <p>Get ND AI for Windows with AI Chat, Image Maker, Video Maker, and automatic app updates.</p>
+        <div class="click-hint"><span class="hint-icon" aria-hidden="true">👆</span><span>Click to download</span></div>
         <a class="button" id="ndai-exe" href="https://github.com/auraecho360-del/nd-tools/releases/download/nd-ai-build-10/ND-AI-Setup-1.0.10.exe">Download ND AI (.exe)</a>
         <div class="version" id="ndai-exe-version">Version 1.0.10 · Auto-update enabled</div>
       </section>
       <section class="card ai" data-click-download tabindex="0" role="link" aria-label="Download ND AI Android App">
         <div class="icon" aria-hidden="true">📲</div><h3>Android AI App</h3>
         <p>The ND AI Android app is being prepared as a separate APK. The Windows app and its auto-update are not affected.</p>
+        <div class="click-hint"><span class="hint-icon" aria-hidden="true">👆</span><span>Click to download</span></div>
         <a class="button" id="ndai-apk" href="#" hidden>Download ND AI (.apk)</a><span class="button disabled" id="ndai-apk-coming" aria-disabled="true">Android APK coming soon</span>
         <div class="version">Android build in progress</div>
       </section>
