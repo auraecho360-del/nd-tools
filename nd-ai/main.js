@@ -1,7 +1,7 @@
 const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const path = require("path");
 
-const API_BASE = "https://nd-ai-api.auraecho360.workers.dev";
+const API_BASE = "https://nd-ai-api-github.auraecho360.workers.dev";
 let mainWindow;
 
 function assertAppSender(event) {
