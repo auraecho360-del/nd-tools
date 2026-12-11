@@ -10,6 +10,7 @@ on:
       - "capacitor.config.json"
       - "www/**"
       - "download.html"
+      - "downloader.html"
       - ".github/workflows/build-apps.yml"
 
 permissions:
