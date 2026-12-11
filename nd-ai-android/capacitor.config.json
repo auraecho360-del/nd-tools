@@ -1,0 +1,8 @@
+{
+  "appId": "com.ndai.mobile",
+  "appName": "ND AI",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
