@@ -204,16 +204,18 @@ $("makeVideo").addEventListener("click", async () => {
       seconds: $("videoDuration").value,
       aspect_ratio: $("videoRatio").value
     });
-    if (!task.video_id) throw new Error("The video service did not return a task ID.");
-    button.textContent = "Generating…";
-    let videoUrl = null;
-    for (let attempt = 0; attempt < 90; attempt++) {
-      await new Promise(resolve => setTimeout(resolve, 10000));
-      const status = await window.ndAI.getVideoStatus(task.video_id);
-      if (["completed", "success", "succeeded"].includes(String(status.status).toLowerCase())) {
-        videoUrl = status.video_url; break;
+    let videoUrl = task.video_data || task.video_url || null;
+    if (!videoUrl && task.video_id) {
+      button.textContent = "Generating…";
+      for (let attempt = 0; attempt < 90; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 10000));
+        const status = await window.ndAI.getVideoStatus(task.video_id);
+        if (status.video_data || status.video_url) {
+          videoUrl = status.video_data || status.video_url;
+          break;
+        }
+        if (["failed", "error"].includes(String(status.status).toLowerCase())) throw new Error("Pollinations could not complete this video.");
       }
-      if (["failed", "error"].includes(String(status.status).toLowerCase())) throw new Error("The AI provider could not complete this video.");
     }
     if (!videoUrl) throw new Error("The video is taking longer than expected. Please try again later.");
     $("generatedVideo").src = videoUrl;
