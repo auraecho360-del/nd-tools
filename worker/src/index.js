@@ -46,57 +46,6 @@ export default {
       return json({ ok: true, service: "ND TOOLS Worker", features: ["direct-media-validation", "ai-image-generation"] });
     }
 
-    if (url.pathname === "/chat" && request.method === "POST") {
-      if (!env.AI) return json({ error: "ND AI chat is not enabled on this Worker. Enable the Workers AI binding and redeploy." }, 503);
-      let body;
-      try { body = await request.json(); } catch { return json({ error: "Please send valid JSON." }, 400); }
-      if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 12) {
-        return json({ error: "Please send between 1 and 12 chat messages." }, 400);
-      }
-      const messages = [];
-      for (const item of body.messages) {
-        if (!item || !["user", "assistant"].includes(item.role) || typeof item.content !== "string") {
-          return json({ error: "Each chat message must have a valid role and text." }, 400);
-        }
-        const content = item.content.trim();
-        if (!content || content.length > 4000) return json({ error: "Each chat message must be between 1 and 4,000 characters." }, 400);
-        messages.push({ role: item.role, content });
-      }
-      const model = "@cf/zai-org/glm-4.7-flash";
-      const systemPrompt = [
-        "You are ND AI, an intelligent, accurate, friendly assistant created for ND TOOLS.",
-        "Answer the user's latest message in the same language they used in that message.",
-        "If the latest user message is in Sinhala, reply entirely in natural Sinhala using Sinhala script. Do not answer Sinhala questions in English.",
-        "If the latest user message is in English, reply in English. If the user clearly uses another language, reply in that language when possible.",
-        "Do not switch languages just because earlier messages used a different language.",
-        "Give useful, detailed answers. Explain difficult topics clearly, reason carefully, and provide accurate coding help.",
-        "Never invent facts, sources, capabilities, or completed actions. If unsure, say so clearly and distinguish facts from guesses.",
-        "For current or changing information, say when you cannot verify it. Keep the answer focused and helpful."
-      ].join(" ");
-      try {
-        const result = await env.AI.run(model, {
-          messages: [
-            { role: "system", content: systemPrompt },
-            ...messages
-          ],
-          max_completion_tokens: 1400,
-          temperature: 0.5
-        });
-        const response = (
-          result?.choices?.[0]?.message?.content ??
-          result?.response ??
-          result?.result ??
-          ""
-        );
-        const answer = typeof response === "string" ? response.trim() : "";
-        if (!answer) throw new Error("The AI model returned an empty response.");
-        return json({ ok: true, response: answer, model });
-      } catch (error) {
-        console.error("ND AI chat failed:", error);
-        return json({ error: "ND AI could not answer right now. Please try again later." }, 502);
-      }
-    }
-
     if (url.pathname === "/generate" && request.method === "POST") {
       if (!env.AI) return json({ error: "AI image generation is not enabled on this Worker yet. Enable the Workers AI binding and redeploy." }, 503);
 
