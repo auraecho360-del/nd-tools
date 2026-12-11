@@ -1,4 +1,4 @@
-name: Build and Publish ND TOOLS and ND AI Apps
+name: Build and Publish ND TOOLS Apps
 
 on:
   workflow_dispatch:
@@ -7,7 +7,6 @@ on:
     paths:
       - "package.json"
       - "electron/**"
-      - "nd-ai/**"
       - "worker/src/index.js"
       - "capacitor.config.json"
       - "www/**"
@@ -76,34 +75,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  nd-ai-windows:
-    name: Build ND AI Windows Installer
-    runs-on: windows-latest
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install ND AI dependencies
-        working-directory: nd-ai
-        run: npm install
-      - name: Build ND AI Windows installer
-        working-directory: nd-ai
-        run: npm run build:win
-      - name: Upload ND AI installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: ND-AI-Windows-Installer
-          path: nd-ai/dist/*.exe
-          if-no-files-found: error
-          retention-days: 30
-
   publish:
     name: Publish Public Downloads
     runs-on: ubuntu-latest
-    needs: [windows, android, nd-ai-windows]
+    needs: [windows, android]
     steps:
       - name: Download Windows and Android builds
         uses: actions/download-artifact@v4
