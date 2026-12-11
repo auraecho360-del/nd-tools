@@ -25,12 +25,27 @@
 const WORKER="https://nd-tools.auraecho360.workers.dev";
 const promptInput=document.getElementById("videoPrompt"),button=document.getElementById("createVideo"),statusText=document.getElementById("videoStatus"),output=document.getElementById("videoOutput"),resultVideo=document.getElementById("resultVideo"),downloadLink=document.getElementById("downloadVideo");
 async function readJson(response){const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Video service error ("+response.status+").");return data;}
+const wait=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
+async function createVideoWithQueueRetry(payload){
+const delays=[15000,30000,45000];
+for(let attempt=0;;attempt++){
+try{
+return await readJson(await fetch(WORKER+"/video/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}));
+}catch(error){
+const queueFull=/queue.{0,20}full|full.{0,20}queue|too many requests|temporarily unavailable/i.test(error.message||"");
+if(!queueFull||attempt>=delays.length)throw error;
+const seconds=Math.round(delays[attempt]/1000);
+statusText.textContent="Agnes AI වීඩියෝ පෝලිම පිරී ඇත. තත්පර "+seconds+"කින් ස්වයංක්‍රීයව නැවත උත්සාහ කරනවා ("+(attempt+1)+"/"+delays.length+")…";
+await wait(delays[attempt]);
+}
+}
+}
 button.addEventListener("click",async()=>{
 const prompt=promptInput.value.trim();
 if(!prompt){statusText.textContent="Please describe the video you want.";promptInput.focus();return;}
 button.disabled=true;button.textContent="Submitting video…";output.hidden=true;resultVideo.removeAttribute("src");
 try{
-const created=await readJson(await fetch(WORKER+"/video/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,seconds:document.getElementById("videoSeconds").value,aspect_ratio:document.getElementById("videoRatio").value})}));
+const created=await createVideoWithQueueRetry({prompt,seconds:document.getElementById("videoSeconds").value,aspect_ratio:document.getElementById("videoRatio").value});
 if(!created.video_id)throw new Error("The video service did not return a video ID.");
 statusText.textContent="Video submitted. Waiting for the AI render to finish…";button.textContent="Generating…";
 let completedUrl=null;
