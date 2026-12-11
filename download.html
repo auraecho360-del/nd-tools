@@ -43,13 +43,13 @@
 
     <h2 class="section-title">ND TOOLS</h2>
     <main class="grid">
-      <section class="card">
+      <section class="card" data-click-download tabindex="0" role="link" aria-label="Download ND TOOLS Windows Installer">
         <div class="icon" aria-hidden="true">🖥️</div><h3>Windows Installer</h3>
         <p>Install ND TOOLS on your Windows PC or laptop.</p>
         <a class="button" id="ndtools-exe" href="https://github.com/auraecho360-del/nd-tools/releases/download/nd-tools-build-7/ND-TOOLS-Setup-1.0.0.exe">Download ND TOOLS (.exe)</a>
         <div class="version" id="ndtools-exe-version">Windows version</div>
       </section>
-      <section class="card">
+      <section class="card" data-click-download tabindex="0" role="link" aria-label="Download ND TOOLS Android App">
         <div class="icon" aria-hidden="true">📱</div><h3>Android App</h3>
         <p>Install ND TOOLS on your Android phone or tablet.</p>
         <a class="button" id="ndtools-apk" href="https://github.com/auraecho360-del/nd-tools/releases/download/nd-tools-build-7/ND-TOOLS-Android.apk">Download ND TOOLS (.apk)</a>
@@ -59,13 +59,13 @@
 
     <h2 class="section-title" id="nd-ai">ND AI</h2>
     <div class="grid">
-      <section class="card ai">
+      <section class="card ai" data-click-download tabindex="0" role="link" aria-label="Download ND AI Windows App">
         <div class="icon" aria-hidden="true">🤖</div><h3>Windows AI App</h3>
         <p>Get ND AI for Windows with AI Chat, Image Maker, Video Maker, and automatic app updates.</p>
         <a class="button" id="ndai-exe" href="https://github.com/auraecho360-del/nd-tools/releases/download/nd-ai-build-10/ND-AI-Setup-1.0.10.exe">Download ND AI (.exe)</a>
         <div class="version" id="ndai-exe-version">Version 1.0.10 · Auto-update enabled</div>
       </section>
-      <section class="card ai">
+      <section class="card ai" data-click-download tabindex="0" role="link" aria-label="Download ND AI Android App">
         <div class="icon" aria-hidden="true">📲</div><h3>Android AI App</h3>
         <p>The ND AI Android app is being prepared as a separate APK. The Windows app and its auto-update are not affected.</p>
         <a class="button" id="ndai-apk" href="#" hidden>Download ND AI (.apk)</a><span class="button disabled" id="ndai-apk-coming" aria-disabled="true">Android APK coming soon</span>
@@ -77,6 +77,25 @@
     <footer>© ND TOOLS &amp; ND AI · Official Downloads</footer>
   </div>
   <script>
+    // Clicking anywhere on a download card starts that card's download.
+    document.querySelectorAll("[data-click-download]").forEach(card => {
+      const activateDownload = () => {
+        const link = card.querySelector("a.button:not([hidden])");
+        if (!link || link.classList.contains("disabled") || !link.href || link.getAttribute("href") === "#") return;
+        link.click();
+      };
+      card.addEventListener("click", event => {
+        if (event.target.closest("a")) return;
+        activateDownload();
+      });
+      card.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          activateDownload();
+        }
+      });
+    });
+
     (async function updateReleaseLinks(){
       try {
         const response = await fetch("https://api.github.com/repos/auraecho360-del/nd-tools/releases?per_page=100", {
