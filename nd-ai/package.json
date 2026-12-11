@@ -9,10 +9,12 @@
     "build:win": "electron-builder --win nsis --x64 --publish never",
     "create:update-manifest": "node scripts/create-update-manifest.js"
   },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
   "devDependencies": {
     "electron": "^35.1.5",
-    "electron-builder": "^26.0.12",
-    "electron-updater": "^6.6.2"
+    "electron-builder": "^26.0.12"
   },
   "build": {
     "appId": "com.ndai.desktop",
