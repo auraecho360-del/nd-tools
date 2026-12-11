@@ -108,10 +108,21 @@ export default {
         }
         if (!upstream.ok) {
           const details = await upstream.text().catch(() => "");
+          let providerMessage = "";
+          try {
+            const parsed = JSON.parse(details);
+            const raw = parsed?.error?.message || parsed?.error || parsed?.message || parsed?.detail || "";
+            providerMessage = typeof raw === "string" ? raw : JSON.stringify(raw);
+          } catch {
+            providerMessage = details;
+          }
+          providerMessage = String(providerMessage).replace(/https?:\\/\\/[^\\s"']+/g, "[link]").slice(0, 240);
           const message = upstream.status === 401 ? "The Pollinations API key is invalid."
             : upstream.status === 403 ? "The Pollinations key does not have permission for this video model."
+            : upstream.status === 402 ? "Pollinations reports that the available balance or payment authorization is insufficient."
             : upstream.status === 429 ? "Pollinations is busy. Please try again later."
-            : "Pollinations could not generate this video.";
+            : providerMessage ? "Pollinations error (" + upstream.status + "): " + providerMessage
+            : "Pollinations could not generate this video (HTTP " + upstream.status + ").";
           console.error("Pollinations video request failed:", upstream.status, details.slice(0, 500));
           return json({ error: message, provider_status: upstream.status }, upstream.status);
         }
