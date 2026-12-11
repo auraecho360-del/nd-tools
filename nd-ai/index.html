@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src https://*.supabase.co">
 <title>ND AI — Independent AI Assistant</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -23,6 +23,13 @@
   <main class="main">
     <header class="topbar"><div><span class="eyebrow">INDEPENDENT AI ASSISTANT</span><h1 id="pageTitle">AI Chat</h1></div><span class="version">DESKTOP · WINDOWS</span></header>
     <section class="page active" id="chatPage">
+      <section class="account-card" id="accountCard">
+        <div class="account-heading"><div><strong id="accountTitle">ND AI Account</strong><p id="accountDescription">Sign in with your email to sync chats and personal memory across devices.</p></div><span id="accountState" class="account-state">Not signed in</span></div>
+        <form id="emailLoginForm" class="account-form"><input id="accountEmail" type="email" maxlength="254" autocomplete="email" placeholder="Your email address" required><button class="primary small" type="submit" id="sendLoginCode">Send login code</button></form>
+        <form id="emailVerifyForm" class="account-form" hidden><input id="emailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Email verification code" required><button class="primary small" type="submit" id="verifyLoginCode">Verify & sign in</button><button class="text-button" id="cancelEmailVerify" type="button">Cancel</button></form>
+        <div id="signedInPanel" class="signed-in-panel" hidden><span id="signedInEmail"></span><button class="text-button" id="signOutButton" type="button">Sign out</button></div>
+        <p id="accountMessage" class="account-message" aria-live="polite"></p>
+      </section>
       <div class="chat-toolbar">
         <button id="memoryToggle" class="secondary" type="button">Personal Memory</button>
         <span id="saveStatus" class="save-status" aria-live="polite">Chats save on this device</span>
@@ -52,5 +59,6 @@
     </section>
   </main>
 </div>
+<script src="supabase-config.js"></script>
 <script src="renderer.js"></script>
 </body></html>
