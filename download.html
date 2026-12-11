@@ -71,9 +71,9 @@
         if (!response.ok) return;
         const releases = await response.json();
         const newest = prefix => releases.find(release => !release.draft && release.tag_name.startsWith(prefix));
-        const setAsset = (release, assetName, linkId, versionId, label) => {
+        const setAsset = (release, assetMatch, linkId, versionId, label) => {
           if (!release) return;
-          const asset = release.assets.find(item => item.name === assetName);
+          const asset = release.assets.find(item => typeof assetMatch === "string" ? item.name === assetMatch : assetMatch(item));
           if (!asset) return;
           document.getElementById(linkId).href = asset.browser_download_url;
           document.getElementById(versionId).textContent = label + " · " + release.name;
@@ -82,7 +82,7 @@
         const ai = newest("nd-ai-build-");
         setAsset(tools, "ND-TOOLS-Setup-1.0.0.exe", "ndtools-exe", "ndtools-exe-version", "Latest");
         setAsset(tools, "ND-TOOLS-Android.apk", "ndtools-apk", "ndtools-apk-version", "Latest");
-        setAsset(ai, "ND-AI-Setup-1.0.10.exe", "ndai-exe", "ndai-exe-version", "Latest · Auto-update enabled");
+        setAsset(ai, item => /^ND-AI-Setup-.*\\.exe$/.test(item.name), "ndai-exe", "ndai-exe-version", "Latest · Auto-update enabled");
       } catch (_) {
         // Keep the verified fallback release links if GitHub's API is unavailable.
       }
