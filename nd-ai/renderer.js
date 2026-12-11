@@ -455,3 +455,42 @@ async function initializeAccount() {
   }
 }
 initializeAccount();
+
+
+/* Desktop update controls */
+let updateToastTimer = null;
+function showUpdateToast(message) {
+  const toast = $("updateToast");
+  if (!toast) return;
+  toast.textContent = message;
+  toast.hidden = false;
+  if (updateToastTimer) clearTimeout(updateToastTimer);
+  updateToastTimer = setTimeout(() => { toast.hidden = true; }, 3000);
+}
+const updateButton = $("checkUpdates");
+if (updateButton && window.ndAI?.onUpdateStatus) {
+  window.ndAI.onUpdateStatus(status => {
+    if (!status) return;
+    if (status.status === "checking") showUpdateToast("Checking for updates…");
+    else if (status.status === "available") showUpdateToast("Update is available");
+    else if (status.status === "up-to-date") showUpdateToast("ND AI is up to date");
+    else if (status.status === "downloaded") showUpdateToast("Update downloaded. Restart ND AI to install.");
+    else if (status.status === "error") showUpdateToast(status.message || "Update check failed");
+  });
+}
+if (updateButton) {
+  updateButton.addEventListener("click", async () => {
+    updateButton.disabled = true;
+    const previous = updateButton.textContent;
+    updateButton.textContent = "Checking…";
+    showUpdateToast("Checking for updates…");
+    try {
+      await window.ndAI.checkForUpdates();
+    } catch (error) {
+      showUpdateToast(error.message || "Update check failed");
+    } finally {
+      updateButton.disabled = false;
+      updateButton.textContent = previous;
+    }
+  });
+}
