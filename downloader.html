@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>Video & Audio Downloader — ND TOOLS</title>
+<style>
+:root{color-scheme:dark;--bg:#080d1a;--panel:#111a2e;--panel2:#0c1426;--line:#263653;--text:#f4f7ff;--muted:#a7b4ca;--accent:#6d8cff;--accent2:#8c6dff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#17264a 0,#080d1a 55%);font:16px/1.6 system-ui,Segoe UI,sans-serif;color:var(--text)}
+header{padding:20px max(22px,calc((100% - 1050px)/2));border-bottom:1px solid #263653;background:#080d1acc}
+a{color:#9fb5ff;text-decoration:none}.brand{font-weight:800;letter-spacing:.08em;color:white}.wrap{width:min(900px,calc(100% - 32px));margin:48px auto}
+.hero{text-align:center;margin-bottom:30px}.eyebrow{color:#9eb2ff;font-size:12px;letter-spacing:.18em;font-weight:800}.hero h1{font-size:clamp(32px,6vw,54px);line-height:1.1;margin:12px 0}.hero p{color:var(--muted);max-width:650px;margin:0 auto}
+.panel{background:linear-gradient(145deg,#121e36,#0d1527);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,4vw,36px);box-shadow:0 24px 80px #0005}
+label{display:block;font-weight:650;margin:0 0 8px}.url{width:100%;padding:16px;border-radius:12px;border:1px solid #344767;background:#081122;color:white;font:inherit;outline:none}.url:focus,select:focus,input:focus-visible,button:focus-visible{outline:2px solid #91a6ff;outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}.field select,.field input{width:100%;padding:13px;border-radius:11px;border:1px solid #344767;background:#081122;color:white;font:inherit}
+button{border:0;border-radius:12px;padding:14px 20px;font:700 15px system-ui;cursor:pointer}.primary{width:100%;margin-top:22px;color:white;background:linear-gradient(100deg,var(--accent),var(--accent2))}.secondary{background:#1a2945;color:white;border:1px solid #344767}
+.filebox{margin-top:24px;padding:20px;border:1px dashed #52668d;border-radius:14px;background:#0b1427}.filebox input{max-width:100%;margin-top:10px}.status{margin-top:18px;padding:14px;border-radius:12px;background:#0a1427;border:1px solid var(--line);color:var(--muted);overflow-wrap:anywhere;min-height:52px}.notice{margin-top:20px;color:#c4cde0;font-size:13px;line-height:1.7}.notice strong{color:#fff}.platforms{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin-top:22px}.chip{padding:6px 12px;border:1px solid #344767;border-radius:99px;color:#c8d4ec;font-size:13px}.back{display:inline-block;margin-top:22px}@media(max-width:620px){.grid{grid-template-columns:1fr}.wrap{margin:30px auto}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/nd-tools/">ND TOOLS</a><span style="float:right"><a href="/nd-tools/">Home</a></span></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">MEDIA TOOL</div><h1>Video & Audio Downloader</h1><p>Open direct media links or save media files already on your device. Choose your preferred output settings.</p>
+<div class="platforms"><span class="chip">YouTube links</span><span class="chip">TikTok links</span><span class="chip">Facebook links</span><span class="chip">Direct media URLs</span></div></section>
+<section class="panel">
+<label for="mediaUrl">Paste a media URL</label>
+<input class="url" id="mediaUrl" type="url" placeholder="https://example.com/video.mp4" autocomplete="url">
+<div class="grid">
+<div class="field"><label for="quality">Preferred quality</label><select id="quality"><option value="720" selected>720p (Default)</option><option value="best">Auto / Best available</option><option value="1080">1080p</option><option value="480">480p</option><option value="360">360p</option></select></div>
+<div class="field"><label for="format">Preferred format</label><select id="format"><option value="mp4" selected>MP4 video</option><option value="mp3">MP3 audio</option></select></div>
+</div>
+<button class="primary" id="openLink">Open direct media link</button>
+<div class="filebox"><label for="localFile">Or choose a media file from your device</label><input id="localFile" type="file" accept="video/*,audio/*"><p style="color:var(--muted);font-size:13px;margin-bottom:0">The selected file is saved in its original format. This page does not convert video to MP3 or change its resolution.</p><button class="secondary" id="saveFile" style="margin-top:14px" disabled>Save selected file</button></div>
+<div class="status" id="status" role="status" aria-live="polite">Ready. Paste a direct media-file URL or select a file from your device.</div>
+<p class="notice"><strong>Platform note:</strong> A YouTube, TikTok or Facebook page link is not itself a direct media file. This tool does not bypass platform protections or extract restricted streams. Use each platform's official download/export option where available, then select the downloaded file above. Quality and format choices can only be applied when the source provides those versions; this basic version preserves the original file.</p>
+</section>
+<a class="back" href="/nd-tools/">← Back to ND TOOLS</a>
+</main>
+<script>
+(function(){
+ const url=document.getElementById('mediaUrl'),file=document.getElementById('localFile'),save=document.getElementById('saveFile'),status=document.getElementById('status'),open=document.getElementById('openLink');
+ let selected=null;
+ file.addEventListener('change',function(){selected=file.files&&file.files[0]||null;save.disabled=!selected;status.textContent=selected?'Selected: '+selected.name+' ('+Math.round(selected.size/1024)+' KB). Ready to save in its original format.':'No file selected.';});
+ save.addEventListener('click',function(){if(!selected)return;const objectUrl=URL.createObjectURL(selected),a=document.createElement('a');a.href=objectUrl;a.download=selected.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);status.textContent='Download started: '+selected.name;});
+ open.addEventListener('click',function(){let value=url.value.trim();if(!value){status.textContent='Please paste a direct media-file URL first.';url.focus();return;}let parsed;try{parsed=new URL(value);if(!['http:','https:'].includes(parsed.protocol))throw new Error();}catch(e){status.textContent='Enter a valid HTTP or HTTPS URL.';return;}const ext=(parsed.pathname.split('.').pop()||'').toLowerCase();if(!['mp4','webm','mov','m4v','mp3','m4a','aac','wav','ogg'].includes(ext)){status.textContent='This looks like a webpage, not a direct media-file URL. Use the platform’s official export/download option, then select the file below.';return;}status.textContent='Opening the direct media file in a new tab. Use your browser’s save option if available.';window.open(parsed.href,'_blank','noopener,noreferrer');});
+})();
+</script>
+</body>
+</html>
