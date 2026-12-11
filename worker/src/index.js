@@ -107,7 +107,7 @@ export default {
           let message = providerMessage || "Agnes AI did not provide a readable error message.";
           if (upstream.status === 401) message = "Agnes AI API Key එක පිළිගත්තේ නැහැ. Cloudflare Secret AGNES_API_KEY එක නිවැරදිද සහ කල් ඉකුත් වී නැද්ද කියලා පරීක්ෂා කරන්න.";
           else if (upstream.status === 403) message = providerMessage || "Agnes AI API එක මෙම ඉල්ලීමට අවසර ලබා දුන්නේ නැහැ. Account/model අවසර පරීක්ෂා කරන්න.";
-          else if (upstream.status === 429) message = "Agnes AI API සීමාවට ළඟා වී ඇත. මඳ වේලාවක් ඉඳලා නැවත උත්සාහ කරන්න.";
+          else if (upstream.status === 429) message = "Agnes AI API සීමාවට ළඟා වී ඇත. මඳ වේලාවක් ඉඳලා නැවත උත්සාහ කරන්න.\nAgnes AI API rate limit reached. Please wait a while and try again.";
           else if (upstream.status === 503 || /video.?queue.?full|queue.{0,20}full|video query is full/i.test(String(providerCode) + " " + providerMessage)) message = "Agnes AI වීඩියෝ පෝලිම දැනට පිරී ඇත. පසුව නැවත උත්සාහ කරන්න.";
           return json({ error: message, provider_status: upstream.status, provider_code: providerCode || null, request_id: requestId || null }, upstream.status);
         }
