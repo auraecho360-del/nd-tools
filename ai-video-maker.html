@@ -19,7 +19,7 @@
 <button class="video-button" id="createVideo" type="button">✨ Generate Video</button>
 <p class="video-status" id="videoStatus" role="status" aria-live="polite"></p>
 <div class="video-output" id="videoOutput" hidden><video id="resultVideo" controls playsinline></video><a class="video-download" id="downloadVideo" href="#" target="_blank" rel="noopener noreferrer">Open / Download Video</a></div>
-<p class="video-note">Uses Runway Dev AI video generation. Video generation uses paid credits; availability, model access and limits depend on your Runway account. Do not enter private or personal information.</p>
+<p class="video-note">Uses Pollinations AI video generation. Availability and supported options depend on the Pollinations service. Do not enter private or personal information.</p>
 </section></main>
 <script>
 const WORKER="https://nd-tools.auraecho360.workers.dev";
@@ -46,17 +46,17 @@ if(!prompt){statusText.textContent="Please describe the video you want.";promptI
 button.disabled=true;button.textContent="Generate Video";output.hidden=true;resultVideo.removeAttribute("src");
 try{
 const created=await createVideoWithQueueRetry({prompt,seconds:document.getElementById("videoSeconds").value,aspect_ratio:document.getElementById("videoRatio").value});
-if(!created.video_id)throw new Error("The video service did not return a task ID.");
-statusText.textContent="";button.textContent="Generate Video";
-let completedUrl=null;
+let completedUrl=created.video_data||created.video_url||null;
+if(!completedUrl&&created.video_id){
+statusText.textContent="";button.textContent="Generating…";
 for(let attempt=0;attempt<90;attempt++){
 await new Promise(resolve=>setTimeout(resolve,10000));
 const query=new URLSearchParams({video_id:created.video_id});
 const result=await readJson(await fetch(WORKER+"/video/status?"+query.toString(),{}));
 const state=String(result.status||"processing").toLowerCase();
-if(["completed","success","succeeded"].includes(state)){completedUrl=result.video_url;if(!completedUrl)throw new Error("The provider did not return a video URL.");break;}
-if(["failed","error"].includes(state))throw new Error("The AI provider could not complete this video. Please try another prompt later.");
-statusText.textContent="";
+if(result.video_data||result.video_url){completedUrl=result.video_data||result.video_url;break;}
+if(["failed","error"].includes(state))throw new Error("Pollinations could not complete this video. Please try another prompt.");
+}
 }
 if(!completedUrl)throw new Error("This video is taking longer than expected. Please try again later.");
 resultVideo.src=completedUrl;downloadLink.href=completedUrl;output.hidden=false;statusText.textContent="";
