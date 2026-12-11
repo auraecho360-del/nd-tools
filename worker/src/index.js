@@ -97,9 +97,21 @@ export default {
           headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
           body: JSON.stringify({ model: "agnes-video-2.5-flash", prompt, mode: "text", seconds, size: "720P", aspect_ratio: aspectRatio, n: 1 })
         });
-        const result = await upstream.json().catch(() => ({}));
-        if (!upstream.ok) return json({ error: result.error?.message || result.message || "The video provider rejected the request. Check the API key, free allowance, and provider availability." }, upstream.status);
-        const videoId = result.video_id || result.id;
+        const responseText = await upstream.text();
+        let result = {};
+        try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
+        if (!upstream.ok) {
+          const providerCode = result.code || result.error?.code || result.error?.type || "";
+          const providerMessage = result.error?.message || result.message || result.error_description || result.msg || result.data?.message || "";
+          const requestId = result.request_id || result.requestId || result.data?.request_id || upstream.headers.get("x-request-id") || "";
+          let message = providerMessage || "Agnes AI did not provide a readable error message.";
+          if (upstream.status === 401) message = "Agnes AI API Key එක පිළිගත්තේ නැහැ. Cloudflare Secret AGNES_API_KEY එක නිවැරදිද සහ කල් ඉකුත් වී නැද්ද කියලා පරීක්ෂා කරන්න.";
+          else if (upstream.status === 403) message = providerMessage || "Agnes AI API එක මෙම ඉල්ලීමට අවසර ලබා දුන්නේ නැහැ. Account/model අවසර පරීක්ෂා කරන්න.";
+          else if (upstream.status === 429) message = "Agnes AI API සීමාවට ළඟා වී ඇත. මඳ වේලාවක් ඉඳලා නැවත උත්සාහ කරන්න.";
+          else if (upstream.status === 503 || /video.?queue.?full|queue.{0,20}full|video query is full/i.test(String(providerCode) + " " + providerMessage)) message = "Agnes AI වීඩියෝ පෝලිම දැනට පිරී ඇත. පසුව නැවත උත්සාහ කරන්න.";
+          return json({ error: message, provider_status: upstream.status, provider_code: providerCode || null, request_id: requestId || null }, upstream.status);
+        }
+        const videoId = result.video_id || result.id || result.data?.video_id;
         if (!videoId) return json({ error: "The video service did not return a video ID." }, 502);
         return json({ ok: true, video_id: videoId, model: "agnes-video-2.5-flash" });
       } catch (error) {
