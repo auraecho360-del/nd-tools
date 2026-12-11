@@ -14,12 +14,12 @@
 <div class="video-head"><span class="section-label">AI VIDEO GENERATION</span><h1>🎬 AI Video Maker</h1><p>Turn a text idea into a short AI-generated video.</p></div>
 <section class="video-panel" aria-label="AI video generation form">
 <label class="video-label" for="videoPrompt">Describe the video you want</label>
-<textarea class="video-input video-prompt" id="videoPrompt" maxlength="1800" placeholder="Example: A small sailboat moving across a calm tropical sea at golden sunset, cinematic camera movement..." required></textarea>
-<div class="video-options"><div><label class="video-label" for="videoSeconds">Video duration</label><select class="video-select" id="videoSeconds"><option value="4">4 seconds</option><option value="5" selected>5 seconds</option><option value="6">6 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option><option value="12">12 seconds</option></select></div><div><label class="video-label" for="videoRatio">Aspect ratio</label><select class="video-select" id="videoRatio"><option value="16:9" selected>16:9 Landscape</option><option value="9:16">9:16 Portrait</option><option value="1:1">1:1 Square</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="21:9">21:9 Cinematic</option></select></div></div>
+<textarea class="video-input video-prompt" id="videoPrompt" maxlength="1000" placeholder="Example: A small sailboat moving across a calm tropical sea at golden sunset, cinematic camera movement..." required></textarea>
+<div class="video-options"><div><label class="video-label" for="videoSeconds">Video duration</label><select class="video-select" id="videoSeconds"><option value="4">4 seconds</option><option value="5" selected>5 seconds</option><option value="6">6 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option><option value="12">12 seconds</option></select></div><div><label class="video-label" for="videoRatio">Aspect ratio</label><select class="video-select" id="videoRatio"><option value="16:9" selected>16:9 Landscape</option><option value="9:16">9:16 Portrait</option></select></div></div>
 <button class="video-button" id="createVideo" type="button">✨ Generate Video</button>
 <p class="video-status" id="videoStatus" role="status" aria-live="polite">Describe your video and generate it.</p>
 <div class="video-output" id="videoOutput" hidden><video id="resultVideo" controls playsinline></video><a class="video-download" id="downloadVideo" href="#" target="_blank" rel="noopener noreferrer">Open / Download Video</a></div>
-<p class="video-note">Uses Agnes AI's video generation service. Free access, rate limits, model availability and any promotional pricing are controlled by Agnes AI and may change. The current Flash model outputs 720P video. Do not enter private or personal information.</p>
+<p class="video-note">Uses Runway Dev AI video generation. Video generation uses paid credits; availability, model access and limits depend on your Runway account. Do not enter private or personal information.</p>
 </section></main>
 <script>
 const WORKER="https://nd-tools.auraecho360.workers.dev";
@@ -32,22 +32,22 @@ for(let attempt=0;;attempt++){
 try{
 return await readJson(await fetch(WORKER+"/video/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}));
 }catch(error){
-const queueFull=/queue.{0,20}full|full.{0,20}queue|too many requests|temporarily unavailable/i.test(error.message||"");
+const queueFull=/queue.{0,20}full|full.{0,20}queue|too many requests|temporarily unavailable|rate.?limit|429/i.test(error.message||"");
 if(!queueFull||attempt>=delays.length)throw error;
 const seconds=Math.round(delays[attempt]/1000);
-statusText.textContent="Agnes AI වීඩියෝ පෝලිම පිරී ඇත. තත්පර "+seconds+"කින් ස්වයංක්‍රීයව නැවත උත්සාහ කරනවා ("+(attempt+1)+"/"+delays.length+")…";
+statusText.textContent="Runway AI ඉල්ලීම් සීමාවට ළඟා වී ඇත. තත්පර "+seconds+"කින් නැවත උත්සාහ කරනවා ("+(attempt+1)+"/"+delays.length+")…\nRunway API rate limit reached. Retrying in "+seconds+" seconds ("+(attempt+1)+"/"+delays.length+")…";
 await wait(delays[attempt]);
 }
 }
 }
 button.addEventListener("click",async()=>{
 const prompt=promptInput.value.trim();
-if(!prompt){statusText.textContent="Please describe the video you want.";promptInput.focus();return;}
-button.disabled=true;button.textContent="Submitting video…";output.hidden=true;resultVideo.removeAttribute("src");
+if(!prompt){statusText.textContent="වීඩියෝ විස්තරයක් ඇතුළත් කරන්න.\nPlease describe the video you want.";promptInput.focus();return;}
+button.disabled=true;button.textContent="වීඩියෝ ඉල්ලීම යවනවා… / Submitting…";output.hidden=true;resultVideo.removeAttribute("src");
 try{
 const created=await createVideoWithQueueRetry({prompt,seconds:document.getElementById("videoSeconds").value,aspect_ratio:document.getElementById("videoRatio").value});
-if(!created.video_id)throw new Error("The video service did not return a video ID.");
-statusText.textContent="Video submitted. Waiting for the AI render to finish…";button.textContent="Generating…";
+if(!created.video_id)throw new Error("වීඩියෝ Task ID එක ලැබුණේ නැහැ.\nThe video service did not return a task ID.");
+statusText.textContent="වීඩියෝව සකස් වෙමින් පවතී.\nYour video is being generated…";button.textContent="සකස් කරමින්… / Generating…";
 let completedUrl=null;
 for(let attempt=0;attempt<90;attempt++){
 await new Promise(resolve=>setTimeout(resolve,10000));
@@ -56,11 +56,11 @@ const result=await readJson(await fetch(WORKER+"/video/status?"+query.toString()
 const state=String(result.status||"processing").toLowerCase();
 if(["completed","success","succeeded"].includes(state)){completedUrl=result.video_url;if(!completedUrl)throw new Error("The provider did not return a video URL.");break;}
 if(["failed","error"].includes(state))throw new Error("The AI provider could not complete this video. Please try another prompt later.");
-statusText.textContent="Rendering video… ("+(attempt+1)+"/90)";
+statusText.textContent="වීඩියෝව සකස් වෙමින් පවතී ("+(attempt+1)+"/90)…\nRendering video ("+(attempt+1)+"/90)…";
 }
-if(!completedUrl)throw new Error("This video is taking longer than expected. It may still be processing; try again later.");
-resultVideo.src=completedUrl;downloadLink.href=completedUrl;output.hidden=false;statusText.textContent="Your AI video is ready!";
+if(!completedUrl)throw new Error("වීඩියෝවට වැඩි කාලයක් ගතවෙමින් පවතී. පසුව නැවත පරීක්ෂා කරන්න.\nThis video is taking longer than expected. Please check again later.");
+resultVideo.src=completedUrl;downloadLink.href=completedUrl;output.hidden=false;statusText.textContent="ඔබගේ AI වීඩියෝව සූදානම්!\nYour AI video is ready!";
 }catch(error){statusText.textContent=error.message||"Could not generate the video. Please try again.";}
-finally{button.disabled=false;button.textContent="✨ Generate Video";}
+finally{button.disabled=false;button.textContent="✨ වීඩියෝව සාදන්න / Generate Video";}
 });
 </script></body></html>
