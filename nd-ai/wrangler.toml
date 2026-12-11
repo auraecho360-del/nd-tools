@@ -1,0 +1,10 @@
+name = "nd-ai-api"
+main = "worker/src/index.js"
+compatibility_date = "2026-12-11"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[ai]
+binding = "AI"
