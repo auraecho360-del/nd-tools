@@ -24,6 +24,14 @@ jobs:
         with:
           node-version: 22
 
+      - name: Validate JavaScript syntax
+        working-directory: nd-ai
+        run: |
+          node --check renderer.js
+          node --check main.js
+          node --check preload.js
+          node --check supabase-config.js
+
       - name: Set unique app version
         working-directory: nd-ai
         shell: pwsh
