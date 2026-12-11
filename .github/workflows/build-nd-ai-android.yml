@@ -1,0 +1,63 @@
+name: Build ND AI Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "nd-ai-android/**"
+      - ".github/workflows/build-nd-ai-android.yml"
+      - "download.html"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ND AI Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install Android project dependencies
+        working-directory: nd-ai-android
+        run: npm install
+      - name: Add Android platform
+        working-directory: nd-ai-android
+        run: npx cap add android
+      - name: Sync Android app
+        working-directory: nd-ai-android
+        run: npx cap sync android
+      - name: Build installable APK
+        working-directory: nd-ai-android/android
+        run: ./gradlew assembleDebug
+      - name: Prepare APK
+        run: cp nd-ai-android/android/app/build/outputs/apk/debug/app-debug.apk ND-AI-Android.apk
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ND-AI-Android-APK
+          path: ND-AI-Android.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish ND AI Android release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nd-ai-android-build-${{ github.run_number }}
+          name: ND AI Android Build ${{ github.run_number }}
+          body: |
+            Independent ND AI Android application.
+            Includes AI Chat, Image Maker, and Video Maker interface.
+            This Android release is separate from the ND AI Windows desktop updater.
+          files: ND-AI-Android.apk
+          fail_on_unmatched_files: true
+          make_latest: false
