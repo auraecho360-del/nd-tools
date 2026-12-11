@@ -6,7 +6,8 @@
 </head>
 <body>
 <div class="app">
-<header><div class="brand"><span>ND</span><div><b>ND AI</b><small>YOUR AI WORKSPACE</small></div></div><div class="status" id="status">Connecting…</div></header>\n<div class="update-notice" id="updateNotice" hidden><div><b>ND AI Update Available</b><small id="updateVersion">A new version is ready.</small></div><a id="updateDownload" href="#" target="_blank" rel="noopener">Download Update</a></div>
+<header><div class="brand"><span>ND</span><div><b>ND AI</b><small>YOUR AI WORKSPACE</small></div></div><div class="header-tools"><div class="status" id="status">Connecting…</div><button id="checkUpdates" class="update-button" type="button">Check for Updates</button></div></header>
+<div class="update-toast" id="updateToast" role="status" aria-live="polite" hidden></div>
 <nav><button class="tab active" data-page="chat">✦ Chat</button><button class="tab" data-page="image">▧ Image</button><button class="tab" data-page="video">▶ Video</button></nav>
 <main>
 <section class="page active" id="chat"><div class="intro"><div class="orb">✦</div><h1>What can I help you with?</h1><p>Ask questions, learn, and explore ideas.</p></div><div id="messages" class="messages"></div><form id="chatForm" class="composer"><textarea id="chatInput" rows="2" maxlength="4000" placeholder="ඔබේ ප්‍රශ්නය මෙතැන ලියන්න... / Message ND AI" required></textarea><button>↑</button></form></section>
