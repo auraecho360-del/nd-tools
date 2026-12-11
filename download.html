@@ -68,7 +68,7 @@
       <section class="card ai">
         <div class="icon" aria-hidden="true">📲</div><h3>Android AI App</h3>
         <p>The ND AI Android app is being prepared as a separate APK. The Windows app and its auto-update are not affected.</p>
-        <span class="button disabled" aria-disabled="true">Android APK coming soon</span>
+        <a class="button" id="ndai-apk" href="#" hidden>Download ND AI (.apk)</a><span class="button disabled" id="ndai-apk-coming" aria-disabled="true">Android APK coming soon</span>
         <div class="version">Android build in progress</div>
       </section>
     </div>
@@ -97,6 +97,16 @@
         setAsset(tools, "ND-TOOLS-Setup-1.0.0.exe", "ndtools-exe", "ndtools-exe-version", "Latest");
         setAsset(tools, "ND-TOOLS-Android.apk", "ndtools-apk", "ndtools-apk-version", "Latest");
         setAsset(ai, item => /^ND-AI-Setup-.*\\.exe$/.test(item.name), "ndai-exe", "ndai-exe-version", "Latest · Auto-update enabled");
+        const androidAI = newest("nd-ai-android-build-");
+        if (androidAI) {
+          const apk = androidAI.assets.find(item => item.name === "ND-AI-Android.apk");
+          if (apk) {
+            const link = document.getElementById("ndai-apk");
+            link.href = apk.browser_download_url;
+            link.hidden = false;
+            document.getElementById("ndai-apk-coming").hidden = true;
+          }
+        }
       } catch (_) {
         // Keep the verified fallback release links if GitHub's API is unavailable.
       }
