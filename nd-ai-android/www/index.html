@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020"><title>ND AI</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+<header><div class="brand"><span>ND</span><div><b>ND AI</b><small>YOUR AI WORKSPACE</small></div></div><div class="status" id="status">Connecting…</div></header>
+<nav><button class="tab active" data-page="chat">✦ Chat</button><button class="tab" data-page="image">▧ Image</button><button class="tab" data-page="video">▶ Video</button></nav>
+<main>
+<section class="page active" id="chat"><div class="intro"><div class="orb">✦</div><h1>What can I help you with?</h1><p>Ask questions, learn, and explore ideas.</p></div><div id="messages" class="messages"></div><form id="chatForm" class="composer"><textarea id="chatInput" rows="2" maxlength="4000" placeholder="ඔබේ ප්‍රශ්නය මෙතැන ලියන්න... / Message ND AI" required></textarea><button>↑</button></form></section>
+<section class="page" id="image"><div class="tool"><h1>AI Image Maker</h1><p>Turn your description into an image.</p><textarea id="imagePrompt" rows="5" maxlength="1200" placeholder="Describe your image…"></textarea><button id="makeImage">Generate Image</button><p class="error" id="imageError"></p><div id="imageResult" hidden><img id="generatedImage" alt="Generated image"><a id="saveImage" download="nd-ai-image.jpg">Save image</a></div></div></section>
+<section class="page" id="video"><div class="tool"><h1>AI Video Maker</h1><p>Create a short video from text.</p><textarea id="videoPrompt" rows="5" maxlength="1000" placeholder="Describe your video…"></textarea><label>Duration <select id="videoDuration"><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option><option>12</option></select></label><label>Aspect ratio <select id="videoRatio"><option value="16:9">Landscape 16:9</option><option value="9:16">Portrait 9:16</option></select></label><button id="makeVideo">Generate Video</button><p class="error" id="videoError"></p><div id="videoResult" hidden><video id="generatedVideo" controls></video><a id="saveVideo" target="_blank" rel="noopener">Open / Download video</a></div></div></section>
+</main><footer>ND AI · Independent Android App</footer></div><script src="app.js"></script>
+</body></html>
