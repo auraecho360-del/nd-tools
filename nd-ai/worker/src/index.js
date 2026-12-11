@@ -165,7 +165,7 @@ export default {
           } catch {
             providerMessage = details;
           }
-          providerMessage = String(providerMessage).replace(/https?:\\/\\/[^\\s"']+/g, "[link]").slice(0, 240);
+          providerMessage = String(providerMessage).slice(0, 240);
           const message = upstream.status === 401 ? "The Pollinations API key is invalid."
             : upstream.status === 403 ? "The Pollinations key does not have permission for this video model."
             : upstream.status === 402 ? "Pollinations reports that the available balance or payment authorization is insufficient."
