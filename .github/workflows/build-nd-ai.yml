@@ -18,23 +18,40 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Set unique app version
+        working-directory: nd-ai
+        shell: pwsh
+        run: npm pkg set version="1.0.${{ github.run_number }}"
+
       - name: Install ND AI dependencies
         working-directory: nd-ai
         run: npm install
+
       - name: Build standalone Windows installer
         working-directory: nd-ai
         run: npm run build:win
+
+      - name: Create auto-update manifest
+        working-directory: nd-ai
+        run: npm run create:update-manifest
+
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
           name: ND-AI-Windows-Installer
-          path: nd-ai/dist/*.exe
+          path: |
+            nd-ai/dist/*.exe
+            nd-ai/dist/*.blockmap
+            nd-ai/dist/latest.yml
           if-no-files-found: error
           retention-days: 30
+
       - name: Publish standalone ND AI release
         uses: softprops/action-gh-release@v2
         with:
@@ -42,7 +59,11 @@ jobs:
           name: ND AI Desktop App Build ${{ github.run_number }}
           body: |
             Independent ND AI desktop application for Windows 10 and 11.
+            Includes automatic update checking and installation.
             This installer is separate from the ND TOOLS website and desktop application.
-          files: nd-ai/dist/*.exe
+          files: |
+            nd-ai/dist/*.exe
+            nd-ai/dist/*.blockmap
+            nd-ai/dist/latest.yml
           fail_on_unmatched_files: true
-          make_latest: false
+          make_latest: true
