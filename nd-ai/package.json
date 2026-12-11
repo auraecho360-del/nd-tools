@@ -6,17 +6,27 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win nsis --x64 --publish never"
+    "build:win": "electron-builder --win nsis --x64 --publish never",
+    "create:update-manifest": "node scripts/create-update-manifest.js"
   },
   "devDependencies": {
     "electron": "^35.1.5",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "electron-updater": "^6.6.2"
   },
   "build": {
     "appId": "com.ndai.desktop",
     "productName": "ND AI",
     "directories": { "output": "dist" },
-    "files": ["**/*", "!dist/**"],
+    "files": ["**/*", "!dist/**", "!scripts/**"],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "auraecho360-del",
+        "repo": "nd-tools",
+        "releaseType": "release"
+      }
+    ],
     "win": {
       "target": ["nsis"],
       "artifactName": "ND-AI-Setup-${version}.${ext}"
