@@ -31,7 +31,7 @@ jobs:
       - name: Install Android project dependencies
         working-directory: nd-ai-android
         run: npm install
-      - name: Add Android platform
+      - name: Set app build number\n        run: sed -i "s/__ND_AI_BUILD_NUMBER__/${{ github.run_number }}/g" nd-ai-android/www/app.js\n      - name: Add Android platform
         working-directory: nd-ai-android
         run: npx cap add android
       - name: Sync Android app
