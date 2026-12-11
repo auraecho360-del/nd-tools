@@ -14,12 +14,25 @@
     <button class="nav active" data-page="chat"><span>✦</span> AI Chat</button>
     <button class="nav" data-page="image"><span>▧</span> Image Maker</button>
     <button class="nav" data-page="video"><span>▶</span> Video Maker</button>
+    <div class="history-panel">
+      <div class="history-heading"><strong>CHAT HISTORY</strong><button id="newChat" type="button" title="New chat">＋</button></div>
+      <div id="chatHistoryList" class="history-list" aria-label="Saved conversations"></div>
+    </div>
     <div class="side-bottom"><span class="online-dot"></span> Connected to ND AI service</div>
   </aside>
   <main class="main">
     <header class="topbar"><div><span class="eyebrow">INDEPENDENT AI ASSISTANT</span><h1 id="pageTitle">AI Chat</h1></div><span class="version">DESKTOP · WINDOWS</span></header>
     <section class="page active" id="chatPage">
-      <div class="chat-intro"><div class="orb">✦</div><h2>What can I help you with?</h2><p>Ask questions, learn something new, or build your next idea.</p></div>
+      <div class="chat-toolbar">
+        <button id="memoryToggle" class="secondary" type="button">Personal Memory</button>
+        <span id="saveStatus" class="save-status" aria-live="polite">Chats save on this device</span>
+      </div>
+      <section id="memoryPanel" class="memory-panel" hidden>
+        <div><strong>Your Personal Memory</strong><p>Tell ND AI what you'd like it to remember, such as your preferred language, interests, or how you like answers. This stays on this device and is included with your chat requests.</p></div>
+        <textarea id="memoryInput" rows="4" maxlength="3000" placeholder="Example: I prefer explanations in Sinhala. I am learning web development. Give complete files when helping with code."></textarea>
+        <div class="memory-actions"><span id="memoryStatus">Only you control this memory.</span><div><button id="clearMemory" class="text-button" type="button">Clear</button><button id="saveMemory" class="primary small" type="button">Save Memory</button></div></div>
+      </section>
+      <div class="chat-intro" id="chatIntro"><div class="orb">✦</div><h2>What can I help you with?</h2><p>Ask questions, learn something new, or build your next idea.</p></div>
       <div class="chat-log" id="chatLog" aria-live="polite"></div>
       <form class="composer" id="chatForm"><textarea id="chatInput" rows="2" maxlength="4000" placeholder="ඔබේ ප්‍රශ්නය මෙතැන ලියන්න... / Message ND AI..." required></textarea><button class="send" type="submit" aria-label="Send message">↑</button></form>
       <p class="hint">ND AI can make mistakes. Check important information.</p>
