@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, dialog, safeStorage } = require("ele
 const { autoUpdater } = require("electron-updater");
 const path = require("path");
 
-const API_BASE = "https://nd-ai-api-github.auraecho360.workers.dev";
+const API_BASE = "https://nd-tools2.auraecho360.workers.dev";
 let mainWindow;
 
 function assertAppSender(event) {
