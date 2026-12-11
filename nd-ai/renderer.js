@@ -21,7 +21,8 @@ function loadConversations() {
 function persistConversations() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
-    $("saveStatus").textContent = "Saved on this device";
+    $("saveStatus").textContent = authSession ? "Saved on this device · cloud sync pending" : "Saved on this device";
+    scheduleCloudSync();
   } catch (_) {
     $("saveStatus").textContent = "Could not save — device storage may be full";
   }
@@ -100,7 +101,9 @@ function getPersonalMemory() {
 function savePersonalMemory() {
   try {
     localStorage.setItem(MEMORY_KEY, $("memoryInput").value.trim());
-    $("memoryStatus").textContent = "Memory saved on this device.";
+    localStorage.setItem(MEMORY_UPDATED_KEY, String(Date.now()));
+    $("memoryStatus").textContent = authSession ? "Memory saved · syncing to your account…" : "Memory saved on this device.";
+    scheduleCloudSync();
   } catch (_) { $("memoryStatus").textContent = "Could not save memory on this device."; }
 }
 $("memoryInput").value = getPersonalMemory();
@@ -112,7 +115,7 @@ $("saveMemory").addEventListener("click", savePersonalMemory);
 $("clearMemory").addEventListener("click", () => {
   if (!window.confirm("Clear your personal memory from this device?")) return;
   $("memoryInput").value = "";
-  try { localStorage.removeItem(MEMORY_KEY); $("memoryStatus").textContent = "Personal memory cleared."; }
+  try { localStorage.removeItem(MEMORY_KEY); localStorage.setItem(MEMORY_UPDATED_KEY, String(Date.now())); $("memoryStatus").textContent = "Personal memory cleared."; scheduleCloudSync(); }
   catch (_) { $("memoryStatus").textContent = "Could not clear memory."; }
 });
 $("newChat").addEventListener("click", () => { if (!isSending) makeConversation(); });
@@ -212,3 +215,200 @@ $("makeVideo").addEventListener("click", async () => {
   } catch (error) { $("videoError").textContent = error.message || "Video generation failed."; }
   finally { button.disabled = false; button.textContent = "Generate Video"; }
 });
+
+
+/* Email sign-in and private cloud sync */
+const SUPABASE = window.ND_SUPABASE_CONFIG || {};
+let authSession = null;
+let cloudSyncTimer = null;
+let authEmailPending = "";
+
+function accountMessage(message, isError = false) {
+  $("accountMessage").textContent = message;
+  $("accountMessage").style.color = isError ? "#ff929b" : "#9daaca";
+}
+function supabaseReady() {
+  return typeof SUPABASE.url === "string" && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE.url) &&
+    typeof SUPABASE.anonKey === "string" && SUPABASE.anonKey.length > 20;
+}
+async function supabaseFetch(path, options = {}, token = authSession?.access_token) {
+  if (!supabaseReady()) throw new Error("Email login is not configured yet. ND AI account setup is still required.");
+  const response = await fetch(SUPABASE.url.replace(/\/$/, "") + path, {
+    ...options,
+    headers: { apikey: SUPABASE.anonKey, "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.msg || data.message || data.error_description || data.error || "Account service error (" + response.status + ").");
+  return data;
+}
+async function refreshAuthSession() {
+  if (!authSession?.refresh_token) return false;
+  try {
+    const refreshed = await supabaseFetch("/auth/v1/token?grant_type=refresh_token", {
+      method: "POST", body: JSON.stringify({ refresh_token: authSession.refresh_token })
+    }, null);
+    authSession = refreshed;
+    await window.ndAI.setAuthSession(JSON.stringify(authSession));
+    return true;
+  } catch (_) {
+    authSession = null;
+    await window.ndAI.clearAuthSession();
+    updateAccountUI();
+    return false;
+  }
+}
+async function cloudRequest(path, options = {}) {
+  try { return await supabaseFetch(path, options); }
+  catch (error) {
+    if (authSession && /401|JWT|token/i.test(error.message) && await refreshAuthSession()) return supabaseFetch(path, options);
+    throw error;
+  }
+}
+function updateAccountUI() {
+  const signedIn = Boolean(authSession?.user?.email);
+  $("emailLoginForm").hidden = signedIn;
+  $("emailVerifyForm").hidden = signedIn || !authEmailPending;
+  $("signedInPanel").hidden = !signedIn;
+  $("accountState").textContent = signedIn ? "Signed in" : "Not signed in";
+  $("accountState").classList.toggle("signed-in", signedIn);
+  $("accountDescription").textContent = signedIn ? "Your chats and personal memory sync securely with this account." : "Sign in with your email to sync chats and personal memory across devices.";
+  $("signedInEmail").textContent = signedIn ? authSession.user.email : "";
+  $("saveStatus").textContent = signedIn ? "Cloud sync enabled" : "Chats save on this device";
+}
+async function sendEmailCode(email) {
+  await supabaseFetch("/auth/v1/otp", { method: "POST", body: JSON.stringify({ email, create_user: true }) }, null);
+  authEmailPending = email;
+  updateAccountUI();
+  $("emailLoginForm").hidden = true;
+  $("emailVerifyForm").hidden = false;
+  accountMessage("A sign-in code has been sent. Check your inbox and spam folder.");
+}
+async function verifyEmailCode(code) {
+  const session = await supabaseFetch("/auth/v1/verify", {
+    method: "POST", body: JSON.stringify({ email: authEmailPending, token: code.trim(), type: "email" })
+  }, null);
+  if (!session.access_token || !session.user?.id) throw new Error("The email code could not be verified. Request a new code.");
+  authSession = session;
+  await window.ndAI.setAuthSession(JSON.stringify(authSession));
+  authEmailPending = "";
+  updateAccountUI();
+  accountMessage("Signed in. Loading your private cloud chats and memory…");
+  await loadCloudData();
+  accountMessage("Your account is ready. Chat history and personal memory will sync automatically.");
+}
+function mergeConversations(localItems, cloudItems) {
+  const merged = new Map();
+  [...(Array.isArray(localItems) ? localItems : []), ...(Array.isArray(cloudItems) ? cloudItems : [])].forEach(item => {
+    if (!item || typeof item.id !== "string" || !Array.isArray(item.messages)) return;
+    const previous = merged.get(item.id);
+    if (!previous || Number(item.updatedAt || 0) >= Number(previous.updatedAt || 0)) merged.set(item.id, item);
+  });
+  return [...merged.values()].sort((a,b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+}
+async function loadCloudData() {
+  if (!authSession?.user?.id) return;
+  const rows = await cloudRequest("/rest/v1/nd_ai_user_data?select=user_id,conversations,memory,memory_updated_at,updated_at&user_id=eq." + encodeURIComponent(authSession.user.id) + "&limit=1");
+  if (Array.isArray(rows) && rows.length) {
+    const cloud = rows[0];
+    conversations = mergeConversations(conversations, cloud.conversations);
+    const localMemoryTime = Number(localStorage.getItem(MEMORY_UPDATED_KEY) || 0);
+    const cloudMemoryTime = Number(cloud.memory_updated_at || 0);
+    if (cloudMemoryTime >= localMemoryTime) {
+      localStorage.setItem(MEMORY_KEY, cloud.memory || "");
+      localStorage.setItem(MEMORY_UPDATED_KEY, String(cloudMemoryTime));
+      $("memoryInput").value = cloud.memory || "";
+    }
+    activeConversationId = conversations[0]?.id || null;
+    persistConversations();
+    renderHistory();
+    if (!activeConversationId) makeConversation(); else renderConversation();
+    await saveCloudData();
+  } else {
+    await saveCloudData();
+  }
+}
+async function saveCloudData() {
+  if (!authSession?.user?.id) return;
+  const payload = {
+    user_id: authSession.user.id,
+    conversations,
+    memory: getPersonalMemory(),
+    memory_updated_at: Number(localStorage.getItem(MEMORY_UPDATED_KEY) || Date.now()),
+    updated_at: new Date().toISOString()
+  };
+  await cloudRequest("/rest/v1/nd_ai_user_data?on_conflict=user_id", {
+    method: "POST",
+    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify(payload)
+  });
+  $("saveStatus").textContent = "All chats and memory synced to your account";
+  $("memoryStatus").textContent = "Memory synced to your account.";
+}
+function scheduleCloudSync() {
+  if (!authSession) return;
+  if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(async () => {
+    try { await saveCloudData(); }
+    catch (error) { $("saveStatus").textContent = "Cloud sync paused · " + error.message; }
+  }, 900);
+}
+$("emailLoginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const email = $("accountEmail").value.trim();
+  if (!email) return;
+  $("sendLoginCode").disabled = true;
+  accountMessage("Sending a secure sign-in code…");
+  try { await sendEmailCode(email); }
+  catch (error) { accountMessage(error.message, true); }
+  finally { $("sendLoginCode").disabled = false; }
+});
+$("emailVerifyForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const code = $("emailCode").value.trim();
+  if (!code) return;
+  $("verifyLoginCode").disabled = true;
+  accountMessage("Verifying your email…");
+  try { await verifyEmailCode(code); }
+  catch (error) { accountMessage(error.message, true); }
+  finally { $("verifyLoginCode").disabled = false; }
+});
+$("cancelEmailVerify").addEventListener("click", () => {
+  authEmailPending = "";
+  $("emailVerifyForm").hidden = true;
+  $("emailLoginForm").hidden = false;
+  accountMessage("");
+});
+$("signOutButton").addEventListener("click", async () => {
+  if (!window.confirm("Sign out of this ND AI account on this device? Your local chats will remain on this device.")) return;
+  try { if (authSession?.access_token) await supabaseFetch("/auth/v1/logout", { method: "POST" }); } catch (_) {}
+  authSession = null;
+  await window.ndAI.clearAuthSession();
+  updateAccountUI();
+  accountMessage("Signed out. Your local chats remain saved on this device.");
+});
+async function initializeAccount() {
+  if (!supabaseReady()) {
+    updateAccountUI();
+    accountMessage("Account sync is waiting for ND AI account setup.");
+    return;
+  }
+  try {
+    const saved = await window.ndAI.getAuthSession();
+    if (saved) {
+      authSession = JSON.parse(saved);
+      if (!authSession.access_token || !authSession.refresh_token) throw new Error("Invalid saved session");
+      if (new Date((authSession.expires_at || 0) * 1000).getTime() < Date.now() + 60000) await refreshAuthSession();
+      updateAccountUI();
+      if (authSession) {
+        await loadCloudData();
+        accountMessage("Your account is connected and your data is synced.");
+      }
+    } else updateAccountUI();
+  } catch (error) {
+    authSession = null;
+    await window.ndAI.clearAuthSession();
+    updateAccountUI();
+    accountMessage("Could not restore your account session: " + error.message, true);
+  }
+}
+initializeAccount();
