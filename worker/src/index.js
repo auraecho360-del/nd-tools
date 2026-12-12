@@ -55,7 +55,7 @@ export default {
       const allowedPackages = ["Weekly Lite", "Weekly", "Monthly", "Diamonds Top-Up"];
       const allowedDiamonds = ["100 Diamonds", "310 Diamonds", "520 Diamonds", "1060 Diamonds"];
 
-      if (!/^\\d{5,20}$/.test(playerId)) {
+      if (!/^\d{5,20}$/.test(playerId)) {
         return json({ error: "Enter a valid numeric Player ID (5–20 digits)." }, 400);
       }
       if (!allowedPackages.includes(packageName)) {
