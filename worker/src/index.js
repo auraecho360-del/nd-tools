@@ -46,6 +46,38 @@ export default {
       return json({ ok: true, service: "ND TOOLS Worker", features: ["direct-media-validation", "ai-image-generation"] });
     }
 
+    if (url.pathname === "/topup/demo/order" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Send valid JSON." }, 400); }
+
+      const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
+      const packageName = typeof body.package === "string" ? body.package : "";
+      const allowedPackages = ["Weekly Lite", "Weekly", "Monthly", "Diamonds Top-Up"];
+      const allowedDiamonds = ["100 Diamonds", "310 Diamonds", "520 Diamonds", "1060 Diamonds"];
+
+      if (!/^\\d{5,20}$/.test(playerId)) {
+        return json({ error: "Enter a valid numeric Player ID (5–20 digits)." }, 400);
+      }
+      if (!allowedPackages.includes(packageName)) {
+        return json({ error: "Choose a valid demo package." }, 400);
+      }
+      if (packageName === "Diamonds Top-Up" && !allowedDiamonds.includes(body.diamond_amount)) {
+        return json({ error: "Choose a valid demo Diamond amount." }, 400);
+      }
+
+      // Demo only: no payment, supplier call, persistence, or fulfilment occurs here.
+      const reference = "ND-DEMO-" + crypto.randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
+      return json({
+        ok: true,
+        demo: true,
+        reference,
+        package: packageName === "Diamonds Top-Up" ? body.diamond_amount : packageName,
+        payment_status: "NOT_REQUESTED",
+        fulfilment_status: "NOT_AVAILABLE",
+        message: "Demo request received by ND TOOLS Worker. No payment was taken and no Diamonds were delivered."
+      }, 201);
+    }
+
     if (url.pathname === "/generate" && request.method === "POST") {
       if (!env.AI) return json({ error: "AI image generation is not enabled on this Worker yet. Enable the Workers AI binding and redeploy." }, 503);
 
