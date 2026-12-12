@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>Free Fire Top-Up Demo — ND TOOLS</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .topup-wrap{max-width:900px;margin:55px auto;padding:0 20px}
+    .topup-head{text-align:center;margin-bottom:28px}
+    .topup-head h1{font-size:clamp(30px,5vw,46px);margin:12px 0}
+    .topup-head p,.muted{color:var(--muted)}
+    .demo-note{padding:14px 16px;border:1px solid #d6a33c;background:rgba(214,163,60,.10);border-radius:12px;margin:20px 0;color:var(--text)}
+    .topup-panel{padding:24px;background:var(--card);border:1px solid var(--border);border-radius:18px;margin:18px 0}
+    .topup-panel h2{margin-bottom:8px}
+    .field-label{display:block;font-weight:700;margin:16px 0 8px}
+    .topup-input{width:100%;padding:14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+    .package-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:16px}
+    .package{display:block;text-align:left;padding:16px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+    .package[aria-pressed="true"]{border:2px solid var(--primary);background:rgba(99,133,255,.12)}
+    .package strong{display:block;font-size:17px;margin-bottom:5px}
+    .package small{color:var(--muted)}
+    .topup-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+    .topup-btn{padding:13px 20px;border:0;border-radius:10px;background:var(--primary);color:white;font-weight:700;cursor:pointer}
+    .topup-btn.secondary{background:var(--surface);border:1px solid var(--border);color:var(--text)}
+    .status{margin-top:16px;padding:14px;border-radius:10px;background:var(--surface);border:1px solid var(--border);white-space:pre-wrap}
+    @media(max-width:560px){.topup-panel{padding:18px}.topup-actions>*{width:100%}}
+  </style>
+</head>
+<body>
+<header class="header">
+  <div class="container navbar">
+    <a href="/nd-tools/" class="logo" aria-label="ND TOOLS Home"><span class="logo-icon">ND</span><span>ND TOOLS</span></a>
+    <a class="theme-toggle" href="/nd-tools/">Back to ND TOOLS</a>
+  </div>
+</header>
+<main class="topup-wrap">
+  <div class="topup-head">
+    <span class="section-label">ND TOOLS • GAMING</span>
+    <h1>💎 Free Fire Top-Up</h1>
+    <p>Choose a demo package and enter your Player ID.</p>
+  </div>
+  <div class="demo-note"><strong>DEMO MODE ONLY</strong><br>This page does not accept payments or deliver Diamonds. Do not enter Dialog PINs, passwords, OTPs or payment details. Real top-ups require approved payment and authorized supplier integrations.</div>
+  <section class="topup-panel" aria-labelledby="player-heading">
+    <h2 id="player-heading">Player Details</h2>
+    <label class="field-label" for="playerId">Free Fire Player ID</label>
+    <input class="topup-input" id="playerId" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="Enter Player ID">
+    <p class="muted" style="margin-top:8px">Only your in-game Player ID is needed for this demo. Never share your game password.</p>
+  </section>
+  <section class="topup-panel" aria-labelledby="package-heading">
+    <h2 id="package-heading">Select a Package</h2>
+    <p class="muted">Select one option to preview a demo order.</p>
+    <div class="package-grid" id="packageGrid">
+      <button class="package" type="button" data-name="Weekly Lite" aria-pressed="false"><strong>⚡ Weekly Lite</strong><small>Weekly Lite Membership</small></button>
+      <button class="package" type="button" data-name="Weekly" aria-pressed="false"><strong>📅 Weekly</strong><small>Weekly Membership</small></button>
+      <button class="package" type="button" data-name="Monthly" aria-pressed="false"><strong>🗓️ Monthly</strong><small>Monthly Membership</small></button>
+      <button class="package" type="button" data-name="Diamonds Top-Up" aria-pressed="false"><strong>💎 Diamonds</strong><small>Diamond package options (not connected)</small></button>
+    </div>
+    <div id="diamondOptions" hidden>
+      <label class="field-label" for="diamondPack">Diamond amount</label>
+      <select class="topup-input" id="diamondPack">
+        <option value="">Choose a demo amount</option>
+        <option>100 Diamonds</option><option>310 Diamonds</option><option>520 Diamonds</option><option>1060 Diamonds</option>
+      </select>
+    </div>
+    <div class="topup-actions">
+      <button class="topup-btn" type="button" id="previewOrder">Preview Demo Order</button>
+      <button class="topup-btn secondary" type="button" id="resetForm">Reset</button>
+    </div>
+    <div class="status" id="orderStatus" role="status" aria-live="polite">No order created. Choose a package to begin.</div>
+  </section>
+</main>
+<script>
+(() => {
+  const packages = [...document.querySelectorAll(".package")];
+  const diamondOptions = document.getElementById("diamondOptions");
+  const diamondPack = document.getElementById("diamondPack");
+  const playerId = document.getElementById("playerId");
+  const status = document.getElementById("orderStatus");
+  let selected = "";
+  packages.forEach(button => button.addEventListener("click", () => {
+    selected = button.dataset.name;
+    packages.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+    diamondOptions.hidden = selected !== "Diamonds Top-Up";
+    status.textContent = selected === "Diamonds Top-Up" ? "Choose a demo Diamond amount." : selected + " selected. Preview the demo order when ready.";
+  }));
+  document.getElementById("previewOrder").addEventListener("click", () => {
+    const id = playerId.value.trim();
+    if (!/^\d{5,20}$/.test(id)) { status.textContent = "Please enter a valid numeric Player ID (5–20 digits)."; playerId.focus(); return; }
+    if (!selected) { status.textContent = "Please select a package first."; return; }
+    if (selected === "Diamonds Top-Up" && !diamondPack.value) { status.textContent = "Please select a demo Diamond amount."; diamondPack.focus(); return; }
+    const item = selected === "Diamonds Top-Up" ? diamondPack.value : selected + " Membership";
+    status.textContent = "DEMO ORDER PREVIEW\nPlayer ID: " + id + "\nPackage: " + item + "\nPayment: Not requested\nFulfilment: Not available in demo mode\n\nNo payment was taken and no Diamonds were sent.";
+  });
+  document.getElementById("resetForm").addEventListener("click", () => {
+    playerId.value = ""; selected = ""; diamondPack.value = ""; diamondOptions.hidden = true;
+    packages.forEach(item => item.setAttribute("aria-pressed", "false"));
+    status.textContent = "No order created. Choose a package to begin.";
+  });
+})();
+</script>
+</body>
+</html>
