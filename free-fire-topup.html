@@ -87,7 +87,7 @@
   }));
   document.getElementById("previewOrder").addEventListener("click", async () => {
     const id = playerId.value.trim();
-    if (!/^\\d{5,20}$/.test(id)) { status.textContent = "Please enter a valid numeric Player ID (5–20 digits)."; playerId.focus(); return; }
+    if (!/^\d{5,20}$/.test(id)) { status.textContent = "Please enter a valid numeric Player ID (5–20 digits)."; playerId.focus(); return; }
     if (!selected) { status.textContent = "Please select a package first."; return; }
     if (selected === "Diamonds Top-Up" && !diamondPack.value) { status.textContent = "Please select a demo Diamond amount."; diamondPack.focus(); return; }
 
@@ -111,14 +111,14 @@
         throw new Error(result.error || "The demo backend could not process this request.");
       }
       status.textContent =
-        "DEMO REQUEST RECEIVED\\nReference: " + result.reference +
-        "\\nPlayer ID: " + id +
-        "\\nPackage: " + result.package +
-        "\\nPayment: Not requested\\nFulfilment: Not available\\n\\n" +
+        "DEMO REQUEST RECEIVED\nReference: " + result.reference +
+        "\nPlayer ID: " + id +
+        "\nPackage: " + result.package +
+        "\nPayment: Not requested\nFulfilment: Not available\n\n" +
         result.message;
     } catch (error) {
       status.textContent = "Could not connect to the demo backend. " + error.message +
-        "\\nNo payment was taken and no Diamonds were delivered.";
+        "\nNo payment was taken and no Diamonds were delivered.";
     } finally {
       button.disabled = false;
       button.textContent = "Preview Demo Order";
