@@ -36,13 +36,19 @@
 
     <section class="wa-main">
       <section class="wa-view active" id="view-chats">
-        <div class="wa-welcome">
-          <div class="wa-welcome-mark">ND</div>
-          <h2>Welcome to ND CALL</h2>
-          <p>Chat and connect with people using ND CALL.</p>
-          <div class="wa-feature-row"><span>✉ Messaging</span><span>☎ Voice calls</span><span>▣ Video calls</span></div>
-          <div class="wa-notice"><strong>Messaging setup in progress</strong><br>Chat delivery needs the ND CALL account and database connection. Your existing calling feature is available in the Calls section.</div>
-          <button class="wa-primary" type="button" data-go="calls">Open Calls</button>
+        <div class="wa-chat-layout">
+          <aside class="wa-chat-list-panel">
+            <div class="wa-chat-list-head"><div><span class="wa-kicker">YOUR MESSAGES</span><h2>Chats</h2></div><button class="wa-primary wa-new-chat-shortcut" type="button" id="newChatShortcut">+ New</button></div>
+            <div id="conversationList" class="wa-conversation-list"><p class="wa-chat-empty">Sign in to load your conversations.</p></div>
+          </aside>
+          <section class="wa-chat-panel">
+            <div id="chatPlaceholder" class="wa-chat-placeholder"><div class="wa-welcome-mark">ND</div><h2>Welcome to ND CALL</h2><p>Sign in with Google, then start a chat using a friend's 6-digit ID.</p></div>
+            <div id="activeChat" class="wa-active-chat" hidden>
+              <header class="wa-active-chat-head"><div><strong id="activeChatName">Contact</strong><small id="activeChatId"></small></div><button class="wa-primary" type="button" id="chatCallShortcut">Call</button></header>
+              <div id="messageList" class="wa-message-list" aria-live="polite"></div>
+              <form id="messageForm" class="wa-message-form"><input id="messageInput" maxlength="4000" autocomplete="off" placeholder="Type a message..." aria-label="Type a message" required><button class="wa-primary" type="submit">Send</button></form>
+            </div>
+          </section>
         </div>
       </section>
 
@@ -75,10 +81,10 @@
 
       <section class="wa-view" id="view-profile">
         <div class="wa-view-head"><div><span class="wa-kicker">YOUR ACCOUNT</span><h2>Profile</h2></div><span class="wa-head-icon">◉</span></div>
-        <div class="wa-profile-card"><div class="wa-profile-avatar">ND</div><h3>ND CALL user</h3><p>Google account sign-in is not connected yet.</p><div class="wa-profile-id"><span>CALLING ID</span><strong id="profileId">Not assigned</strong></div><p class="wa-profile-note">The current six-digit calling ID is temporary. Permanent IDs will be enabled after account registration is connected.</p></div>
+        <div class="wa-profile-card"><div class="wa-profile-avatar" id="accountAvatar">ND</div><h3 id="accountName">ND CALL account</h3><p id="accountEmail">Sign in to sync your account and messages.</p><div class="wa-profile-id"><span>PERMANENT CALL ID</span><strong id="accountCallId">Not assigned</strong></div><button class="wa-primary" id="googleSignIn" type="button>Continue with Google</button><button class="wa-signout" id="googleSignOut" type="button" hidden>Sign out</button><p class="wa-profile-note" id="authStatus" role="status">Google sign-in needs to be enabled in your Supabase project first.</p></div>
       </section>
     </section>
   </main>
-  <script src="nd-call.js"></script>
+  <script src="nd-call.js"></script>\n  <script type="module" src="nd-call-supabase.js"></script>
 </body>
 </html>
