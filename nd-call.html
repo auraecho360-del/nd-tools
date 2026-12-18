@@ -58,17 +58,17 @@
       <div class="room-box">
         <div>
           <span class="small-label">YOUR ND CALL ID</span>
-          <strong id="myId">Enable devices to get your ID</strong>
+          <strong id="myId">Enable devices to get your 6-digit ID</strong>
         </div>
         <button class="btn btn-secondary copy-btn" id="copyId" disabled>Copy ID</button>
       </div>
 
       <label class="peer-label" for="friendId">Friend's ND CALL ID</label>
       <div class="join-row">
-        <input id="friendId" type="text" placeholder="Paste your friend's call ID" autocomplete="off">
+        <input id="friendId" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Enter 6-digit ID" autocomplete="off">
         <button class="btn btn-primary" id="callFriend" disabled>Call</button>
       </div>
-      <p class="help-text" id="helpText">Both people need to open ND CALL, enable their devices, and exchange their call IDs.</p>
+      <p class="help-text" id="helpText">Both people need to open ND CALL, enable their devices, and exchange their 6-digit IDs.</p>
       <div class="incoming" id="incomingBox" hidden>
         <span id="incomingText">Incoming call</span>
         <button class="btn btn-primary" id="answerCall">Answer</button>
