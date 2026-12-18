@@ -52,13 +52,18 @@
     if (peer?.open) return Promise.resolve(peer);
     if (peerPromise) return peerPromise;
     peerPromise = (async () => {
-      const turnResponse = await fetch(TURN_CREDENTIALS_URL, { cache: "no-store" });
-      if (!turnResponse.ok) throw new Error("TURN relay is not ready. The service owner must finish TURN setup.");
-      const turnData = await turnResponse.json();
-      if (!Array.isArray(turnData.iceServers) || !turnData.iceServers.length) {
-        throw new Error("TURN relay returned invalid connection settings.");
+      let peerConfig = null;
+      try {
+        const turnResponse = await fetch(TURN_CREDENTIALS_URL, { cache: "no-store" });
+        if (!turnResponse.ok) throw new Error("TURN credentials unavailable");
+        const turnData = await turnResponse.json();
+        if (!Array.isArray(turnData.iceServers) || !turnData.iceServers.length) {
+          throw new Error("Invalid TURN settings");
+        }
+        peerConfig = { iceServers: turnData.iceServers, sdpSemantics: "unified-plan" };
+      } catch {
+        setHelp("TURN relay is not configured yet. Trying a direct connection; some networks may still fail.");
       }
-      const iceServers = turnData.iceServers;
       return await new Promise((resolve, reject) => {
       if (!window.Peer) {
         reject(new Error("Connection service did not load. Refresh and try again."));
@@ -73,7 +78,9 @@
           return;
         }
         const id = String(100000 + Math.floor(Math.random() * 900000));
-        const candidate = new Peer(id, {host:"0.peerjs.com", port:443, path:"/", secure:true, config:{iceServers, sdpSemantics:"unified-plan"}});
+        const peerOptions = {host:"0.peerjs.com", port:443, path:"/", secure:true};
+        if (peerConfig) peerOptions.config = peerConfig;
+        const candidate = new Peer(id, peerOptions);
         peer = candidate;
         candidate.on("open", openedId => {
           if (!/^[0-9]{6}$/.test(openedId)) {
