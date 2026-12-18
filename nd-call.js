@@ -244,7 +244,7 @@
       button.classList.toggle("active", button.dataset.view === name);
     });
   }
-  document.querySelectorAll(".wa-nav-btn").forEach(button => {
+  document.querySelectorAll(".wa-nav-btn, .wa-profile-shortcut").forEach(button => {
     button.addEventListener("click", () => showView(button.dataset.view));
   });
   document.querySelectorAll("[data-go]").forEach(button => {
