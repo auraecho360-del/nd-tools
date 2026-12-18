@@ -38,7 +38,7 @@
       <section class="wa-view active" id="view-chats">
         <div class="wa-chat-layout">
           <aside class="wa-chat-list-panel">
-            <div class="wa-chat-list-head"><div><span class="wa-kicker">YOUR MESSAGES</span><h2>Chats</h2></div><button class="wa-primary wa-new-chat-shortcut" type="button" id="newChatShortcut">+ New</button></div>
+            <div class="wa-chat-list-head"><div><span class="wa-kicker">YOUR MESSAGES</span><h2>Chats</h2></div></div><div class="wa-start-chat"><input id="newChatId" inputmode="numeric" maxlength="6" placeholder="Friend 6-digit ID" aria-label="Friend 6-digit ID"><button class="wa-primary" type="button" id="startChatButton">Start chat</button></div>
             <div id="conversationList" class="wa-conversation-list"><p class="wa-chat-empty">Sign in to load your conversations.</p></div>
           </aside>
           <section class="wa-chat-panel">
@@ -76,15 +76,16 @@
 
       <section class="wa-view" id="view-contacts">
         <div class="wa-view-head"><div><span class="wa-kicker">PEOPLE</span><h2>Contacts</h2></div><span class="wa-head-icon">♙</span></div>
-        <div class="wa-content-card"><h3>Connect with a friend</h3><p>Enter their six-digit ND CALL ID to start a voice or video call.</p><label for="contactFriendId">Friend's ND CALL ID</label><div class="wa-add-row"><input id="contactFriendId" inputmode="numeric" maxlength="6" placeholder="000000"><button type="button" class="wa-primary" id="contactCallBtn">Go to call</button></div><small>Contacts will be saved to your account after Google sign-in and account storage are connected.</small></div>
+        <div class="wa-content-card"><h3>Connect with a friend</h3><p>Enter their six-digit ND CALL ID to start a voice or video call.</p><label for="contactFriendId">Friend's ND CALL ID</label><div class="wa-add-row"><input id="contactFriendId" inputmode="numeric" maxlength="6" placeholder="000000"><button type="button" class="wa-primary" id="contactChatBtn">Start chat</button><button type="button" class="wa-primary" id="contactCallBtn">Go to call</button></div><small>Contacts will be saved to your account after Google sign-in and account storage are connected.</small></div>
       </section>
 
       <section class="wa-view" id="view-profile">
         <div class="wa-view-head"><div><span class="wa-kicker">YOUR ACCOUNT</span><h2>Profile</h2></div><span class="wa-head-icon">◉</span></div>
-        <div class="wa-profile-card"><div class="wa-profile-avatar" id="accountAvatar">ND</div><h3 id="accountName">ND CALL account</h3><p id="accountEmail">Sign in to sync your account and messages.</p><div class="wa-profile-id"><span>PERMANENT CALL ID</span><strong id="accountCallId">Not assigned</strong></div><button class="wa-primary" id="googleSignIn" type="button>Continue with Google</button><button class="wa-signout" id="googleSignOut" type="button" hidden>Sign out</button><p class="wa-profile-note" id="authStatus" role="status">Google sign-in needs to be enabled in your Supabase project first.</p></div>
+        <div class="wa-profile-card"><div class="wa-profile-avatar" id="accountAvatar">ND</div><h3 id="accountName">ND CALL account</h3><p id="accountEmail">Sign in to sync your account and messages.</p><div class="wa-profile-id"><span>PERMANENT CALL ID</span><strong id="accountCallId">Not assigned</strong></div><button class="wa-primary" id="googleSignIn" type="button">Continue with Google</button><button class="wa-signout" id="googleSignOut" type="button" hidden>Sign out</button><p class="wa-profile-note" id="authStatus" role="status">Google sign-in needs to be enabled in your Supabase project first.</p></div>
       </section>
     </section>
   </main>
-  <script src="nd-call.js"></script>\n  <script type="module" src="nd-call-supabase.js"></script>
+  <script src="nd-call.js"></script>
+  <script type="module" src="nd-call-supabase.js"></script>
 </body>
 </html>
