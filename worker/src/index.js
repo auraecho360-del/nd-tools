@@ -44,6 +44,19 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/turn-credentials" && request.method === "GET") {
+      const meteredUsername = env.METERED_TURN_USERNAME;
+      const meteredCredential = env.METERED_TURN_CREDENTIAL;
+      if (meteredUsername && meteredCredential) {
+        const iceServers = [
+          { urls: "stun:stun.relay.metered.ca:80" },
+          { urls: "turn:asia.relay.metered.ca:80", username: meteredUsername, credential: meteredCredential },
+          { urls: "turn:asia.relay.metered.ca:80?transport=tcp", username: meteredUsername, credential: meteredCredential },
+          { urls: "turn:asia.relay.metered.ca:443", username: meteredUsername, credential: meteredCredential },
+          { urls: "turns:asia.relay.metered.ca:443?transport=tcp", username: meteredUsername, credential: meteredCredential }
+        ];
+        return json({ ok: true, iceServers });
+      }
+
       const credentialsUrl = env.METERED_TURN_CREDENTIALS_URL;
       if (!credentialsUrl) {
         return json({ error: "ND CALL TURN relay is not configured yet." }, 503);
