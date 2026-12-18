@@ -114,7 +114,8 @@
         });
       };
       createId();
-    });
+      });
+    })().finally(() => { peerPromise = null; });
     return peerPromise;
   }
 
