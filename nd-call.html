@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="ND CALL - voice and video calling for ND CALL users.">
+  <title>ND CALL — Connect with Anyone</title>
+  <link rel="stylesheet" href="nd-call.css">
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/nd-tools/"><span class="brand-mark">ND</span><span>ND CALL</span></a>
+    <a class="back-link" href="/nd-tools/">← Back to ND TOOLS</a>
+  </header>
+
+  <main class="shell">
+    <section class="intro">
+      <span class="eyebrow">ND TOOLS COMMUNICATION</span>
+      <h1>Talk face to face.<br><span>Stay connected.</span></h1>
+      <p>Voice and video calls between people using ND CALL.</p>
+    </section>
+
+    <section class="call-panel" aria-label="ND CALL controls">
+      <div class="status-line"><span class="status-dot" id="statusDot"></span><span id="statusText" role="status">Not connected</span></div>
+
+      <div class="video-grid">
+        <div class="video-card">
+          <video id="localVideo" autoplay muted playsinline></video>
+          <span class="video-label">YOU</span>
+        </div>
+        <div class="video-card">
+          <video id="remoteVideo" autoplay playsinline></video>
+          <span class="video-label">OTHER PERSON</span>
+          <div class="video-placeholder" id="remotePlaceholder">Waiting for a call</div>
+        </div>
+      </div>
+
+      <div class="device-grid">
+        <label>Camera
+          <select id="cameraSelect"><option value="">Default camera</option></select>
+        </label>
+        <label>Microphone
+          <select id="micSelect"><option value="">Default microphone</option></select>
+        </label>
+        <label>Speaker
+          <select id="speakerSelect"><option value="">Default speaker</option></select>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" id="enableDevices">Enable camera & mic</button>
+        <button class="btn btn-primary" id="startCall" disabled>Start / Connect</button>
+        <button class="btn btn-danger" id="endCall" disabled>End call</button>
+      </div>
+
+      <div class="room-box">
+        <div>
+          <span class="small-label">YOUR ND CALL ID</span>
+          <strong id="myId">Enable devices to get your ID</strong>
+        </div>
+        <button class="btn btn-secondary copy-btn" id="copyId" disabled>Copy ID</button>
+      </div>
+
+      <label class="peer-label" for="friendId">Friend's ND CALL ID</label>
+      <div class="join-row">
+        <input id="friendId" type="text" placeholder="Paste your friend's call ID" autocomplete="off">
+        <button class="btn btn-primary" id="callFriend" disabled>Call</button>
+      </div>
+      <p class="help-text" id="helpText">Both people need to open ND CALL, enable their devices, and exchange their call IDs.</p>
+      <div class="incoming" id="incomingBox" hidden>
+        <span id="incomingText">Incoming call</span>
+        <button class="btn btn-primary" id="answerCall">Answer</button>
+        <button class="btn btn-secondary" id="declineCall">Decline</button>
+      </div>
+    </section>
+
+    <section class="notice">
+      <strong>Early web version</strong>
+      <p>Calls use peer-to-peer WebRTC through a public signalling service. A connection may fail on some networks without a dedicated TURN server. Do not share your call ID publicly. This first version does not yet include accounts, contact lists, call history, or end-to-end account management.</p>
+    </section>
+  </main>
+
+  <script src="nd-call.js"></script>
+</body>
+</html>
