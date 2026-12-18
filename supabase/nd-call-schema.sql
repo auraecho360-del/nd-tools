@@ -129,6 +129,21 @@ begin
 end;
 $$;
 
+create or replace function public.nd_is_conversation_member(target_conversation uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select exists (
+    select 1 from public.nd_conversation_members
+    where conversation_id = target_conversation and user_id = auth.uid()
+  );
+$;
+
+grant execute on function public.nd_is_conversation_member(uuid) to authenticated;
+
 alter table public.nd_profiles enable row level security;
 alter table public.nd_conversations enable row level security;
 alter table public.nd_conversation_members enable row level security;
@@ -146,43 +161,24 @@ using (user_id = auth.uid()) with check (user_id = auth.uid());
 drop policy if exists "Members can view conversations" on public.nd_conversations;
 create policy "Members can view conversations"
 on public.nd_conversations for select to authenticated
-using (
-  exists (
-    select 1 from public.nd_conversation_members m
-    where m.conversation_id = id and m.user_id = auth.uid()
-  )
-);
+using (public.nd_is_conversation_member(id));
 
 drop policy if exists "Members can view conversation members" on public.nd_conversation_members;
 create policy "Members can view conversation members"
 on public.nd_conversation_members for select to authenticated
-using (
-  exists (
-    select 1 from public.nd_conversation_members mine
-    where mine.conversation_id = nd_conversation_members.conversation_id
-      and mine.user_id = auth.uid()
-  )
-);
+using (public.nd_is_conversation_member(conversation_id));
 
 drop policy if exists "Members can read messages" on public.nd_messages;
 create policy "Members can read messages"
 on public.nd_messages for select to authenticated
-using (
-  exists (
-    select 1 from public.nd_conversation_members m
-    where m.conversation_id = nd_messages.conversation_id and m.user_id = auth.uid()
-  )
-);
+using (public.nd_is_conversation_member(conversation_id));
 
 drop policy if exists "Members can send messages as themselves" on public.nd_messages;
 create policy "Members can send messages as themselves"
 on public.nd_messages for insert to authenticated
 with check (
   sender_id = auth.uid()
-  and exists (
-    select 1 from public.nd_conversation_members m
-    where m.conversation_id = nd_messages.conversation_id and m.user_id = auth.uid()
-  )
+  and public.nd_is_conversation_member(conversation_id)
 );
 
 grant usage on schema public to authenticated;
