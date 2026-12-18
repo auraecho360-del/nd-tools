@@ -1,4 +1,4 @@
-const ALLOWED_ORIGIN = "https://auraecho360-del.github.io";
+const ALLOWED_ORIGINS = new Set(["https://auraecho360-del.github.io", "https://nd-tools.vercel.app"]);
 const MEDIA_EXTENSIONS = new Set(["mp4","webm","mov","m4v","mp3","m4a","aac","wav","ogg"]);
 
 function json(data, status = 200) {
@@ -6,7 +6,7 @@ function json(data, status = 200) {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "access-control-allow-origin": ALLOWED_ORIGIN,
+      "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, POST, OPTIONS",
       "access-control-allow-headers": "Content-Type",
       "cache-control": "no-store"
@@ -27,13 +27,13 @@ function detectPlatform(hostname) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
-    if (origin && origin !== ALLOWED_ORIGIN) return json({ error: "Origin not allowed." }, 403);
+    if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed." }, 403);
 
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
         headers: {
-          "access-control-allow-origin": ALLOWED_ORIGIN,
+          "access-control-allow-origin": "*",
           "access-control-allow-methods": "GET, POST, OPTIONS",
           "access-control-allow-headers": "Content-Type",
           "access-control-max-age": "86400"
@@ -42,6 +42,38 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    if (url.pathname === "/turn-credentials" && request.method === "GET") {
+      const credentialsUrl = env.METERED_TURN_CREDENTIALS_URL;
+      if (!credentialsUrl) {
+        return json({ error: "ND CALL TURN relay is not configured yet." }, 503);
+      }
+      try {
+        const upstream = await fetch(credentialsUrl, {
+          method: "GET",
+          headers: { "Accept": "application/json" },
+          signal: AbortSignal.timeout(10000)
+        });
+        if (!upstream.ok) {
+          console.error("TURN credentials provider error:", upstream.status);
+          return json({ error: "TURN relay credentials are temporarily unavailable." }, 502);
+        }
+        const payload = await upstream.json();
+        const iceServers = Array.isArray(payload) ? payload : payload.iceServers;
+        if (!Array.isArray(iceServers) || !iceServers.some(server =>
+          (Array.isArray(server.urls) ? server.urls : [server.urls]).some(value =>
+            typeof value === "string" && value.startsWith("turn")
+          )
+        )) {
+          return json({ error: "TURN provider returned invalid ICE server data." }, 502);
+        }
+        return json({ ok: true, iceServers });
+      } catch (error) {
+        console.error("TURN credentials request failed:", error);
+        return json({ error: "Could not reach the TURN relay provider." }, 502);
+      }
+    }
+
     if (url.pathname === "/health" && request.method === "GET") {
       return json({ ok: true, service: "ND TOOLS Worker", features: ["direct-media-validation", "ai-image-generation"] });
     }
