@@ -101,8 +101,8 @@ body.nd-app{background:#071b22;color:#e9edef}
 .wa-side-head{display:flex;align-items:center;justify-content:space-between;padding:20px 18px 16px}
 .wa-kicker{color:#00a884;font-size:10px;font-weight:800;letter-spacing:1.5px}
 .wa-side-head h1,.wa-view-head h2{margin:5px 0 0;font-size:24px}
-.wa-avatar,.wa-profile-avatar{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#00a884,#087e75);color:#fff;font-weight:900}
-.wa-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 12px 14px}
+.wa-avatar,.wa-profile-avatar{display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:50%;background:linear-gradient(135deg,#00a884,#087e75);color:#fff;font-weight:900}.wa-profile-shortcut{cursor:pointer}
+.wa-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:0 12px 14px}
 .wa-nav-btn{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px;border:0;border-radius:9px;background:transparent;color:#aebac0;font-size:11px;cursor:pointer}
 .wa-nav-btn span{font-size:19px}
 .wa-nav-btn.active{background:#20343a;color:#5de0c0}
@@ -155,7 +155,7 @@ body.nd-app{background:#071b22;color:#e9edef}
  .wa-side-head{padding:10px 15px}
  .wa-side-head h1{font-size:19px}
  .wa-avatar{width:34px;height:34px}
- .wa-nav{grid-template-columns:repeat(4,1fr);padding:0 8px 8px}
+ .wa-nav{grid-template-columns:repeat(3,1fr);padding:0 8px 8px}
  .wa-nav-btn{padding:7px 3px;font-size:10px}
  .wa-nav-btn span{font-size:17px}
  .wa-side-search,.wa-list,.wa-sidebar-foot{display:none}
