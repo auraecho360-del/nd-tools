@@ -2,69 +2,83 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0b1020">
-  <meta name="description" content="ND CALL - simple voice and video calls between ND CALL users.">
-  <title>ND CALL</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071b22">
+  <meta name="description" content="ND CALL - messaging and voice/video calling inside ND TOOLS.">
+  <title>ND CALL — ND TOOLS</title>
   <link rel="stylesheet" href="nd-call.css">
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
-<body>
-  <header class="topbar">
+<body class="nd-app">
+  <header class="app-topbar">
     <a class="brand" href="/nd-tools/"><span class="brand-mark">ND</span><span>ND CALL</span></a>
-    <a class="back-link" href="/nd-tools/">← ND TOOLS</a>
+    <a class="back-link" href="/nd-tools/">Back to ND TOOLS</a>
   </header>
-  <main class="shell">
-    <section class="intro">
-      <span class="eyebrow">ND TOOLS COMMUNICATION</span>
-      <h1>ND CALL</h1>
-      <p>Simple voice and video calls with another ND CALL user.</p>
+
+  <main class="wa-shell">
+    <aside class="wa-sidebar">
+      <div class="wa-side-head">
+        <div><span class="wa-kicker">ND TOOLS COMMUNICATION</span><h1>Messages</h1></div>
+        <div class="wa-avatar">ND</div>
+      </div>
+      <nav class="wa-nav" aria-label="ND CALL sections">
+        <button class="wa-nav-btn active" type="button" data-view="chats"> <span>▤</span> Chats</button>
+        <button class="wa-nav-btn" type="button" data-view="calls"><span>☎</span> Calls</button>
+        <button class="wa-nav-btn" type="button" data-view="contacts"><span>♙</span> Contacts</button>
+        <button class="wa-nav-btn" type="button" data-view="profile"><span>◉</span> Profile</button>
+      </nav>
+      <div class="wa-side-search"><span>⌕</span><input id="sideSearch" type="search" placeholder="Search chats or contacts" aria-label="Search chats or contacts"></div>
+      <section class="wa-list" id="chatList">
+        <div class="wa-list-title">YOUR CONVERSATIONS</div>
+        <div class="wa-empty-list"><span class="wa-empty-icon">✉</span><strong>No chats yet</strong><small>Your conversations will appear here after messaging is connected.</small></div>
+      </section>
+      <div class="wa-sidebar-foot">Private communication by ND TOOLS</div>
+    </aside>
+
+    <section class="wa-main">
+      <section class="wa-view active" id="view-chats">
+        <div class="wa-welcome">
+          <div class="wa-welcome-mark">ND</div>
+          <h2>Welcome to ND CALL</h2>
+          <p>Chat and connect with people using ND CALL.</p>
+          <div class="wa-feature-row"><span>✉ Messaging</span><span>☎ Voice calls</span><span>▣ Video calls</span></div>
+          <div class="wa-notice"><strong>Messaging setup in progress</strong><br>Chat delivery needs the ND CALL account and database connection. Your existing calling feature is available in the Calls section.</div>
+          <button class="wa-primary" type="button" data-go="calls">Open Calls</button>
+        </div>
+      </section>
+
+      <section class="wa-view" id="view-calls">
+        <div class="wa-view-head"><div><span class="wa-kicker">VOICE & VIDEO</span><h2>Calls</h2></div><span class="wa-head-icon">☎</span></div>
+        <section class="call-panel" aria-label="ND CALL calling controls">
+          <div class="status-line"><span class="status-dot" id="statusDot"></span><span id="statusText" role="status">Not connected</span></div>
+          <div class="video-grid">
+            <div class="video-card"><video id="localVideo" autoplay muted playsinline></video><span class="video-label">YOU</span><div class="video-placeholder" id="localPlaceholder">Your camera</div></div>
+            <div class="video-card"><video id="remoteVideo" autoplay playsinline></video><span class="video-label">FRIEND</span><div class="video-placeholder" id="remotePlaceholder">Waiting for a call</div></div>
+          </div>
+          <button class="btn btn-primary enable-btn" id="enableDevices">Enable camera & microphone</button>
+          <div class="id-card">
+            <div class="id-info"><span class="small-label">YOUR 6-DIGIT ID</span><strong id="myId">------</strong><span class="hint">Share this number with your friend.</span></div>
+            <button class="btn btn-secondary" id="copyId" disabled>Copy ID</button>
+          </div>
+          <label class="peer-label" for="friendId">Friend's 6-digit ID</label>
+          <div class="join-row"><input id="friendId" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Enter 6 digits" autocomplete="off"><button class="btn btn-primary" id="callFriend" disabled>Call</button></div>
+          <div class="incoming" id="incomingBox" hidden><span id="incomingText">Incoming call</span><div class="incoming-actions"><button class="btn btn-primary" id="answerCall">Answer</button><button class="btn btn-secondary" id="declineCall">Decline</button></div></div>
+          <button class="btn btn-danger end-btn" id="endCall" disabled>End call</button>
+          <p class="help-text" id="helpText">Enable your camera and microphone to get a temporary 6-digit calling ID.</p>
+        </section>
+        <p class="notice">Current calling supports one-to-one calls only. Group calling is not connected yet.</p>
+      </section>
+
+      <section class="wa-view" id="view-contacts">
+        <div class="wa-view-head"><div><span class="wa-kicker">PEOPLE</span><h2>Contacts</h2></div><span class="wa-head-icon">♙</span></div>
+        <div class="wa-content-card"><h3>Connect with a friend</h3><p>Enter their six-digit ND CALL ID to start a voice or video call.</p><label for="contactFriendId">Friend's ND CALL ID</label><div class="wa-add-row"><input id="contactFriendId" inputmode="numeric" maxlength="6" placeholder="000000"><button type="button" class="wa-primary" id="contactCallBtn">Go to call</button></div><small>Contacts will be saved to your account after Google sign-in and account storage are connected.</small></div>
+      </section>
+
+      <section class="wa-view" id="view-profile">
+        <div class="wa-view-head"><div><span class="wa-kicker">YOUR ACCOUNT</span><h2>Profile</h2></div><span class="wa-head-icon">◉</span></div>
+        <div class="wa-profile-card"><div class="wa-profile-avatar">ND</div><h3>ND CALL user</h3><p>Google account sign-in is not connected yet.</p><div class="wa-profile-id"><span>CALLING ID</span><strong id="profileId">Not assigned</strong></div><p class="wa-profile-note">The current six-digit calling ID is temporary. Permanent IDs will be enabled after account registration is connected.</p></div>
+      </section>
     </section>
-
-    <section class="call-panel" aria-label="ND CALL">
-      <div class="status-line"><span class="status-dot" id="statusDot"></span><span id="statusText" role="status">Not connected</span></div>
-
-      <div class="video-grid">
-        <div class="video-card">
-          <video id="localVideo" autoplay muted playsinline></video>
-          <span class="video-label">YOU</span>
-          <div class="video-placeholder" id="localPlaceholder">Your camera</div>
-        </div>
-        <div class="video-card">
-          <video id="remoteVideo" autoplay playsinline></video>
-          <span class="video-label">FRIEND</span>
-          <div class="video-placeholder" id="remotePlaceholder">Waiting for a call</div>
-        </div>
-      </div>
-
-      <button class="btn btn-primary enable-btn" id="enableDevices">Enable camera & microphone</button>
-
-      <div class="id-card">
-        <div class="id-info">
-          <span class="small-label">YOUR 6-DIGIT ID</span>
-          <strong id="myId">------</strong>
-          <span class="hint">Share this number with your friend.</span>
-        </div>
-        <button class="btn btn-secondary" id="copyId" disabled>Copy ID</button>
-      </div>
-
-      <label class="peer-label" for="friendId">Friend's 6-digit ID</label>
-      <div class="join-row">
-        <input id="friendId" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Enter 6 digits" autocomplete="off">
-        <button class="btn btn-primary" id="callFriend" disabled>Call</button>
-      </div>
-
-      <div class="incoming" id="incomingBox" hidden>
-        <span id="incomingText">Incoming call</span>
-        <div class="incoming-actions">
-          <button class="btn btn-primary" id="answerCall">Answer</button>
-          <button class="btn btn-secondary" id="declineCall">Decline</button>
-        </div>
-      </div>
-      <button class="btn btn-danger end-btn" id="endCall" disabled>End call</button>
-      <p class="help-text" id="helpText">Both people must open ND CALL and enable their camera and microphone first.</p>
-    </section>
-    <p class="notice">Early version: calls use a public connection service. Some networks may not connect. Keep your personal call ID private and share it only with the person you want to call.</p>
   </main>
   <script src="nd-call.js"></script>
 </body>
