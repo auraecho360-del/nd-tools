@@ -1,0 +1,242 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const SUPABASE_URL = "https://uphuqwvhnocdjgadwuxt.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mbiE6GAxAPqosTHeqn5Fhw_Xlkh0K2y";
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+
+const byId = id => document.getElementById(id);
+let currentUser = null;
+let currentConversationId = null;
+let messageChannel = null;
+let profileCache = new Map();
+
+function setAuthStatus(message) {
+  const node = byId("authStatus");
+  if (node) node.textContent = message;
+}
+function showView(name) {
+  document.querySelector('[data-view="' + name + '"]')?.click();
+}
+function showSignedIn(user, profile) {
+  byId("accountName").textContent = profile?.display_name || user.user_metadata?.full_name || "ND CALL user";
+  byId("accountEmail").textContent = user.email || "Google account connected";
+  byId("accountCallId").textContent = profile?.call_id || "Assigning…";
+  byId("accountAvatar").textContent = (profile?.display_name || "ND").trim().slice(0, 2).toUpperCase();
+  byId("googleSignIn").hidden = true;
+  byId("googleSignOut").hidden = false;
+  const profileId = byId("profileId");
+  if (profileId) profileId.textContent = profile?.call_id || "Not assigned";
+}
+function showSignedOut() {
+  byId("accountName").textContent = "ND CALL account";
+  byId("accountEmail").textContent = "Sign in to sync your account and messages.";
+  byId("accountCallId").textContent = "Not assigned";
+  byId("accountAvatar").textContent = "ND";
+  byId("googleSignIn").hidden = false;
+  byId("googleSignOut").hidden = true;
+  byId("conversationList").replaceChildren();
+  const empty = document.createElement("p");
+  empty.className = "wa-chat-empty";
+  empty.textContent = "Sign in with Google to load your conversations.";
+  byId("conversationList").append(empty);
+  byId("activeChat").hidden = true;
+  byId("chatPlaceholder").hidden = false;
+  currentConversationId = null;
+  if (messageChannel) supabase.removeChannel(messageChannel);
+  messageChannel = null;
+}
+async function loadProfile(user) {
+  const { data, error } = await supabase
+    .from("nd_profiles")
+    .select("user_id, call_id, display_name, avatar_url")
+    .eq("user_id", user.id)
+    .single();
+  if (error) throw error;
+  profileCache.set(user.id, data);
+  showSignedIn(user, data);
+}
+function safeElement(tag, className, value) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (value !== undefined) node.textContent = value;
+  return node;
+}
+async function loadConversations() {
+  if (!currentUser) return;
+  const list = byId("conversationList");
+  list.replaceChildren();
+  const { data: memberships, error } = await supabase
+    .from("nd_conversation_members")
+    .select("conversation_id")
+    .eq("user_id", currentUser.id);
+  if (error) throw error;
+  if (!memberships?.length) {
+    list.append(safeElement("p", "wa-chat-empty", "No chats yet. Enter a friend's 6-digit ID above to start."));
+    return;
+  }
+  for (const membership of memberships) {
+    const { data: members, error: memberError } = await supabase
+      .from("nd_conversation_members")
+      .select("user_id")
+      .eq("conversation_id", membership.conversation_id);
+    if (memberError) continue;
+    const other = (members || []).find(row => row.user_id !== currentUser.id);
+    if (!other) continue;
+    const { data: profile } = await supabase
+      .from("nd_profiles")
+      .select("user_id, call_id, display_name")
+      .eq("user_id", other.user_id)
+      .maybeSingle();
+    if (!profile) continue;
+    profileCache.set(profile.user_id, profile);
+    const item = safeElement("button", "wa-conversation-item");
+    item.type = "button";
+    item.append(safeElement("span", "wa-contact-avatar", (profile.display_name || "ND").slice(0, 2).toUpperCase()));
+    const details = safeElement("span", "wa-conversation-details");
+    details.append(safeElement("strong", "", profile.display_name || "ND CALL user"));
+    details.append(safeElement("small", "", "ID " + profile.call_id));
+    item.append(details);
+    item.addEventListener("click", () => openConversation(membership.conversation_id, profile));
+    list.append(item);
+  }
+  if (!list.children.length) list.append(safeElement("p", "wa-chat-empty", "No conversations found."));
+}
+async function openConversation(conversationId, profile) {
+  currentConversationId = conversationId;
+  byId("chatPlaceholder").hidden = true;
+  byId("activeChat").hidden = false;
+  byId("activeChatName").textContent = profile.display_name || "ND CALL user";
+  byId("activeChatId").textContent = "ND CALL ID: " + profile.call_id;
+  await loadMessages();
+  if (messageChannel) await supabase.removeChannel(messageChannel);
+  messageChannel = supabase.channel("nd-call-messages-" + conversationId)
+    .on("postgres_changes", {
+      event: "INSERT", schema: "public", table: "nd_messages",
+      filter: "conversation_id=eq." + conversationId
+    }, payload => {
+      if (payload.new) appendMessage(payload.new);
+    }).subscribe();
+}
+function appendMessage(message) {
+  const list = byId("messageList");
+  if (list.querySelector('[data-message-id="' + message.id + '"]')) return;
+  const own = message.sender_id === currentUser?.id;
+  const bubble = safeElement("div", own ? "wa-message own" : "wa-message");
+  bubble.dataset.messageId = message.id;
+  bubble.append(safeElement("div", "wa-message-body", message.body));
+  const time = new Date(message.created_at);
+  bubble.append(safeElement("small", "wa-message-time", time.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})));
+  list.append(bubble);
+  list.scrollTop = list.scrollHeight;
+}
+async function loadMessages() {
+  const list = byId("messageList");
+  list.replaceChildren();
+  const { data, error } = await supabase.from("nd_messages")
+    .select("id, conversation_id, sender_id, body, created_at")
+    .eq("conversation_id", currentConversationId)
+    .order("created_at", { ascending: true })
+    .limit(200);
+  if (error) throw error;
+  (data || []).forEach(appendMessage);
+}
+async function startChat(rawId) {
+  const id = String(rawId || "").replace(/\D/g, "").slice(0, 6);
+  if (!/^\d{6}$/.test(id)) {
+    setAuthStatus("Enter a valid 6-digit ND CALL ID.");
+    return;
+  }
+  if (!currentUser) {
+    setAuthStatus("Sign in with Google before starting a chat.");
+    showView("profile");
+    return;
+  }
+  setAuthStatus("Finding account…");
+  const { data, error } = await supabase.rpc("nd_start_direct_chat", { friend_call_id: id });
+  if (error) {
+    setAuthStatus(error.message || "Could not start this chat.");
+    return;
+  }
+  byId("newChatId").value = "";
+  byId("contactFriendId").value = "";
+  await loadConversations();
+  const { data: profile } = await supabase.from("nd_profiles")
+    .select("user_id, call_id, display_name").eq("call_id", id).single();
+  if (profile) {
+    await openConversation(data, profile);
+    showView("chats");
+    setAuthStatus("Chat is ready.");
+  }
+}
+async function sendMessage(event) {
+  event.preventDefault();
+  if (!currentUser || !currentConversationId) return;
+  const input = byId("messageInput");
+  const body = input.value.trim();
+  if (!body) return;
+  input.disabled = true;
+  const { error } = await supabase.from("nd_messages").insert({
+    conversation_id: currentConversationId,
+    sender_id: currentUser.id,
+    body
+  });
+  input.disabled = false;
+  if (error) {
+    setAuthStatus("Message could not be sent: " + error.message);
+    return;
+  }
+  input.value = "";
+}
+async function handleSession(session) {
+  currentUser = session?.user || null;
+  if (!currentUser) {
+    showSignedOut();
+    setAuthStatus("Sign in with Google to use ND CALL messaging.");
+    return;
+  }
+  try {
+    await loadProfile(currentUser);
+    setAuthStatus("Google account connected. Your permanent 6-digit ID is ready.");
+    await loadConversations();
+  } catch (error) {
+    setAuthStatus("Account setup is not ready. Run the ND CALL SQL in Supabase, then sign in again. " + error.message);
+  }
+}
+
+byId("googleSignIn").addEventListener("click", async () => {
+  setAuthStatus("Opening Google sign-in…");
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin + window.location.pathname }
+  });
+  if (error) setAuthStatus("Google sign-in error: " + error.message);
+});
+byId("googleSignOut").addEventListener("click", async () => {
+  const { error } = await supabase.auth.signOut();
+  if (error) setAuthStatus("Sign-out error: " + error.message);
+  else setAuthStatus("You have signed out.");
+});
+byId("startChatButton").addEventListener("click", () => startChat(byId("newChatId").value));
+byId("newChatId").addEventListener("input", event => {
+  event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6);
+});
+byId("contactFriendId").addEventListener("input", event => {
+  event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6);
+});
+byId("contactChatBtn").addEventListener("click", () => startChat(byId("contactFriendId").value));
+byId("messageForm").addEventListener("submit", sendMessage);
+byId("chatCallShortcut").addEventListener("click", () => {
+  const id = byId("activeChatId").textContent.replace(/\D/g, "");
+  byId("friendId").value = id;
+  showView("calls");
+  if (!byId("callFriend").disabled) byId("callFriend").click();
+  else setAuthStatus("Enable camera and microphone in Calls before calling.");
+});
+
+const { data: { session } } = await supabase.auth.getSession();
+await handleSession(session);
+supabase.auth.onAuthStateChange((_event, sessionNow) => {
+  queueMicrotask(() => handleSession(sessionNow));
+});
