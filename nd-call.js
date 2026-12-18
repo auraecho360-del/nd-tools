@@ -20,7 +20,7 @@
       peer=new Peer(String(Math.floor(100000+Math.random()*900000)),peerOptions);
       peer.on("open",id=>{$("myId").textContent=id;$("copyId").disabled=false;$("callFriend").disabled=false;$("startCall").disabled=false;setStatus("Connected to ND CALL network",true);resolve(peer)});
       peer.on("call",call=>{pendingCall=call;$("incomingText").textContent="Incoming call from "+call.peer;$("incomingBox").hidden=false;setStatus("Incoming call")});
-      peer.on("error",err=>{setStatus("Connection error: "+err.type);setHelp(err.message||"Check your internet connection and try again.")});
+      peer.on("error",err=>{if(err.type==="unavailable-id"){const oldPeer=peer;peer=null;if(oldPeer)oldPeer.destroy();setStatus("Choosing another 6-digit ID…");setupPeer().catch(e=>setHelp(e.message));return}setStatus("Connection error: "+err.type);setHelp(err.message||"Check your internet connection and try again.")});
       peer.on("disconnected",()=>setStatus("Signalling connection lost. Reconnecting…"));
       peer.on("close",()=>setStatus("ND CALL connection closed"));
     });
