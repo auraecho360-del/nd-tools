@@ -3,7 +3,8 @@
   const statusText = $("statusText"), statusDot = $("statusDot");
   const localVideo = $("localVideo"), remoteVideo = $("remoteVideo");
   let localStream = null, peer = null, activeCall = null, pendingCall = null;
-  let peerPromise = null, attempts = 0;\n  const TURN_CREDENTIALS_URL = "https://nd-tools.auraecho360.workers.dev/turn-credentials";
+  let peerPromise = null, attempts = 0;
+  const TURN_CREDENTIALS_URL = "https://nd-tools.auraecho360.workers.dev/turn-credentials";
 
   const setStatus = (message, online = false) => {
     statusText.textContent = message;
@@ -127,11 +128,24 @@
   }
 
   async function enableDevices() {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error("Camera and microphone need HTTPS and a supported browser.");
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Camera and microphone require the HTTPS website. Open https://nd-tools.vercel.app/nd-call.html in Chrome or Edge.");
     }
     if (!localStream) {
-      localStream = await navigator.mediaDevices.getUserMedia({video:true, audio:true});
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      } catch (error) {
+        if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") {
+          throw new Error("Camera or microphone permission was blocked. In your browser address bar, open Site settings → Camera and Microphone → Allow, then reload ND CALL.");
+        }
+        if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
+          throw new Error("No camera or microphone was found. Connect or enable a camera and microphone, then try again.");
+        }
+        if (error.name === "NotReadableError" || error.name === "TrackStartError") {
+          throw new Error("Your camera or microphone may be in use by another app. Close apps using them and try again.");
+        }
+        throw new Error(error.message || "Could not start the camera and microphone.");
+      }
       showLocalVideo(localStream);
     }
     $("enableDevices").textContent = "Camera & microphone enabled";
