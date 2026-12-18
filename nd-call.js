@@ -254,7 +254,7 @@
   const contactCallButton = $("contactCallBtn");
   if (contactId) {
     contactId.addEventListener("input", () => {
-      contactId.value = contactId.value.replace(/\\D/g, "").slice(0, 6);
+      contactId.value = contactId.value.replace(/\D/g, "").slice(0, 6);
     });
   }
   if (contactCallButton) {
