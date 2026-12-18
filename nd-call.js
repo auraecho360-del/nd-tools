@@ -3,7 +3,7 @@
   const statusText = $("statusText"), statusDot = $("statusDot");
   const localVideo = $("localVideo"), remoteVideo = $("remoteVideo");
   let localStream = null, peer = null, activeCall = null, pendingCall = null;
-  let peerPromise = null, attempts = 0;
+  let peerPromise = null, attempts = 0;\n  const TURN_CREDENTIALS_URL = "https://nd-tools.auraecho360.workers.dev/turn-credentials";
 
   const setStatus = (message, online = false) => {
     statusText.textContent = message;
@@ -51,7 +51,15 @@
   function setupPeer() {
     if (peer?.open) return Promise.resolve(peer);
     if (peerPromise) return peerPromise;
-    peerPromise = new Promise((resolve, reject) => {
+    peerPromise = (async () => {
+      const turnResponse = await fetch(TURN_CREDENTIALS_URL, { cache: "no-store" });
+      if (!turnResponse.ok) throw new Error("TURN relay is not ready. The service owner must finish TURN setup.");
+      const turnData = await turnResponse.json();
+      if (!Array.isArray(turnData.iceServers) || !turnData.iceServers.length) {
+        throw new Error("TURN relay returned invalid connection settings.");
+      }
+      const iceServers = turnData.iceServers;
+      return await new Promise((resolve, reject) => {
       if (!window.Peer) {
         reject(new Error("Connection service did not load. Refresh and try again."));
         return;
@@ -65,7 +73,7 @@
           return;
         }
         const id = String(100000 + Math.floor(Math.random() * 900000));
-        const candidate = new Peer(id, {host:"0.peerjs.com", port:443, path:"/", secure:true});
+        const candidate = new Peer(id, {host:"0.peerjs.com", port:443, path:"/", secure:true, config:{iceServers, sdpSemantics:"unified-plan"}});
         peer = candidate;
         candidate.on("open", openedId => {
           if (!/^[0-9]{6}$/.test(openedId)) {
