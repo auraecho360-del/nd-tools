@@ -93,6 +93,8 @@
           }
           peerPromise = null;
           $("myId").textContent = openedId;
+          const profileId = $("profileId");
+          if (profileId) profileId.textContent = openedId;
           $("copyId").disabled = false;
           $("callFriend").disabled = false;
           setStatus("Connected — your ID is ready", true);
@@ -232,4 +234,48 @@
   if (!window.isSecureContext) {
     setHelp("Open ND CALL through its HTTPS website address to use your camera and microphone.");
   }
+
+  // Workspace navigation
+  function showView(name) {
+    document.querySelectorAll(".wa-view").forEach(view => {
+      view.classList.toggle("active", view.id === "view-" + name);
+    });
+    document.querySelectorAll(".wa-nav-btn").forEach(button => {
+      button.classList.toggle("active", button.dataset.view === name);
+    });
+  }
+  document.querySelectorAll(".wa-nav-btn").forEach(button => {
+    button.addEventListener("click", () => showView(button.dataset.view));
+  });
+  document.querySelectorAll("[data-go]").forEach(button => {
+    button.addEventListener("click", () => showView(button.dataset.go));
+  });
+  const contactId = $("contactFriendId");
+  const contactCallButton = $("contactCallBtn");
+  if (contactId) {
+    contactId.addEventListener("input", () => {
+      contactId.value = contactId.value.replace(/\\D/g, "").slice(0, 6);
+    });
+  }
+  if (contactCallButton) {
+    contactCallButton.addEventListener("click", () => {
+      const value = contactId.value.trim();
+      if (!/^[0-9]{6}$/.test(value)) {
+        contactId.focus();
+        return;
+      }
+      $("friendId").value = value;
+      showView("calls");
+      if (!$("callFriend").disabled) callFriend();
+      else setHelp("First enable your camera and microphone to start a call.");
+    });
+  }
+  const sideSearch = $("sideSearch");
+  if (sideSearch) {
+    sideSearch.addEventListener("input", () => {
+      const empty = document.querySelector(".wa-empty-list");
+      if (empty) empty.style.opacity = sideSearch.value.trim() ? "0.55" : "1";
+    });
+  }
+
 })();
