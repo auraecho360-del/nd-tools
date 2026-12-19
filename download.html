@@ -125,7 +125,7 @@
         };
         const tools = newest("nd-tools-build-");
         const ai = newest("nd-ai-build-");
-        setAsset(tools, "ND-TOOLS-Setup-1.0.0.exe", "ndtools-exe", "ndtools-exe-version", "Latest");
+        setAsset(tools, item => /^ND-TOOLS-Setup-.*\\.exe$/.test(item.name), "ndtools-exe", "ndtools-exe-version", "Latest");
         setAsset(tools, "ND-TOOLS-Android.apk", "ndtools-apk", "ndtools-apk-version", "Latest");
         setAsset(ai, item => /^ND-AI-Setup-.*\.exe$/.test(item.name), "ndai-exe", "ndai-exe-version", "Latest · Auto-update enabled");
         const androidAI = newest("nd-ai-android-build-");
