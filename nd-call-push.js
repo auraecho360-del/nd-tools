@@ -36,6 +36,15 @@ async function setupNativePush() {
   if (!Capacitor.isNativePlatform() || pushSetupStarted) return;
   pushSetupStarted = true;
   try {
+    await PushNotifications.createChannel({
+      id: "nd_call_calls",
+      name: "ND CALL alerts",
+      description: "Incoming ND CALL and message notifications",
+      importance: 5,
+      visibility: 1,
+      sound: "default",
+      vibration: true
+    }).catch(() => {});
     let permission = await PushNotifications.checkPermissions();
     if (permission.receive !== "granted") {
       permission = await PushNotifications.requestPermissions();
@@ -56,11 +65,11 @@ async function setupNativePush() {
     });
     await PushNotifications.addListener("pushNotificationActionPerformed", action => {
       const data = action?.notification?.data || {};
-      if (data.url && typeof data.url === "string" && data.url.startsWith("/")) {
-        window.location.href = data.url;
-      } else {
-        window.location.href = "/nd-tools/nd-call.html";
-      }
+      const target = new URL(window.location.href);
+      target.searchParams.set("incoming", "1");
+      if (typeof data.conversation_id === "string") target.searchParams.set("conversation", data.conversation_id);
+      if (typeof data.caller_id === "string" && data.caller_id) target.searchParams.set("from", data.caller_id);
+      window.location.href = target.toString();
     });
     await PushNotifications.register();
     status("Setting up ND CALL notifications…");
