@@ -1,25 +1,27 @@
-# ND CALL Push Notifications — one-time server setup
+# ND CALL Push Notifications
 
-The Worker endpoint is deployed from `worker/src/index.js`. It requires two Cloudflare Worker secrets before it can send Android FCM notifications.
+ND CALL uses Firebase Cloud Messaging (FCM) for Android and Web Push, with Electron native notifications for Windows. The app code can register each signed-in device, but delivery still depends on the server credentials, Supabase table, and the user's notification permissions.
 
-## Add the secrets to the existing `nd-tools` Cloudflare Worker
+## One-time server configuration
 
-1. Open Cloudflare Dashboard → Workers & Pages → `nd-tools` → Settings → Variables and Secrets.
-2. Add a secret named `SUPABASE_SERVICE_ROLE_KEY`. Copy the current Supabase secret/service-role key from the ND CALL Supabase project's API Keys page. Do not use the publishable key.
-3. Add a secret named `FIREBASE_SERVICE_ACCOUNT_JSON`. In Firebase project `nd-call-10424`, open Project settings → Service accounts → Generate new private key. Open the downloaded JSON locally and paste its complete contents into the Cloudflare secret value. Never commit this JSON to GitHub or send it in chat.
-4. Save the secrets and redeploy the Worker if Cloudflare requests it.
+On the existing Cloudflare Worker named `nd-tools`, confirm these secrets exist:
+- `SUPABASE_SERVICE_ROLE_KEY`: current Supabase service-role/secret key for the ND CALL project.
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: complete Firebase service-account JSON from project `nd-call-10424`.
 
-The Firebase service account must belong to project `nd-call-10424` and have permission to send Firebase Cloud Messaging messages. Enable the Firebase Cloud Messaging API for the Google Cloud project if it is not already enabled.
+Keep both values in Cloudflare secrets only. Never commit or send either secret in chat. The Firebase service account must be allowed to send Firebase Cloud Messaging messages.
 
-## What this first version does
+## Supabase device-token table
 
-- Sends an Android push notification for a new ND CALL chat message.
-- Sends an Android incoming-call alert for calls started from an existing conversation.
-- Checks the caller's Supabase login and verifies conversation membership before sending.
-- Keeps the Supabase service-role key and Firebase private key on the Worker, not in website JavaScript.
+Run `supabase/nd-call-device-tokens.sql` once in the ND CALL Supabase SQL Editor if the `nd_device_tokens` table does not already exist. It stores each signed-in user's Android or Web Push token. The Worker verifies conversation membership before sending.
+
+## What the current implementation covers
+
+- Android: FCM push alerts in the background; local notifications when the app is open; separate incoming-call and message channels.
+- Web: Firebase Web Push through `firebase-messaging-sw.js`; notification click opens ND CALL.
+- Windows EXE: Electron desktop notifications while the app is running, plus a Web Push registration attempt through the embedded Chromium browser.
+- Active ND CALL page: incoming PeerJS calls play a repeating ringtone while the incoming-call prompt is waiting; message alerts play a short tone.
+- Call and message alerts use different notification labels and urgency settings.
 
 ## Important limitations
 
-This is a push-alert foundation, not a complete lock-screen calling service. A notification can alert the Android device and open ND CALL when tapped, but the current PeerJS one-to-one call flow still needs a native incoming-call screen, durable call-invitation signalling, and real-device testing before a call can be answered reliably when the app was fully closed or Android suspended it.
-
-Browser push (service worker + VAPID) and Windows EXE background/tray notifications are not included in this Android FCM step. Do not describe all-platform background calling as complete until those are implemented and tested.
+A push notification is an alert, not a guaranteed live call connection. When the app/browser is fully closed, the OS may show the incoming-call notification but the current PeerJS call flow still needs a native incoming-call screen, persistent signalling, and real-device testing to support reliable answering from the lock screen. Browser and Windows notification sounds are controlled by OS/browser notification settings. Continuous ringing while an app is suspended or fully closed is not guaranteed by ordinary push notifications. Do not describe that as complete until a native call-notification/foreground-service implementation has been added and tested on real devices.
