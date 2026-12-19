@@ -321,18 +321,57 @@ byId("emailAuthForm").addEventListener("submit", async event => {
     status.textContent = "Email sign-in failed: " + error.message;
   }
 });
+function getEmailInbox(email) {
+  const domain = (email.split("@")[1] || "").toLowerCase();
+  if (["gmail.com", "googlemail.com"].includes(domain)) return { name: "Gmail", url: "https://mail.google.com/" };
+  if (["outlook.com", "hotmail.com", "live.com", "msn.com", "hotmail.co.uk", "outlook.co.uk"].includes(domain)) return { name: "Outlook", url: "https://outlook.live.com/mail/0/" };
+  if (["yahoo.com", "yahoo.co.uk", "yahoo.co.in"].includes(domain)) return { name: "Yahoo Mail", url: "https://mail.yahoo.com/" };
+  if (["icloud.com", "me.com", "mac.com"].includes(domain)) return { name: "iCloud Mail", url: "https://www.icloud.com/mail/" };
+  if (["proton.me", "protonmail.com"].includes(domain)) return { name: "Proton Mail", url: "https://mail.proton.me/" };
+  return { name: "your email app", url: "mailto:" };
+}
+function showEmailVerificationPopup(email) {
+  const popup = byId("emailVerificationPopup");
+  const message = byId("emailVerificationMessage");
+  const openButton = byId("openVerificationEmail");
+  const inbox = getEmailInbox(email);
+  if (!popup || !openButton) return;
+  message.textContent = "We sent a verification link to " + email + ". Open " + inbox.name + " and select the confirmation link to activate your ND CALL account.";
+  openButton.textContent = "Open " + inbox.name;
+  openButton.onclick = () => {
+    if (inbox.url === "mailto:") window.location.href = inbox.url;
+    else window.open(inbox.url, "_blank", "noopener,noreferrer");
+  };
+  popup.hidden = false;
+  popup.setAttribute("aria-hidden", "false");
+}
+byId("closeVerificationPopup").addEventListener("click", () => {
+  byId("emailVerificationPopup").hidden = true;
+  byId("emailVerificationPopup").setAttribute("aria-hidden", "true");
+});
 byId("emailSignUp").addEventListener("click", async () => {
   const email = byId("authEmail").value.trim();
   const password = byId("authPassword").value;
   const status = byId("authGateStatus");
+  const button = byId("emailSignUp");
   if (!email || password.length < 8) { status.textContent = "Enter a valid email and a password with at least 8 characters."; return; }
+  button.disabled = true;
   status.textContent = "Creating your account…";
   try {
     const redirectTo = window.location.origin + window.location.pathname;
     const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
     if (error) throw error;
-    status.textContent = data.session ? "Account created. You are signed in." : "Account created. Check your email to confirm your address before signing in.";
-  } catch (error) { status.textContent = "Account creation failed: " + error.message; }
+    if (data.session) {
+      status.textContent = "Account created. You are signed in.";
+    } else {
+      status.textContent = "Verification email sent. Please confirm your address.";
+      showEmailVerificationPopup(email);
+    }
+  } catch (error) {
+    status.textContent = "Account creation failed: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
 });
 byId("emailReset").addEventListener("click", async () => {
   const email = byId("authEmail").value.trim();
