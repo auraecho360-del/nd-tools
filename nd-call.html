@@ -38,6 +38,15 @@
       <p class="auth-gate-status" id="authGateStatus" role="status" aria-live="polite">Checking your account…</p>
     </div>
   </section>
+  <section class="email-verification-popup" id="emailVerificationPopup" role="dialog" aria-modal="true" aria-labelledby="emailVerificationTitle" aria-hidden="true" hidden>
+    <div class="email-verification-card">
+      <div class="email-verification-icon" aria-hidden="true">✉</div>
+      <h2 id="emailVerificationTitle">Verify your email</h2>
+      <p id="emailVerificationMessage">A verification link has been sent to your email address.</p>
+      <button class="wa-primary" id="openVerificationEmail" type="button">Open email</button>
+      <button class="auth-reset-button" id="closeVerificationPopup" type="button">I'll do this later</button>
+    </div>
+  </section>
   <main class="wa-shell">
     <aside class="wa-sidebar">
       <div class="wa-side-head">
