@@ -6,6 +6,63 @@
   let peerPromise = null, activeMode = "voice", localVideoTrack = null, cameraFacing = "user", cameraSwitchBusy = false;
   const TURN_CREDENTIALS_URL = "https://nd-tools.auraecho360.workers.dev/turn-credentials";
 
+  let ringContext = null, ringTimer = null, ringOscillators = [];
+  function stopRingtone() {
+    if (ringTimer) clearInterval(ringTimer);
+    ringTimer = null;
+    ringOscillators.forEach(osc => { try { osc.stop(); } catch (_) {} });
+    ringOscillators = [];
+  }
+  function ringPulse() {
+    if (!ringContext || ringContext.state !== "running") return;
+    const now = ringContext.currentTime;
+    [0, 0.42].forEach(offset => {
+      const osc = ringContext.createOscillator();
+      const gain = ringContext.createGain();
+      osc.type = "sine"; osc.frequency.value = 740;
+      gain.gain.setValueAtTime(0.0001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.11, now + offset + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.24);
+      osc.connect(gain); gain.connect(ringContext.destination);
+      osc.start(now + offset); osc.stop(now + offset + 0.26);
+      ringOscillators.push(osc);
+      osc.onended = () => { ringOscillators = ringOscillators.filter(item => item !== osc); };
+    });
+  }
+  async function unlockCallAudio() {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!ringContext) ringContext = new AudioContextClass();
+      if (ringContext.state === "suspended") await ringContext.resume();
+    } catch (_) {}
+  }
+  function startRingtone() {
+    stopRingtone();
+    unlockCallAudio().then(() => {
+      if (!ringContext || ringContext.state !== "running" || !pendingCall) return;
+      ringPulse();
+      ringTimer = setInterval(ringPulse, 1800);
+    });
+  }
+  function playMessageTone() {
+    unlockCallAudio().then(() => {
+      if (!ringContext || ringContext.state !== "running") return;
+      const now = ringContext.currentTime;
+      const osc = ringContext.createOscillator(), gain = ringContext.createGain();
+      osc.type = "sine"; osc.frequency.value = 920;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.07, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      osc.connect(gain); gain.connect(ringContext.destination);
+      osc.start(now); osc.stop(now + 0.2);
+    });
+  }
+  window.ND_CALL_START_RINGTONE = startRingtone;
+  window.ND_CALL_STOP_RINGTONE = stopRingtone;
+  window.ND_CALL_MESSAGE_TONE = playMessageTone;
+
+
   // Full-screen call stage shared by the website, Electron and Capacitor wrappers.
   const callStage = document.createElement("section");
   callStage.id = "ndCallStage";
@@ -88,6 +145,7 @@
     $("remotePlaceholder").hidden = false;
   }
   function finishCall() {
+    stopRingtone();
     hideCallStage();
     const call = activeCall; activeCall = null;
     if (call) call.close();
@@ -105,7 +163,7 @@
     call.on("stream", showRemoteVideo);
     call.on("close", () => {
       if (activeCall === call) {
-        activeCall = null; hideCallStage(); clearRemoteMedia(); stopLocalMedia();
+        activeCall = null; stopRingtone(); hideCallStage(); clearRemoteMedia(); stopLocalMedia();
         $("endCall").disabled = true;
         setStatus("Call ended", !!peer?.open);
         setHelp("The call ended. Your camera and microphone are off.");
@@ -145,6 +203,7 @@
         });
         candidate.on("call", call => {
           pendingCall = call;
+          startRingtone();
           const mode = call.metadata?.mode === "video" ? "video" : "voice";
           $("incomingText").textContent = "Incoming " + mode + " call from " + call.peer;
           $("incomingBox").hidden = false; setStatus("Incoming " + mode + " call");
@@ -161,6 +220,7 @@
     return peerPromise;
   }
   async function prepareMedia(mode) {
+    await unlockCallAudio();
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       throw new Error("Camera and microphone need the secure HTTPS ND CALL website.");
     }
@@ -217,7 +277,7 @@
   $("answerCall").addEventListener("click", async () => {
     if (!pendingCall) return;
     const call = pendingCall, mode = call.metadata?.mode === "video" ? "video" : "voice";
-    pendingCall = null; $("incomingBox").hidden = true;
+    pendingCall = null; stopRingtone(); $("incomingBox").hidden = true;
     try {
       if (!localStream) await prepareMedia(mode);
       call.answer(localStream); bindCall(call,mode);
@@ -225,6 +285,7 @@
     } catch (error) { setHelp(error.message); call.close(); }
   });
   $("declineCall").addEventListener("click", () => {
+    stopRingtone();
     if (pendingCall) pendingCall.close(); pendingCall=null;
     $("incomingBox").hidden=true; setStatus("Call declined",!!peer?.open);
   });
