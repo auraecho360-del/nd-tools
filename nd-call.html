@@ -54,7 +54,7 @@
           <section class="wa-chat-panel">
             <div id="chatPlaceholder" class="wa-chat-placeholder"><div class="wa-welcome-mark">ND</div><h2>Welcome to ND CALL</h2><p>Sign in with Google, then start a chat using a friend's 6-digit ID.</p></div>
             <div id="activeChat" class="wa-active-chat" hidden>
-              <header class="wa-active-chat-head"><div><strong id="activeChatName">Contact</strong><small id="activeChatId"></small></div><button class="wa-primary" type="button" id="chatCallShortcut">Call</button></header>
+              <header class="wa-active-chat-head"><button class="wa-back-chats" id="backToChats" type="button" aria-label="Back to chats">←</button><div><strong id="activeChatName">Contact</strong><small id="activeChatId"></small></div><button class="wa-primary wa-chat-call" type="button" id="chatCallShortcut" aria-label="Call contact">☎ Call</button></header>
               <div id="messageList" class="wa-message-list" aria-live="polite"></div>
               <form id="messageForm" class="wa-message-form"><input id="messageInput" maxlength="4000" autocomplete="off" placeholder="Type a message..." aria-label="Type a message" required><button class="wa-primary" type="submit">Send</button></form>
             </div>
@@ -78,10 +78,10 @@
           <label class="peer-label" for="friendId">Friend's 6-digit ID</label>
           <div class="join-row"><input id="friendId" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Enter 6 digits" autocomplete="off"><button class="btn btn-primary" id="callFriend" disabled>Call</button></div>
           <div class="incoming" id="incomingBox" hidden><span id="incomingText">Incoming call</span><div class="incoming-actions"><button class="btn btn-primary" id="answerCall">Answer</button><button class="btn btn-secondary" id="declineCall">Decline</button></div></div>
-          <button class="btn btn-danger end-btn" id="endCall" disabled>End call</button>
+          <div class="call-live-controls"><button class="btn btn-secondary" id="toggleMic" disabled>Mute mic</button><button class="btn btn-secondary" id="toggleCamera" disabled>Turn video on</button><button class="btn btn-danger" id="endCall" disabled>End call</button></div>
           <p class="help-text" id="helpText">Enable your camera and microphone to get a temporary 6-digit calling ID.</p>
         </section>
-        <p class="notice">Current calling supports one-to-one calls only. Group calling is not connected yet.</p>
+        <p class="notice">Voice and video calls are one-to-one. Keep ND CALL open while a call is active.</p>
       </section>
 
       <section class="wa-view" id="view-contacts">
@@ -95,6 +95,18 @@
       </section>
     </section>
   </main>
+  <div class="wa-call-choice" id="callChoice" hidden role="dialog" aria-modal="true" aria-labelledby="callChoiceTitle">
+    <div class="wa-call-choice-card">
+      <button class="wa-call-choice-close" id="closeCallChoice" type="button" aria-label="Close">×</button>
+      <span class="wa-kicker">ND CALL</span>
+      <h2 id="callChoiceTitle">Start a call</h2>
+      <p id="callChoiceContact">Choose how you want to call this contact.</p>
+      <div class="wa-call-choice-actions">
+        <button id="startVoiceCall" type="button"><span>☎</span><strong>Voice call</strong><small>Microphone only</small></button>
+        <button id="startVideoCall" type="button"><span>▣</span><strong>Video call</strong><small>Camera and microphone</small></button>
+      </div>
+    </div>
+  </div>
   <script src="nd-call.js"></script>
   <script type="module" src="nd-call-supabase.js"></script>
   <script type="module" src="nd-call-push.js"></script>
