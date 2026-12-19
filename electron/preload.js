@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("NDDesktopUpdater", {
+const desktopUpdater = {
   check: () => ipcRenderer.invoke("nd-update-check"),
   download: () => ipcRenderer.invoke("nd-update-download"),
   install: () => ipcRenderer.invoke("nd-update-install"),
@@ -9,7 +9,8 @@ contextBridge.exposeInMainWorld("NDDesktopUpdater", {
     ipcRenderer.on("nd-update-status", listener);
     return () => ipcRenderer.removeListener("nd-update-status", listener);
   }
-});
+};
+contextBridge.exposeInMainWorld("NDDesktopUpdater", desktopUpdater);
 
 window.addEventListener("DOMContentLoaded", () => {
   const style = document.createElement("style");
@@ -47,20 +48,20 @@ window.addEventListener("DOMContentLoaded", () => {
     button.disabled = true;
     button.textContent = "Checking…";
     try {
-      if (installReady) await window.NDDesktopUpdater.install();
-      else if (updateReady) await window.NDDesktopUpdater.download();
-      else await window.NDDesktopUpdater.check();
+      if (installReady) await desktopUpdater.install();
+      else if (updateReady) await desktopUpdater.download();
+      else await desktopUpdater.check();
     } catch (error) { show(error.message || "Could not check for updates."); }
     finally {
       button.disabled = false;
       button.textContent = installReady ? "Restart & update" : updateReady ? "Download update" : "Check for updates";
     }
   });
-  window.NDDesktopUpdater.onStatus(status => {
+  desktopUpdater.onStatus(status => {
     if (status.state === "available") {
       updateReady = true;
       button.textContent = "Download update";
-      show("A new ND TOOLS update is available.", {label:"Download update",run:()=>window.NDDesktopUpdater.download()});
+      show("A new ND TOOLS update is available.", {label:"Download update",run:()=>desktopUpdater.download()});
     } else if (status.state === "not-available") {
       updateReady = false;
       show("ND TOOLS is up to date.");
@@ -68,7 +69,7 @@ window.addEventListener("DOMContentLoaded", () => {
       updateReady = false;
       installReady = true;
       button.textContent = "Restart & update";
-      show("Update downloaded. Restart to install it.", {label:"Restart & update",run:()=>window.NDDesktopUpdater.install()});
+      show("Update downloaded. Restart to install it.", {label:"Restart & update",run:()=>desktopUpdater.install()});
     } else if (status.state === "progress") {
       show("Downloading update: " + Math.round(status.percent || 0) + "%");
     } else if (status.state === "error") {
