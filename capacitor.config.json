@@ -6,7 +6,10 @@
     "url": "https://auraecho360-del.github.io/nd-tools/",
     "cleartext": false,
     "allowNavigation": [
-      "auraecho360-del.github.io"
+      "auraecho360-del.github.io",
+      "accounts.google.com",
+      "*.google.com",
+      "uphuqwvhnocdjgadwuxt.supabase.co"
     ]
   }
 }
