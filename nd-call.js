@@ -21,14 +21,34 @@
     $("remotePlaceholder").hidden = true;
     remoteVideo.play().catch(() => {});
   }
+  function stopLocalMedia() {
+    if (localStream) {
+      localStream.getTracks().forEach(track => {
+        try { track.stop(); } catch (_) {}
+      });
+      localStream = null;
+    }
+    localVideo.srcObject = null;
+    $("localPlaceholder").hidden = false;
+    $("enableDevices").textContent = "Enable camera & microphone";
+    $("callFriend").disabled = !peer?.open;
+    $("answerCall").disabled = false;
+  }
+
+  function clearRemoteMedia() {
+    remoteVideo.srcObject = null;
+    $("remotePlaceholder").hidden = false;
+  }
+
   function finishCall() {
     const call = activeCall;
     activeCall = null;
     if (call) call.close();
-    remoteVideo.srcObject = null;
-    $("remotePlaceholder").hidden = false;
+    clearRemoteMedia();
+    stopLocalMedia();
     $("endCall").disabled = true;
-    setStatus("Ready", !!peer?.open);
+    setStatus("Call ended — camera and microphone are off", !!peer?.open);
+    setHelp("Call ended. Your camera and microphone have been turned off.");
   }
   function bindCall(call) {
     activeCall = call;
@@ -37,10 +57,11 @@
     call.on("close", () => {
       if (activeCall === call) {
         activeCall = null;
-        remoteVideo.srcObject = null;
-        $("remotePlaceholder").hidden = false;
+        clearRemoteMedia();
+        stopLocalMedia();
         $("endCall").disabled = true;
-        setStatus("Call ended", !!peer?.open);
+        setStatus("Call ended — camera and microphone are off", !!peer?.open);
+        setHelp("The call ended. Your camera and microphone have been turned off.");
       }
     });
     call.on("error", error => {
@@ -229,7 +250,7 @@
     if (activeCall) activeCall.close();
     if (pendingCall) pendingCall.close();
     if (peer) peer.destroy();
-    if (localStream) localStream.getTracks().forEach(track => track.stop());
+    stopLocalMedia();
   });
   if (!window.isSecureContext) {
     setHelp("Open ND CALL through its HTTPS website address to use your camera and microphone.");
