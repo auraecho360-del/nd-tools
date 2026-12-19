@@ -90,6 +90,7 @@ async function loadConversations() {
     list.append(safeElement("p", "wa-chat-empty", "No chats yet. Enter a friend's 6-digit ID above to start."));
     return;
   }
+  const conversations = [];
   for (const membership of memberships) {
     const { data: members, error: memberError } = await supabase
       .from("nd_conversation_members")
@@ -105,17 +106,35 @@ async function loadConversations() {
       .maybeSingle();
     if (!profile) continue;
     profileCache.set(profile.user_id, profile);
+    const { data: latest } = await supabase.from("nd_messages")
+      .select("body, created_at")
+      .eq("conversation_id", membership.conversation_id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    conversations.push({ id: membership.conversation_id, profile, latest });
+  }
+  conversations.sort((a,b) => new Date(b.latest?.created_at || 0) - new Date(a.latest?.created_at || 0));
+  const search = (byId("sideSearch")?.value || "").trim().toLowerCase();
+  for (const conversation of conversations) {
+    const profile = conversation.profile;
+    const lastText = conversation.latest?.body || "No messages yet";
+    const label = profile.display_name || "ND CALL user";
+    if (search && !(label.toLowerCase().includes(search) || String(profile.call_id).includes(search) || lastText.toLowerCase().includes(search))) continue;
     const item = safeElement("button", "wa-conversation-item");
     item.type = "button";
-    item.append(safeElement("span", "wa-contact-avatar", (profile.display_name || "ND").slice(0, 2).toUpperCase()));
+    item.append(safeElement("span", "wa-contact-avatar", label.slice(0, 2).toUpperCase()));
     const details = safeElement("span", "wa-conversation-details");
-    details.append(safeElement("strong", "", profile.display_name || "ND CALL user"));
-    details.append(safeElement("small", "", "ID " + profile.call_id));
+    details.append(safeElement("strong", "", label));
+    details.append(safeElement("small", "wa-conversation-preview", lastText));
+    const meta = safeElement("small", "wa-conversation-meta",
+      (conversation.latest?.created_at ? new Date(conversation.latest.created_at).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "ID " + profile.call_id));
+    details.append(meta);
     item.append(details);
-    item.addEventListener("click", () => openConversation(membership.conversation_id, profile));
+    item.addEventListener("click", () => openConversation(conversation.id, profile));
     list.append(item);
   }
-  if (!list.children.length) list.append(safeElement("p", "wa-chat-empty", "No conversations found."));
+  if (!list.children.length) list.append(safeElement("p", "wa-chat-empty", search ? "No matching chats." : "No conversations found."));
 }
 async function openConversation(conversationId, profile) {
   currentConversationId = conversationId;
@@ -251,6 +270,7 @@ byId("contactFriendId").addEventListener("input", event => {
 });
 byId("contactChatBtn").addEventListener("click", () => startChat(byId("contactFriendId").value));
 byId("messageForm").addEventListener("submit", sendMessage);
+byId("sideSearch")?.addEventListener("input", () => loadConversations().catch(error => setAuthStatus(error.message)));
 byId("chatCallShortcut").addEventListener("click", () => {
   const id = byId("activeChatId").textContent.replace(/\D/g, "");
   byId("friendId").value = id;
