@@ -28,6 +28,7 @@ window.addEventListener("DOMContentLoaded", () => {
   const button = dock.querySelector("#nd-update-button");
   const toast = dock.querySelector("#nd-update-toast");
   let updateReady = false;
+  let installReady = false;
   let toastTimer;
   const show = (message, action) => {
     toast.textContent = message;
@@ -45,19 +46,28 @@ window.addEventListener("DOMContentLoaded", () => {
   button.addEventListener("click", async () => {
     button.disabled = true;
     button.textContent = "Checking…";
-    try { await window.NDDesktopUpdater.check(); }
-    catch (error) { show(error.message || "Could not check for updates."); }
-    finally { button.disabled = false; button.textContent = updateReady ? "Update available" : "Check for updates"; }
+    try {
+      if (installReady) await window.NDDesktopUpdater.install();
+      else if (updateReady) await window.NDDesktopUpdater.download();
+      else await window.NDDesktopUpdater.check();
+    } catch (error) { show(error.message || "Could not check for updates."); }
+    finally {
+      button.disabled = false;
+      button.textContent = installReady ? "Restart & update" : updateReady ? "Download update" : "Check for updates";
+    }
   });
   window.NDDesktopUpdater.onStatus(status => {
     if (status.state === "available") {
       updateReady = true;
-      button.textContent = "Update available";
+      button.textContent = "Download update";
       show("A new ND TOOLS update is available.", {label:"Download update",run:()=>window.NDDesktopUpdater.download()});
     } else if (status.state === "not-available") {
       updateReady = false;
       show("ND TOOLS is up to date.");
     } else if (status.state === "downloaded") {
+      updateReady = false;
+      installReady = true;
+      button.textContent = "Restart & update";
       show("Update downloaded. Restart to install it.", {label:"Restart & update",run:()=>window.NDDesktopUpdater.install()});
     } else if (status.state === "progress") {
       show("Downloading update: " + Math.round(status.percent || 0) + "%");
