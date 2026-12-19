@@ -139,6 +139,10 @@
     if (!localStream || !peer?.open) await prepareMedia(mode);
     if (String(id) === $("myId").textContent) { setHelp("You cannot call your own ID."); return; }
     activeMode = mode;
+    if (window.ND_CALL_SEND_PUSH && window.ND_CALL_ACTIVE_CONVERSATION_ID) {
+      try { await window.ND_CALL_SEND_PUSH("call", window.ND_CALL_ACTIVE_CONVERSATION_ID); }
+      catch (error) { console.warn("ND CALL incoming-call alert:", error); }
+    }
     const call = peer.call(String(id), localStream, {metadata:{mode}});
     if (!call) { setHelp("Could not start the call. Check the contact ID."); return; }
     bindCall(call, mode);
@@ -146,6 +150,7 @@
     $("incomingBox").hidden = true;
   }
   window.NDCall = { startCall };
+  window.ND_CALL_WAKE_ON_OPEN = () => setupPeer();
   $("enableDevices").addEventListener("click", async () => {
     $("enableDevices").disabled = true; setStatus("Preparing call connection…");
     try { await prepareMedia("voice"); setHelp("Your permanent ND CALL ID is ready. You can make and receive calls."); }
