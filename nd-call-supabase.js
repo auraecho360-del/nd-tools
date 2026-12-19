@@ -251,7 +251,10 @@ async function handleSession(session) {
     await loadProfile(currentUser);
     setAuthStatus("Google account connected. Your permanent 6-digit ID is ready.");
     await loadConversations();
-    if (new URLSearchParams(location.search).get("incoming") === "1") {
+    const incomingParams = new URLSearchParams(location.search);
+    if (incomingParams.get("incoming") === "1") {
+      window.ND_CALL_ACTIVE_CONVERSATION_ID = incomingParams.get("conversation") || null;
+      window.ND_CALL_ACTIVE_FRIEND_ID = incomingParams.get("from") || null;
       showView("calls");
       window.ND_CALL_WAKE_ON_OPEN?.().catch(error => console.warn("ND CALL wake:", error));
     }
