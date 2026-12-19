@@ -6,6 +6,7 @@ const SUPABASE_URL = "https://uphuqwvhnocdjgadwuxt.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mbiE6GAxAPqosTHeqn5Fhw_Xlkh0K2y";
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const statusNode = () => document.getElementById("pushStatus");
+let pushSetupStarted = false;
 
 function status(message) {
   const node = statusNode();
@@ -32,7 +33,8 @@ async function saveToken(token) {
 }
 
 async function setupNativePush() {
-  if (!Capacitor.isNativePlatform()) return;
+  if (!Capacitor.isNativePlatform() || pushSetupStarted) return;
+  pushSetupStarted = true;
   try {
     let permission = await PushNotifications.checkPermissions();
     if (permission.receive !== "granted") {
