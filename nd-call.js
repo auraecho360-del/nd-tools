@@ -3,7 +3,7 @@
   const statusText = $("statusText"), statusDot = $("statusDot");
   const localVideo = $("localVideo"), remoteVideo = $("remoteVideo");
   let localStream = null, peer = null, activeCall = null, pendingCall = null;
-  let peerPromise = null, activeMode = "voice", localVideoTrack = null;
+  let peerPromise = null, activeMode = "voice", localVideoTrack = null, cameraFacing = "user", cameraSwitchBusy = false;
   const TURN_CREDENTIALS_URL = "https://nd-tools.auraecho360.workers.dev/turn-credentials";
 
   const setStatus = (message, online = false) => {
@@ -33,7 +33,7 @@
     $("enableDevices").textContent = "Enable camera & microphone";
     $("callFriend").disabled = !peer?.open;
     $("answerCall").disabled = false;
-    $("toggleMic").disabled = true; $("toggleCamera").disabled = true;
+    $("toggleMic").disabled = true; $("toggleCamera").disabled = true; $("switchCamera").disabled = true; $("switchCamera").disabled = true;
   }
   function clearRemoteMedia() {
     remoteVideo.srcObject = null;
@@ -51,7 +51,7 @@
   function bindCall(call, mode) {
     activeCall = call; activeMode = mode || call.metadata?.mode || "voice";
     $("endCall").disabled = false;
-    $("toggleMic").disabled = false; $("toggleCamera").disabled = false;
+    $("toggleMic").disabled = false; $("toggleCamera").disabled = false; $("switchCamera").disabled = !localVideoTrack;
     call.on("stream", showRemoteVideo);
     call.on("close", () => {
       if (activeCall === call) {
@@ -184,6 +184,51 @@
     const enabled = !tracks[0].enabled; tracks.forEach(t=>t.enabled=enabled);
     $("toggleMic").textContent = enabled ? "Mute mic" : "Unmute mic";
   });
+  async function switchCamera() {
+    if (!localStream || !localVideoTrack || cameraSwitchBusy) return;
+    cameraSwitchBusy = true;
+    $("switchCamera").disabled = true;
+    const oldTrack = localVideoTrack;
+    const wasEnabled = oldTrack.enabled;
+    try {
+      const nextFacing = cameraFacing === "environment" ? "user" : "environment";
+      let cameraStream;
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { exact: nextFacing } },
+          audio: false
+        });
+      } catch (_) {
+        const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+        const currentId = oldTrack.getSettings().deviceId;
+        const nextDevice = devices.find(d => d.deviceId !== currentId);
+        if (!nextDevice) throw new Error("A second camera is not available on this device.");
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { deviceId: { exact: nextDevice.deviceId } },
+          audio: false
+        });
+      }
+      const nextTrack = cameraStream.getVideoTracks()[0];
+      if (!nextTrack) throw new Error("Could not open the other camera.");
+      nextTrack.enabled = wasEnabled;
+      const sender = activeCall?.peerConnection?.getSenders?.().find(item => item.track?.kind === "video");
+      if (sender) await sender.replaceTrack(nextTrack);
+      localStream.removeTrack(oldTrack);
+      localStream.addTrack(nextTrack);
+      oldTrack.stop();
+      localVideoTrack = nextTrack;
+      cameraFacing = nextTrack.getSettings().facingMode || (cameraFacing === "user" ? "environment" : "user");
+      showLocalVideo(localStream);
+      setCameraState(wasEnabled);
+      setHelp(cameraFacing === "environment" ? "Back camera selected." : "Front camera selected.");
+    } catch (error) {
+      setHelp(error.message || "Could not switch camera.");
+    } finally {
+      cameraSwitchBusy = false;
+      $("switchCamera").disabled = !localVideoTrack;
+    }
+  }
+  $("switchCamera").addEventListener("click", switchCamera);
   $("toggleCamera").addEventListener("click", () => {
     if (!localVideoTrack) { setHelp("Camera is not available on this device."); return; }
     const enabled = !localVideoTrack.enabled;
