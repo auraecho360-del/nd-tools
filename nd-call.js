@@ -3,7 +3,7 @@
   const statusText = $("statusText"), statusDot = $("statusDot");
   const localVideo = $("localVideo"), remoteVideo = $("remoteVideo");
   let localStream = null, peer = null, activeCall = null, pendingCall = null;
-  let peerPromise = null, attempts = 0;
+  let peerPromise = null, activeMode = "voice", localVideoTrack = null;
   const TURN_CREDENTIALS_URL = "https://nd-tools.auraecho360.workers.dev/turn-credentials";
 
   const setStatus = (message, online = false) => {
@@ -11,57 +11,53 @@
     statusDot.classList.toggle("online", online);
   };
   const setHelp = message => { $("helpText").textContent = message; };
-
   function showLocalVideo(stream) {
     localVideo.srcObject = stream;
-    $("localPlaceholder").hidden = true;
+    $("localPlaceholder").hidden = !!stream.getVideoTracks().length && stream.getVideoTracks()[0].enabled;
   }
   function showRemoteVideo(stream) {
     remoteVideo.srcObject = stream;
-    $("remotePlaceholder").hidden = true;
+    $("remotePlaceholder").hidden = false;
     remoteVideo.play().catch(() => {});
   }
+  function setCameraState(on) {
+    $("localPlaceholder").hidden = !!on;
+    $("toggleCamera").textContent = on ? "Turn video off" : "Turn video on";
+  }
   function stopLocalMedia() {
-    if (localStream) {
-      localStream.getTracks().forEach(track => {
-        try { track.stop(); } catch (_) {}
-      });
-      localStream = null;
-    }
-    localVideo.srcObject = null;
+    if (localStream) localStream.getTracks().forEach(track => { try { track.stop(); } catch (_) {} });
+    localStream = null; localVideoTrack = null; localVideo.srcObject = null;
     $("localPlaceholder").hidden = false;
     $("enableDevices").textContent = "Enable camera & microphone";
     $("callFriend").disabled = !peer?.open;
     $("answerCall").disabled = false;
+    $("toggleMic").disabled = true; $("toggleCamera").disabled = true;
   }
-
   function clearRemoteMedia() {
     remoteVideo.srcObject = null;
     $("remotePlaceholder").hidden = false;
   }
-
   function finishCall() {
-    const call = activeCall;
-    activeCall = null;
+    const call = activeCall; activeCall = null;
     if (call) call.close();
-    clearRemoteMedia();
-    stopLocalMedia();
+    clearRemoteMedia(); stopLocalMedia();
     $("endCall").disabled = true;
-    setStatus("Call ended — camera and microphone are off", !!peer?.open);
-    setHelp("Call ended. Your camera and microphone have been turned off.");
+    $("toggleMic").disabled = true; $("toggleCamera").disabled = true;
+    setStatus("Call ended", !!peer?.open);
+    setHelp("Call ended. Your microphone and camera are off.");
   }
-  function bindCall(call) {
-    activeCall = call;
+  function bindCall(call, mode) {
+    activeCall = call; activeMode = mode || call.metadata?.mode || "voice";
     $("endCall").disabled = false;
+    $("toggleMic").disabled = false; $("toggleCamera").disabled = false;
+    $("toggleCamera").disabled = activeMode === "voice";
     call.on("stream", showRemoteVideo);
     call.on("close", () => {
       if (activeCall === call) {
-        activeCall = null;
-        clearRemoteMedia();
-        stopLocalMedia();
+        activeCall = null; clearRemoteMedia(); stopLocalMedia();
         $("endCall").disabled = true;
-        setStatus("Call ended — camera and microphone are off", !!peer?.open);
-        setHelp("The call ended. Your camera and microphone have been turned off.");
+        setStatus("Call ended", !!peer?.open);
+        setHelp("The call ended. Your camera and microphone are off.");
       }
     });
     call.on("error", error => {
@@ -69,234 +65,161 @@
       if (activeCall === call) finishCall();
     });
   }
-
-  function setupPeer() {
-    if (peer?.open) return Promise.resolve(peer);
+  async function setupPeer() {
+    if (peer?.open) return peer;
     if (peerPromise) return peerPromise;
+    const permanentId = window.ND_CALL_PERMANENT_ID;
+    if (!/^\d{6}$/.test(String(permanentId || ""))) {
+      throw new Error("Your permanent 6-digit ND CALL ID is not ready. Sign in again.");
+    }
     peerPromise = (async () => {
-      let peerConfig = null;
+      let config;
       try {
-        const turnResponse = await fetch(TURN_CREDENTIALS_URL, { cache: "no-store" });
-        if (!turnResponse.ok) throw new Error("TURN credentials unavailable");
-        const turnData = await turnResponse.json();
-        if (!Array.isArray(turnData.iceServers) || !turnData.iceServers.length) {
-          throw new Error("Invalid TURN settings");
-        }
-        peerConfig = { iceServers: turnData.iceServers, sdpSemantics: "unified-plan" };
-      } catch {
-        setHelp("TURN relay is not configured yet. Trying a direct connection; some networks may still fail.");
-      }
-      return await new Promise((resolve, reject) => {
-      if (!window.Peer) {
-        reject(new Error("Connection service did not load. Refresh and try again."));
-        return;
-      }
-      attempts = 0;
-      const createId = () => {
-        attempts += 1;
-        if (attempts > 40) {
-          peerPromise = null;
-          reject(new Error("Could not get a free 6-digit ID. Please try again."));
-          return;
-        }
-        const id = String(100000 + Math.floor(Math.random() * 900000));
-        const peerOptions = {host:"0.peerjs.com", port:443, path:"/", secure:true};
-        if (peerConfig) peerOptions.config = peerConfig;
-        const candidate = new Peer(id, peerOptions);
+        const response = await fetch(TURN_CREDENTIALS_URL, {cache:"no-store"});
+        if (!response.ok) throw new Error("TURN unavailable");
+        const data = await response.json();
+        if (Array.isArray(data.iceServers) && data.iceServers.length) config = {iceServers:data.iceServers,sdpSemantics:"unified-plan"};
+      } catch { setHelp("Relay server unavailable. Trying a direct connection; some networks may not connect."); }
+      return new Promise((resolve,reject) => {
+        if (!window.Peer) { reject(new Error("Call service did not load. Refresh and try again.")); return; }
+        const options = {host:"0.peerjs.com",port:443,path:"/",secure:true};
+        if (config) options.config = config;
+        const candidate = new Peer(String(permanentId), options);
         peer = candidate;
-        candidate.on("open", openedId => {
-          if (!/^[0-9]{6}$/.test(openedId)) {
-            candidate.destroy();
-            peer = null;
-            peerPromise = null;
-            reject(new Error("The service did not accept a 6-digit ID. Please retry."));
-            return;
-          }
-          peerPromise = null;
-          $("myId").textContent = openedId;
-          const profileId = $("profileId");
-          if (profileId) profileId.textContent = openedId;
-          $("copyId").disabled = false;
-          $("callFriend").disabled = false;
-          setStatus("Connected — your ID is ready", true);
+        candidate.on("open", id => {
+          $("myId").textContent = id; $("copyId").disabled = false;
+          $("callFriend").disabled = !localStream;
+          setStatus("Online — permanent ID connected", true);
           resolve(candidate);
         });
         candidate.on("call", call => {
           pendingCall = call;
-          $("incomingText").textContent = "Incoming call from " + call.peer;
-          $("incomingBox").hidden = false;
-          setStatus("Incoming call");
+          const mode = call.metadata?.mode === "video" ? "video" : "voice";
+          $("incomingText").textContent = "Incoming " + mode + " call from " + call.peer;
+          $("incomingBox").hidden = false; setStatus("Incoming " + mode + " call");
         });
         candidate.on("error", error => {
           if (error.type === "unavailable-id") {
-            candidate.destroy();
-            if (peer === candidate) peer = null;
-            createId();
-            return;
-          }
-          if (peer === candidate) peer = null;
-          peerPromise = null;
-          reject(new Error(error.message || "Could not connect to the call service."));
-          setStatus("Connection error");
+            reject(new Error("This permanent ID is already active on another device. Close ND CALL on that device, then retry."));
+          } else reject(new Error(error.message || "Could not connect to the call service."));
         });
-        candidate.on("disconnected", () => setStatus("Connection interrupted — reconnecting…"));
-        candidate.on("close", () => {
-          if (peer === candidate) peer = null;
-        });
-      };
-      createId();
+        candidate.on("disconnected", () => setStatus("Connection interrupted"));
+        candidate.on("close", () => { if (peer === candidate) peer = null; });
       });
     })().finally(() => { peerPromise = null; });
     return peerPromise;
   }
-
-  async function enableDevices() {
+  async function prepareMedia(mode) {
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-      throw new Error("Camera and microphone require the HTTPS website. Open https://nd-tools.vercel.app/nd-call.html in Chrome or Edge.");
+      throw new Error("Camera and microphone need the secure HTTPS ND CALL website.");
     }
-    if (!localStream) {
-      try {
-        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-      } catch (error) {
-        if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") {
-          throw new Error("Camera or microphone permission was blocked. In your browser address bar, open Site settings → Camera and Microphone → Allow, then reload ND CALL.");
-        }
-        if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
-          throw new Error("No camera or microphone was found. Connect or enable a camera and microphone, then try again.");
-        }
-        if (error.name === "NotReadableError" || error.name === "TrackStartError") {
-          throw new Error("Your camera or microphone may be in use by another app. Close apps using them and try again.");
-        }
-        throw new Error(error.message || "Could not start the camera and microphone.");
-      }
-      showLocalVideo(localStream);
-    }
-    $("enableDevices").textContent = "Camera & microphone enabled";
-    await setupPeer();
-    setHelp("Your 6-digit ID is ready. Share it with your friend to receive or make a call.");
-  }
-
-  function callFriend() {
-    const id = $("friendId").value.trim();
-    if (!/^[0-9]{6}$/.test(id)) {
-      setHelp("Please enter exactly 6 numbers for your friend's ID.");
-      return;
-    }
-    if (!localStream || !peer?.open) {
-      setHelp("First enable your camera and microphone.");
-      return;
-    }
-    if (id === $("myId").textContent) {
-      setHelp("You cannot call your own ID.");
-      return;
-    }
-    const call = peer.call(id, localStream);
-    if (!call) {
-      setHelp("Could not start the call. Check the 6-digit ID.");
-      return;
-    }
-    bindCall(call);
-    setStatus("Calling " + id + "…");
-  }
-
-  $("enableDevices").addEventListener("click", async () => {
-    $("enableDevices").disabled = true;
-    setStatus("Preparing camera, microphone and your 6-digit ID…");
+    if (localStream) localStream.getTracks().forEach(t => t.stop());
     try {
-      await enableDevices();
+      // A video track is negotiated at call start, then remains disabled for voice calls.
+      // This permits an in-call video upgrade without restarting the call.
+      localStream = await navigator.mediaDevices.getUserMedia({audio:true,video:true});
+      localVideoTrack = localStream.getVideoTracks()[0] || null;
+      if (localVideoTrack) localVideoTrack.enabled = mode === "video";
     } catch (error) {
-      setStatus("Could not connect");
-      setHelp(error.message || "Allow camera and microphone access, then try again.");
-    } finally {
-      $("enableDevices").disabled = false;
+      if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError")
+        throw new Error("Allow camera and microphone access in your browser or Android app settings.");
+      if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError")
+        throw new Error("A camera or microphone was not found on this device.");
+      throw new Error(error.message || "Could not start camera and microphone.");
     }
-  });
-
-  $("friendId").addEventListener("input", event => {
-    event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6);
-  });
-  $("callFriend").addEventListener("click", callFriend);
-  $("copyId").addEventListener("click", async () => {
-    const id = $("myId").textContent;
-    if (!/^[0-9]{6}$/.test(id)) return;
-    try {
-      await navigator.clipboard.writeText(id);
-      $("copyId").textContent = "Copied";
-      setTimeout(() => { $("copyId").textContent = "Copy ID"; }, 1500);
-    } catch {
-      setHelp("Your ID is " + id + ". Select it and copy manually.");
-    }
-  });
-  $("answerCall").addEventListener("click", () => {
-    if (!pendingCall || !localStream) {
-      setHelp("Enable your camera and microphone before answering.");
-      return;
-    }
-    const call = pendingCall;
-    pendingCall = null;
+    showLocalVideo(localStream);
+    setCameraState(mode === "video");
+    $("enableDevices").textContent = "Camera & microphone ready";
+    await setupPeer();
+    $("callFriend").disabled = false;
+  }
+  async function startCall(id, mode) {
+    if (!/^\d{6}$/.test(String(id || ""))) { setHelp("A valid permanent 6-digit contact ID is required."); return; }
+    if (!localStream || !peer?.open) await prepareMedia(mode);
+    if (String(id) === $("myId").textContent) { setHelp("You cannot call your own ID."); return; }
+    activeMode = mode;
+    const call = peer.call(String(id), localStream, {metadata:{mode}});
+    if (!call) { setHelp("Could not start the call. Check the contact ID."); return; }
+    bindCall(call, mode);
+    setStatus((mode === "video" ? "Video" : "Voice") + " calling " + id + "…");
     $("incomingBox").hidden = true;
-    call.answer(localStream);
-    bindCall(call);
-    setStatus("Connecting call…");
+  }
+  window.NDCall = { startCall };
+  $("enableDevices").addEventListener("click", async () => {
+    $("enableDevices").disabled = true; setStatus("Preparing call connection…");
+    try { await prepareMedia("voice"); setHelp("Your permanent ND CALL ID is ready. You can make and receive calls."); }
+    catch (error) { setStatus("Could not connect"); setHelp(error.message); }
+    finally { $("enableDevices").disabled = false; }
+  });
+  $("friendId").addEventListener("input", e => e.target.value = e.target.value.replace(/\D/g,"").slice(0,6));
+  $("callFriend").addEventListener("click", () => startCall($("friendId").value.trim(),"video").catch(e=>setHelp(e.message)));
+  $("copyId").addEventListener("click", async () => {
+    const id = $("myId").textContent; if (!/^\d{6}$/.test(id)) return;
+    try { await navigator.clipboard.writeText(id); $("copyId").textContent="Copied"; }
+    catch { setHelp("Your permanent ID is " + id + ". Copy it manually."); }
+  });
+  $("answerCall").addEventListener("click", async () => {
+    if (!pendingCall) return;
+    const call = pendingCall, mode = call.metadata?.mode === "video" ? "video" : "voice";
+    pendingCall = null; $("incomingBox").hidden = true;
+    try {
+      if (!localStream) await prepareMedia(mode);
+      call.answer(localStream); bindCall(call,mode);
+      setStatus("Connected — " + mode + " call",true);
+    } catch (error) { setHelp(error.message); call.close(); }
   });
   $("declineCall").addEventListener("click", () => {
-    if (pendingCall) pendingCall.close();
-    pendingCall = null;
-    $("incomingBox").hidden = true;
-    setStatus("Call declined", !!peer?.open);
+    if (pendingCall) pendingCall.close(); pendingCall=null;
+    $("incomingBox").hidden=true; setStatus("Call declined",!!peer?.open);
+  });
+  $("toggleMic").addEventListener("click", () => {
+    const tracks = localStream?.getAudioTracks() || [];
+    if (!tracks.length) return;
+    const enabled = !tracks[0].enabled; tracks.forEach(t=>t.enabled=enabled);
+    $("toggleMic").textContent = enabled ? "Mute mic" : "Unmute mic";
+  });
+  $("toggleCamera").addEventListener("click", () => {
+    if (!localVideoTrack) { setHelp("Camera is not available on this device."); return; }
+    const enabled = !localVideoTrack.enabled;
+    localVideoTrack.enabled = enabled; setCameraState(enabled);
+    $("toggleCamera").disabled = false;
   });
   $("endCall").addEventListener("click", finishCall);
-  window.addEventListener("beforeunload", () => {
-    if (activeCall) activeCall.close();
-    if (pendingCall) pendingCall.close();
-    if (peer) peer.destroy();
-    stopLocalMedia();
-  });
-  if (!window.isSecureContext) {
-    setHelp("Open ND CALL through its HTTPS website address to use your camera and microphone.");
-  }
-
-  // Workspace navigation
   function showView(name) {
-    document.querySelectorAll(".wa-view").forEach(view => {
-      view.classList.toggle("active", view.id === "view-" + name);
-    });
-    document.querySelectorAll(".wa-nav-btn").forEach(button => {
-      button.classList.toggle("active", button.dataset.view === name);
-    });
+    document.querySelectorAll(".wa-view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
+    document.querySelectorAll(".wa-nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
   }
-  document.querySelectorAll(".wa-nav-btn, .wa-profile-shortcut").forEach(button => {
-    button.addEventListener("click", () => showView(button.dataset.view));
+  document.querySelectorAll(".wa-nav-btn,.wa-profile-shortcut").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+  $("backToChats")?.addEventListener("click",()=>{ $("view-chats").classList.remove("chat-open"); });
+  const choice=$("callChoice");
+  function openCallChoice() {
+    if (!window.ND_CALL_ACTIVE_FRIEND_ID) { setHelp("Open a conversation first."); return; }
+    $("callChoiceContact").textContent="Calling ND CALL ID "+window.ND_CALL_ACTIVE_FRIEND_ID;
+    choice.hidden=false;
+  }
+  $("chatCallShortcut").addEventListener("click",openCallChoice);
+  $("closeCallChoice").addEventListener("click",()=>choice.hidden=true);
+  $("startVoiceCall").addEventListener("click",async()=>{
+    choice.hidden=true; showView("calls");
+    try { await startCall(window.ND_CALL_ACTIVE_FRIEND_ID,"voice"); }
+    catch(error){setHelp(error.message);}
   });
-  document.querySelectorAll("[data-go]").forEach(button => {
-    button.addEventListener("click", () => showView(button.dataset.go));
+  $("startVideoCall").addEventListener("click",async()=>{
+    choice.hidden=true; showView("calls");
+    try { await startCall(window.ND_CALL_ACTIVE_FRIEND_ID,"video"); }
+    catch(error){setHelp(error.message);}
   });
-  const contactId = $("contactFriendId");
-  const contactCallButton = $("contactCallBtn");
-  if (contactId) {
-    contactId.addEventListener("input", () => {
-      contactId.value = contactId.value.replace(/\D/g, "").slice(0, 6);
-    });
-  }
-  if (contactCallButton) {
-    contactCallButton.addEventListener("click", () => {
-      const value = contactId.value.trim();
-      if (!/^[0-9]{6}$/.test(value)) {
-        contactId.focus();
-        return;
-      }
-      $("friendId").value = value;
-      showView("calls");
-      if (!$("callFriend").disabled) callFriend();
-      else setHelp("First enable your camera and microphone to start a call.");
-    });
-  }
-  const sideSearch = $("sideSearch");
-  if (sideSearch) {
-    sideSearch.addEventListener("input", () => {
-      const empty = document.querySelector(".wa-empty-list");
-      if (empty) empty.style.opacity = sideSearch.value.trim() ? "0.55" : "1";
-    });
-  }
-
+  $("contactCallBtn")?.addEventListener("click",()=>{
+    const id=$("contactFriendId").value.trim();
+    if(!/^\d{6}$/.test(id)){ $("contactFriendId").focus(); return; }
+    window.ND_CALL_ACTIVE_FRIEND_ID=id; openCallChoice();
+  });
+  $("contactChatBtn")?.addEventListener("click",()=>{
+    const id=$("contactFriendId").value.trim();
+    if(/^\d{6}$/.test(id)) $("startChatButton").click();
+  });
+  window.addEventListener("beforeunload",()=>{
+    if(activeCall)activeCall.close(); if(pendingCall)pendingCall.close();
+    if(peer)peer.destroy(); stopLocalMedia();
+  });
 })();
