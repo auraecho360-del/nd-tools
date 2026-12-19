@@ -1,5 +1,140 @@
 const ALLOWED_ORIGINS = new Set(["https://auraecho360-del.github.io", "https://nd-tools.vercel.app"]);
 const MEDIA_EXTENSIONS = new Set(["mp4","webm","mov","m4v","mp3","m4a","aac","wav","ogg"]);
+const SUPABASE_URL = "https://uphuqwvhnocdjgadwuxt.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mbiE6GAxAPqosTHeqn5Fhw_Xlkh0K2y";
+let firebaseTokenCache = { token: "", expiresAt: 0 };
+
+function base64url(value) {
+  const bytes = typeof value === "string" ? new TextEncoder().encode(value) : new Uint8Array(value);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+}
+function pemBytes(pem) {
+  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+  const binary = atob(body);
+  return Uint8Array.from(binary, c => c.charCodeAt(0));
+}
+async function getFirebaseAccessToken(account) {
+  if (firebaseTokenCache.token && firebaseTokenCache.expiresAt > Date.now() + 60000) return firebaseTokenCache.token;
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64url(JSON.stringify({alg:"RS256",typ:"JWT"}));
+  const claim = base64url(JSON.stringify({
+    iss: account.client_email,
+    scope: "https://www.googleapis.com/auth/firebase.messaging",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600
+  }));
+  const unsigned = header + "." + claim;
+  const key = await crypto.subtle.importKey("pkcs8", pemBytes(account.private_key), {
+    name:"RSASSA-PKCS1-v1_5", hash:"SHA-256"
+  }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
+  const assertion = unsigned + "." + base64url(signature);
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method:"POST",
+    headers:{"content-type":"application/x-www-form-urlencoded"},
+    body:new URLSearchParams({
+      grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion
+    })
+  });
+  const data = await response.json();
+  if (!response.ok || !data.access_token) throw new Error("Firebase OAuth token request failed.");
+  firebaseTokenCache = {token:data.access_token, expiresAt:Date.now() + Number(data.expires_in || 3600) * 1000};
+  return data.access_token;
+}
+async function sendFcm(account, token, notification, data) {
+  const accessToken = await getFirebaseAccessToken(account);
+  const response = await fetch("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(account.project_id) + "/messages:send", {
+    method:"POST",
+    headers:{authorization:"Bearer " + accessToken, "content-type":"application/json"},
+    body:JSON.stringify({
+      message:{
+        token,
+        notification,
+        data,
+        android:{
+          priority:"HIGH",
+          ttl:"45s",
+          notification:{channel_id:"nd_call_calls", sound:"default", priority:"MAX", visibility:"PUBLIC"}
+        }
+      }
+    })
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error("FCM delivery failed:", response.status, detail.slice(0, 500));
+  }
+  return response.ok;
+}
+async function handleNdCallPush(request, env) {
+  const authorization = request.headers.get("Authorization") || "";
+  const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  if (!accessToken) return json({error:"Sign in is required."}, 401);
+  if (!env.SUPABASE_SERVICE_ROLE_KEY || !env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    return json({error:"ND CALL push server is not configured yet."}, 503);
+  }
+  let body;
+  try { body = await request.json(); } catch { return json({error:"Send valid JSON."}, 400); }
+  const type = body.type === "call" ? "call" : body.type === "message" ? "message" : "";
+  const conversationId = typeof body.conversation_id === "string" ? body.conversation_id : "";
+  if (!type || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) {
+    return json({error:"A valid event type and conversation ID are required."}, 400);
+  }
+
+  const authResponse = await fetch(SUPABASE_URL + "/auth/v1/user", {
+    headers:{apikey:SUPABASE_PUBLISHABLE_KEY, authorization:"Bearer " + accessToken}
+  });
+  if (!authResponse.ok) return json({error:"Your sign-in session is invalid or expired."}, 401);
+  const sender = await authResponse.json();
+  const serviceHeaders = {
+    apikey:env.SUPABASE_SERVICE_ROLE_KEY,
+    authorization:"Bearer " + env.SUPABASE_SERVICE_ROLE_KEY
+  };
+  const membersResponse = await fetch(
+    SUPABASE_URL + "/rest/v1/nd_conversation_members?select=user_id&conversation_id=eq." + encodeURIComponent(conversationId),
+    {headers:serviceHeaders}
+  );
+  if (!membersResponse.ok) return json({error:"Could not verify this conversation."}, 502);
+  const members = await membersResponse.json();
+  if (!Array.isArray(members) || !members.some(member => member.user_id === sender.id)) {
+    return json({error:"You are not a member of this conversation."}, 403);
+  }
+  const recipientIds = members.map(member => member.user_id).filter(id => id !== sender.id);
+  if (!recipientIds.length) return json({ok:true,sent:0});
+  const idList = "(" + recipientIds.join(",") + ")";
+  const [tokensResponse, profileResponse] = await Promise.all([
+    fetch(SUPABASE_URL + "/rest/v1/nd_device_tokens?select=token,user_id&user_id=in." + encodeURIComponent(idList), {headers:serviceHeaders}),
+    fetch(SUPABASE_URL + "/rest/v1/nd_profiles?select=call_id,display_name&user_id=eq." + encodeURIComponent(sender.id), {headers:serviceHeaders})
+  ]);
+  if (!tokensResponse.ok) return json({error:"Could not load registered devices."}, 502);
+  const tokens = await tokensResponse.json();
+  const profileRows = profileResponse.ok ? await profileResponse.json() : [];
+  const profile = profileRows[0] || {};
+  let account;
+  try { account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON); }
+  catch { return json({error:"Firebase server credentials are not valid JSON."}, 503); }
+  if (!account.project_id || !account.client_email || !account.private_key) {
+    return json({error:"Firebase service account is missing required fields."}, 503);
+  }
+  const title = type === "call" ? "Incoming ND CALL" : "New ND CALL message";
+  const displayName = String(profile.display_name || "Your contact").slice(0, 80);
+  const notificationBody = type === "call"
+    ? displayName + " is calling you. Open ND CALL to answer."
+    : displayName + " sent you a message.";
+  const pushData = {
+    type,
+    conversation_id:conversationId,
+    caller_id:String(profile.call_id || ""),
+    url:"/nd-tools/nd-call.html"
+  };
+  const results = await Promise.all((tokens || []).map(row => sendFcm(account, row.token, {
+    title, body:notificationBody
+  }, pushData)));
+  return json({ok:true,sent:results.filter(Boolean).length,devices:tokens.length});
+}
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -8,7 +143,7 @@ function json(data, status = 200) {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, POST, OPTIONS",
-      "access-control-allow-headers": "Content-Type",
+      "access-control-allow-headers": "Authorization, Content-Type",
       "cache-control": "no-store"
     }
   });
@@ -35,7 +170,7 @@ export default {
         headers: {
           "access-control-allow-origin": "*",
           "access-control-allow-methods": "GET, POST, OPTIONS",
-          "access-control-allow-headers": "Content-Type",
+          "access-control-allow-headers": "Authorization, Content-Type",
           "access-control-max-age": "86400"
         }
       });
@@ -84,6 +219,14 @@ export default {
       } catch (error) {
         console.error("TURN credentials request failed:", error);
         return json({ error: "Could not reach the TURN relay provider." }, 502);
+      }
+    }
+
+    if (url.pathname === "/nd-call/push" && request.method === "POST") {
+      try { return await handleNdCallPush(request, env); }
+      catch (error) {
+        console.error("ND CALL push error:", error);
+        return json({error:"ND CALL notification service is temporarily unavailable."}, 502);
       }
     }
 
