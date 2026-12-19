@@ -44,7 +44,12 @@ async function setupNativePush() {
     if (permission.receive !== "granted") { status("Allow notifications in Android settings to receive ND CALL alerts."); return; }
     await PushNotifications.addListener("registration", token => saveToken(token.value, "android"));
     await PushNotifications.addListener("registrationError", error => status("Push registration failed: " + (error?.error || "Unknown error")));
-    await PushNotifications.addListener("pushNotificationReceived", notification => status(notification?.title ? "Notification: " + notification.title : "New ND CALL notification received."));
+    await PushNotifications.addListener("pushNotificationReceived", notification => {
+      const data = notification?.data || {};
+      if (data.type === "call") window.ND_CALL_START_RINGTONE?.();
+      else window.ND_CALL_MESSAGE_TONE?.();
+      status(notification?.title ? "Notification: " + notification.title : "New ND CALL notification received.");
+    });
     await PushNotifications.addListener("pushNotificationActionPerformed", action => openNotificationTarget(action?.notification?.data || {}));
     await PushNotifications.register();
     status("Setting up ND CALL notifications…");
@@ -73,12 +78,19 @@ async function setupWebPush() {
     if (!token) { status("Could not register this browser for push notifications. Refresh and try again."); return; }
     await saveToken(token, "web");
     onMessage(messaging, payload => {
+      const kind = payload.data?.type;
+      if (kind === "call") window.ND_CALL_START_RINGTONE?.();
+      else window.ND_CALL_MESSAGE_TONE?.();
       const title = payload.notification?.title || "ND CALL";
       const body = payload.notification?.body || "You have a new notification.";
       if (document.visibilityState === "visible") {
         if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-          const notification = new Notification(title, { body, icon: "/nd-tools/nd-tools-favicon-512.png", tag: "nd-call-" + (payload.data?.conversation_id || "alert") });
-          notification.onclick = () => { window.focus(); openNotificationTarget(payload.data || {}); notification.close(); };
+          const data = payload.data || {};
+          const notification = window.NDDesktopNotifications
+            ? null
+            : new Notification(title, { body, icon: "/nd-tools/nd-tools-favicon-512.png", tag: "nd-call-" + (data.conversation_id || "alert"), requireInteraction: data.type === "call" });
+          if (window.NDDesktopNotifications) window.NDDesktopNotifications.show(title, body, data);
+          if (notification) notification.onclick = () => { window.focus(); openNotificationTarget(data); notification.close(); };
         }
       }
     });
@@ -92,8 +104,7 @@ async function startPushForSignedInUser() {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user) return;
   if (Capacitor.isNativePlatform()) await setupNativePush();
-  else if (!navigator.userAgent.includes("NDToolsElectron")) await setupWebPush();
-  else status("Windows app notifications require the desktop push integration; browser push is enabled on supported web browsers.");
+  else await setupWebPush();
 }
 startPushForSignedInUser();
 supabase.auth.onAuthStateChange((_event, session) => { if (session?.user) startPushForSignedInUser(); });
