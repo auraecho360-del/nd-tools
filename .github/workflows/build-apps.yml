@@ -61,7 +61,7 @@ jobs:
           java-version: 21
       - name: Install Capacitor
         run: |
-          npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 @capacitor/push-notifications@^7
+          npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 @capacitor/push-notifications@^7 @capacitor/browser@^7 @capacitor/app@^7
       - name: Generate Android project
         run: npx cap add android
       - name: Add Firebase Android configuration
@@ -89,16 +89,29 @@ jobs:
           PY
       - name: Sync Android project
         run: npx cap sync android
-      - name: Add camera and microphone permissions
+      - name: Add camera, microphone and Google OAuth app-link permissions
         run: |
           python - <<'PY'
           from pathlib import Path
+          import xml.etree.ElementTree as ET
           path = Path("android/app/src/main/AndroidManifest.xml")
-          xml = path.read_text()
-          marker = '<uses-permission android:name="android.permission.CAMERA" />'
-          if marker not in xml:
-              xml = xml.replace('<application', marker + '\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <application', 1)
-          path.write_text(xml)
+          tree = ET.parse(path)
+          root = tree.getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          existing = {item.get(android + "name") for item in root.findall("uses-permission")}
+          for permission in ["android.permission.CAMERA", "android.permission.RECORD_AUDIO"]:
+              if permission not in existing:
+                  ET.SubElement(root, "uses-permission", {android + "name": permission})
+          activity = next((item for item in root.iter("activity") if item.get(android + "name", "").endswith("MainActivity")), None)
+          if activity is None:
+              raise SystemExit("Capacitor MainActivity was not found in AndroidManifest.xml")
+          if not any(data.get(android + "scheme") == "ndtools" for intent in activity.findall("intent-filter") for data in intent.findall("data")):
+              intent = ET.SubElement(activity, "intent-filter")
+              ET.SubElement(intent, "action", {android + "name": "android.intent.action.VIEW"})
+              ET.SubElement(intent, "category", {android + "name": "android.intent.category.DEFAULT"})
+              ET.SubElement(intent, "category", {android + "name": "android.intent.category.BROWSABLE"})
+              ET.SubElement(intent, "data", {android + "scheme": "ndtools", android + "host": "login-callback"})
+          tree.write(path, encoding="utf-8", xml_declaration=True)
           PY
       - name: Set Android version
         run: |
