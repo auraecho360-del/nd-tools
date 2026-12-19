@@ -237,3 +237,33 @@ body.nd-app{background:#071b22;color:#e9edef}
 .auth-gate-status{min-height:20px;margin-bottom:0}
 body.auth-locked{overflow:hidden}
 @media(max-width:600px){.app-topbar{gap:7px}.top-account-id{gap:5px;padding:6px 7px}.top-account-id span{font-size:8px;letter-spacing:.5px}.top-account-id strong{font-size:11px;letter-spacing:1px}.auth-gate-card{padding:25px 18px}}
+
+/* Call choice and compact WhatsApp-like chat navigation */
+.wa-back-chats{display:none;border:0;background:transparent;color:#dce7e9;font-size:23px;cursor:pointer}
+.wa-call-choice{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:#02090dcc;backdrop-filter:blur(8px)}
+.wa-call-choice[hidden]{display:none}
+.wa-call-choice-card{position:relative;width:min(430px,100%);padding:27px;border:1px solid #31534e;border-radius:18px;background:#12232a;box-shadow:0 24px 80px #0009}
+.wa-call-choice-card h2{margin:8px 0;font-size:25px}
+.wa-call-choice-card p{color:#aebfc2;font-size:13px}
+.wa-call-choice-close{position:absolute;right:14px;top:12px;border:0;background:transparent;color:#c8d6d8;font-size:26px;cursor:pointer}
+.wa-call-choice-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.wa-call-choice-actions button{display:grid;justify-items:center;gap:8px;min-height:130px;padding:16px;border:1px solid #31534e;border-radius:13px;background:#1b3539;color:#e9edef;cursor:pointer}
+.wa-call-choice-actions button:hover{border-color:#00a884;background:#21453f}
+.wa-call-choice-actions button span{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#00a884;color:#06352b;font-size:23px}
+.wa-call-choice-actions button small{color:#9fb2b4}
+.call-live-controls{display:flex;gap:9px;margin-top:12px}
+.call-live-controls .btn{flex:1}
+#view-calls .end-btn{width:auto;margin-top:0}
+@media(max-width:760px){
+ .wa-chat-layout{display:block;height:100%;position:relative}
+ .wa-chat-list-panel{height:100%;border-right:0}
+ .wa-chat-panel{display:none;position:absolute;inset:0;z-index:3}
+ #view-chats.chat-open .wa-chat-list-panel{display:none}
+ #view-chats.chat-open .wa-chat-panel{display:flex}
+ .wa-back-chats{display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px}
+ .wa-active-chat-head{gap:8px;padding:10px}
+ .wa-chat-call{min-height:36px;padding:7px 12px}
+ .call-live-controls{flex-wrap:wrap}
+ .call-live-controls .btn{min-width:calc(50% - 6px)}
+}
+@media(max-width:380px){.wa-call-choice-actions{grid-template-columns:1fr}.wa-call-choice-actions button{min-height:100px}}
