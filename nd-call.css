@@ -360,7 +360,7 @@ body.nd-call-stage-open{overflow:hidden!important}
 /* Multi-provider ND CALL sign-in form */
 .auth-login-card{max-height:min(92svh,850px);overflow:auto}
 .auth-provider-button,.auth-secondary-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:44px;margin-top:9px;padding:10px 14px;border:1px solid #40565d;border-radius:9px;background:#1b3037;color:#edf6f6;font-weight:750;cursor:pointer}
-.ms-logo{font-size:20px;color:#56a5ff}
+
 .auth-divider{display:flex;align-items:center;gap:12px;margin:17px 0;color:#82999d;font-size:10px;font-weight:800;letter-spacing:1.2px}
 .auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:#30464c}
 .email-auth-form{display:grid;gap:8px;text-align:left}
