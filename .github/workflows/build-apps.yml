@@ -5,13 +5,17 @@ on:
   push:
     branches: [main]
     paths:
-      - "package.json"
+      - "*.html"
+      - "*.js"
+      - "*.css"
+      - "*.json"
+      - "nd-call*"
+      - "supabase/**"
+      - "favicon*"
+      - "nd-tools-favicon*"
       - "electron/**"
       - "worker/src/index.js"
-      - "capacitor.config.json"
       - "www/**"
-      - "download.html"
-      - "downloader.html"
       - ".github/workflows/build-apps.yml"
 
 permissions:
@@ -62,6 +66,10 @@ jobs:
         run: npx cap add android
       - name: Sync Android project
         run: npx cap sync android
+      - name: Set Android version
+        run: |
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
       - name: Build installable APK
         working-directory: android
         run: ./gradlew assembleDebug
@@ -93,6 +101,7 @@ jobs:
           name: ND TOOLS Build ${{ github.run_number }}
           body: |
             Official ND TOOLS installers for Windows and Android.
+            Website features are loaded from the official ND TOOLS website.
             ND AI Windows and Android downloads are published independently.
           files: release-assets/*
           fail_on_unmatched_files: true
