@@ -1,4 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { Capacitor } from "https://esm.sh/@capacitor/core@7";
+import { Browser } from "https://esm.sh/@capacitor/browser@7?deps=@capacitor/core@7";
+import { App } from "https://esm.sh/@capacitor/app@7?deps=@capacitor/core@7";
 
 const SUPABASE_URL = "https://uphuqwvhnocdjgadwuxt.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mbiE6GAxAPqosTHeqn5Fhw_Xlkh0K2y";
@@ -263,15 +266,51 @@ async function handleSession(session) {
   }
 }
 
+let nativeOAuthListenerReady = false;
+async function prepareNativeOAuthReturn() {
+  if (!Capacitor.isNativePlatform() || nativeOAuthListenerReady) return;
+  nativeOAuthListenerReady = true;
+  await App.addListener("appUrlOpen", async ({ url }) => {
+    if (!url || !url.startsWith("ndtools://login-callback")) return;
+    try {
+      const callback = new URL(url);
+      const code = callback.searchParams.get("code");
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (error) throw error;
+      } else if (callback.searchParams.get("error_description")) {
+        throw new Error(callback.searchParams.get("error_description"));
+      }
+      await Browser.close().catch(() => {});
+    } catch (error) {
+      setAuthStatus("Google sign-in could not finish: " + (error.message || String(error)));
+    }
+  });
+}
+prepareNativeOAuthReturn().catch(error => console.warn("ND CALL native OAuth setup:", error));
+
 async function beginGoogleSignIn() {
   setAuthStatus("Opening Google sign-in…");
   const gateStatus = byId("authGateStatus");
   if (gateStatus) gateStatus.textContent = "Opening Google sign-in…";
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: window.location.origin + window.location.pathname }
-  });
-  if (error) {
+  try {
+    const nativeApp = Capacitor.isNativePlatform();
+    const electronApp = navigator.userAgent.includes("NDToolsElectron");
+    const redirectTo = nativeApp ? "ndtools://login-callback" : window.location.origin + window.location.pathname;
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo, skipBrowserRedirect: nativeApp || electronApp }
+    });
+    if (error) throw error;
+    if (nativeApp) {
+      await Browser.open({ url: data.url, presentationStyle: "popover" });
+      return;
+    }
+    if (electronApp && data.url) {
+      window.location.assign(data.url);
+      return;
+    }
+  } catch (error) {
     setAuthStatus("Google sign-in error: " + error.message);
     showAuthGate(true, "Google sign-in failed: " + error.message + " Please try again.");
   }
