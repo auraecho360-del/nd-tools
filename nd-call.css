@@ -273,3 +273,7 @@ body.auth-locked{overflow:hidden}
 .wa-conversation-item{min-width:0}
 .wa-conversation-details{flex:1;min-width:0}
 .wa-conversation-details small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ND CALL camera switch control */
+#switchCamera{background:#263c43;border:1px solid #3a555d}
+@media(max-width:560px){.call-live-controls .btn{min-width:calc(50% - 6px)}}
