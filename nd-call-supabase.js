@@ -29,6 +29,7 @@ function showAuthGate(show, message) {
 function showSignedIn(user, profile) {
   showAuthGate(false);
   byId("topCallId").textContent = profile?.call_id || "Assigning…";
+  window.ND_CALL_PERMANENT_ID = profile?.call_id || null;
   byId("accountName").textContent = profile?.display_name || user.user_metadata?.full_name || "ND CALL user";
   byId("accountEmail").textContent = user.email || "Google account connected";
   byId("accountCallId").textContent = profile?.call_id || "Assigning…";
@@ -41,6 +42,7 @@ function showSignedIn(user, profile) {
 function showSignedOut() {
   showAuthGate(true, "Sign in with Google to unlock ND CALL.");
   byId("topCallId").textContent = "Sign in required";
+  window.ND_CALL_PERMANENT_ID = null; window.ND_CALL_ACTIVE_FRIEND_ID = null;
   byId("accountName").textContent = "ND CALL account";
   byId("accountEmail").textContent = "Sign in to sync your account and messages.";
   byId("accountCallId").textContent = "Not assigned";
@@ -53,6 +55,7 @@ function showSignedOut() {
   empty.textContent = "Sign in with Google to load your conversations.";
   byId("conversationList").append(empty);
   byId("activeChat").hidden = true;
+  byId("view-chats").classList.remove("chat-open");
   byId("chatPlaceholder").hidden = false;
   currentConversationId = null;
   if (messageChannel) supabase.removeChannel(messageChannel);
@@ -118,8 +121,11 @@ async function openConversation(conversationId, profile) {
   currentConversationId = conversationId;
   byId("chatPlaceholder").hidden = true;
   byId("activeChat").hidden = false;
+  byId("view-chats").classList.add("chat-open");
   byId("activeChatName").textContent = profile.display_name || "ND CALL user";
   byId("activeChatId").textContent = "ND CALL ID: " + profile.call_id;
+  window.ND_CALL_ACTIVE_FRIEND_ID = profile.call_id;
+  window.ND_CALL_PERMANENT_ID = profileCache.get(currentUser?.id)?.call_id || window.ND_CALL_PERMANENT_ID;
   await loadMessages();
   if (messageChannel) await supabase.removeChannel(messageChannel);
   messageChannel = supabase.channel("nd-call-messages-" + conversationId)
