@@ -58,7 +58,7 @@ async function sendFcm(account, token, notification, data) {
         android:{
           priority:"HIGH",
           ttl:"45s",
-          notification:{channel_id:"nd_call_calls", sound:"default", priority:"MAX", visibility:"PUBLIC"}
+          notification:{channel_id:"nd_call_calls", sound:"default", priority:"PRIORITY_MAX", visibility:"PUBLIC"}
         }
       }
     })
