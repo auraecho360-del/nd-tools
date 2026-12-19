@@ -11,6 +11,21 @@ function isTrustedSite(rawUrl) {
   }
 }
 
+function isAllowedOAuthNavigation(rawUrl) {
+  try {
+    const url = new URL(rawUrl);
+    const host = url.hostname.toLowerCase();
+    return url.protocol === "https:" && (
+      isTrustedSite(rawUrl) ||
+      host === "accounts.google.com" ||
+      host.endsWith(".google.com") ||
+      host === "uphuqwvhnocdjgadwuxt.supabase.co"
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
 function configureMediaPermissions() {
   const appSession = session.defaultSession;
   appSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
@@ -40,6 +55,7 @@ function createWindow() {
     }
   });
 
+  win.webContents.setUserAgent(win.webContents.getUserAgent() + " NDToolsElectron");
   win.webContents.setWindowOpenHandler(({ url }) => {
     try {
       const parsed = new URL(url);
@@ -52,7 +68,7 @@ function createWindow() {
 
   win.webContents.on("will-navigate", (event, url) => {
     try {
-      if (new URL(url).origin !== SITE_ORIGIN) {
+      if (!isAllowedOAuthNavigation(url)) {
         event.preventDefault();
         if (url.startsWith("https://")) shell.openExternal(url);
       }
