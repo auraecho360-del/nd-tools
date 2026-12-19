@@ -47,7 +47,7 @@ function showSignedIn(user, profile) {
   byId("topCallId").textContent = profile?.call_id || "Assigning…";
   window.ND_CALL_PERMANENT_ID = profile?.call_id || null;
   byId("accountName").textContent = profile?.display_name || user.user_metadata?.full_name || "ND CALL user";
-  byId("accountEmail").textContent = user.email || "Google account connected";
+  byId("accountEmail").textContent = user.email || "Account connected";
   byId("accountCallId").textContent = profile?.call_id || "Assigning…";
   byId("accountAvatar").textContent = (profile?.display_name || "ND").trim().slice(0, 2).toUpperCase();
   byId("googleSignIn").hidden = true;
@@ -56,7 +56,7 @@ function showSignedIn(user, profile) {
   if (profileId) profileId.textContent = profile?.call_id || "Not assigned";
 }
 function showSignedOut() {
-  showAuthGate(true, "Sign in with Google to unlock ND CALL.");
+  showAuthGate(true, "Sign in with Google, Microsoft or email to unlock ND CALL.");
   byId("topCallId").textContent = "Sign in required";
   window.ND_CALL_PERMANENT_ID = null; window.ND_CALL_ACTIVE_FRIEND_ID = null;
   byId("accountName").textContent = "ND CALL account";
@@ -68,7 +68,7 @@ function showSignedOut() {
   byId("conversationList").replaceChildren();
   const empty = document.createElement("p");
   empty.className = "wa-chat-empty";
-  empty.textContent = "Sign in with Google to load your conversations.";
+  empty.textContent = "Sign in to load your conversations.";
   byId("conversationList").append(empty);
   byId("activeChat").hidden = true;
   byId("view-chats").classList.remove("chat-open");
@@ -247,12 +247,12 @@ async function handleSession(session) {
   currentUser = session?.user || null;
   if (!currentUser) {
     showSignedOut();
-    setAuthStatus("Sign in with Google to use ND CALL messaging.");
+    setAuthStatus("Your ND CALL account is signed out.");
     return;
   }
   try {
     await loadProfile(currentUser);
-    setAuthStatus("Google account connected. Your permanent 6-digit ID is ready.");
+    setAuthStatus("Account connected. Your permanent 6-digit ID is ready.");
     await loadConversations();
     const incomingParams = new URLSearchParams(location.search);
     if (incomingParams.get("incoming") === "1") {
@@ -283,38 +283,71 @@ async function prepareNativeOAuthReturn() {
       }
       await Browser.close().catch(() => {});
     } catch (error) {
-      setAuthStatus("Google sign-in could not finish: " + (error.message || String(error)));
+      setAuthStatus("Account sign-in could not finish: " + (error.message || String(error)));
     }
   });
 }
 prepareNativeOAuthReturn().catch(error => console.warn("ND CALL native OAuth setup:", error));
 
-async function beginGoogleSignIn() {
-  setAuthStatus("Opening Google sign-in…");
+async function beginOAuthSignIn(provider, providerLabel) {
   const gateStatus = byId("authGateStatus");
-  if (gateStatus) gateStatus.textContent = "Opening Google sign-in…";
+  if (gateStatus) gateStatus.textContent = "Opening " + providerLabel + " sign-in…";
   try {
     const nativeApp = Capacitor.isNativePlatform();
     const electronApp = navigator.userAgent.includes("NDToolsElectron");
     const redirectTo = nativeApp ? "ndtools://login-callback" : window.location.origin + window.location.pathname;
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo, skipBrowserRedirect: nativeApp || electronApp }
-    });
+    const options = { redirectTo, skipBrowserRedirect: nativeApp || electronApp };
+    if (provider === "azure") options.scopes = "email";
+    const { data, error } = await supabase.auth.signInWithOAuth({ provider, options });
     if (error) throw error;
-    if (nativeApp) {
-      await Browser.open({ url: data.url, presentationStyle: "popover" });
-      return;
-    }
-    if (electronApp && data.url) {
-      window.location.assign(data.url);
-      return;
-    }
+    if (nativeApp && data.url) { await Browser.open({ url: data.url, presentationStyle: "popover" }); return; }
+    if (electronApp && data.url) { window.location.assign(data.url); return; }
   } catch (error) {
-    setAuthStatus("Google sign-in error: " + error.message);
-    showAuthGate(true, "Google sign-in failed: " + error.message + " Please try again.");
+    showAuthGate(true, providerLabel + " sign-in failed: " + error.message + ". Check that this provider is enabled in Supabase.");
   }
 }
+async function beginGoogleSignIn() { return beginOAuthSignIn("google", "Google"); }
+async function beginMicrosoftSignIn() { return beginOAuthSignIn("azure", "Microsoft"); }
+byId("microsoftSignIn").addEventListener("click", beginMicrosoftSignIn);
+byId("emailAuthForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const email = byId("authEmail").value.trim();
+  const password = byId("authPassword").value;
+  const status = byId("authGateStatus");
+  status.textContent = "Signing in…";
+  try {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    status.textContent = "Signed in successfully.";
+  } catch (error) {
+    status.textContent = "Email sign-in failed: " + error.message;
+  }
+});
+byId("emailSignUp").addEventListener("click", async () => {
+  const email = byId("authEmail").value.trim();
+  const password = byId("authPassword").value;
+  const status = byId("authGateStatus");
+  if (!email || password.length < 8) { status.textContent = "Enter a valid email and a password with at least 8 characters."; return; }
+  status.textContent = "Creating your account…";
+  try {
+    const redirectTo = window.location.origin + window.location.pathname;
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
+    if (error) throw error;
+    status.textContent = data.session ? "Account created. You are signed in." : "Account created. Check your email to confirm your address before signing in.";
+  } catch (error) { status.textContent = "Account creation failed: " + error.message; }
+});
+byId("emailReset").addEventListener("click", async () => {
+  const email = byId("authEmail").value.trim();
+  const status = byId("authGateStatus");
+  if (!email) { status.textContent = "Enter your email address first."; return; }
+  status.textContent = "Sending password reset email…";
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+    if (error) throw error;
+    status.textContent = "If this email is registered, a password reset link will be sent.";
+  } catch (error) { status.textContent = "Password reset request failed: " + error.message; }
+});
+
 byId("googleSignIn").addEventListener("click", beginGoogleSignIn);
 byId("authGateSignIn").addEventListener("click", beginGoogleSignIn);
 byId("googleSignOut").addEventListener("click", async () => {
