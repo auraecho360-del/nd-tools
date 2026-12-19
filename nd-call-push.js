@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { Capacitor } from "https://esm.sh/@capacitor/core@7";
 import { PushNotifications } from "https://esm.sh/@capacitor/push-notifications@7?deps=@capacitor/core@7";
+import { LocalNotifications } from "https://esm.sh/@capacitor/local-notifications@7?deps=@capacitor/core@7";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging.js";
 
@@ -55,7 +56,16 @@ async function setupNativePush() {
       const data = notification?.data || {};
       if (data.type === "call") window.ND_CALL_START_RINGTONE?.();
       else window.ND_CALL_MESSAGE_TONE?.();
-      status(notification?.title ? "Notification: " + notification.title : "New ND CALL notification received.");
+      const title = notification?.title || (data.type === "call" ? "Incoming ND CALL" : "New ND CALL message");
+      const body = notification?.body || (data.type === "call" ? "Someone is calling you." : "You have a new message.");
+      LocalNotifications.schedule({ notifications: [{
+        id: Math.floor(Date.now() % 2147483000),
+        title, body,
+        channelId: data.type === "call" ? "nd_call_calls" : "nd_call_messages",
+        sound: "default",
+        extra: data
+      }] }).catch(error => console.warn("ND CALL local notification:", error));
+      status(title);
     });
     await PushNotifications.addListener("pushNotificationActionPerformed", action => openNotificationTarget(action?.notification?.data || {}));
     await PushNotifications.register();
