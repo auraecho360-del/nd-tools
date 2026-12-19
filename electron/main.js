@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, session, ipcMain } = require("electron");
+const { app, BrowserWindow, shell, session, ipcMain, Notification } = require("electron");
 const { autoUpdater } = require("electron-updater");
 
 const SITE_URL = "https://auraecho360-del.github.io/nd-tools/";
@@ -40,6 +40,17 @@ autoUpdater.on("update-not-available", () => sendUpdateStatus({state:"not-availa
 autoUpdater.on("download-progress", progress => sendUpdateStatus({state:"progress",percent:progress.percent}));
 autoUpdater.on("update-downloaded", info => sendUpdateStatus({state:"downloaded",version:info.version}));
 autoUpdater.on("error", error => sendUpdateStatus({state:"error",message:error.message}));
+ipcMain.on("nd-call-desktop-notification", (event, payload = {}) => {
+  const title = String(payload.title || "ND CALL").slice(0, 80);
+  const body = String(payload.body || "You have a new notification.").slice(0, 180);
+  if (!Notification.isSupported()) return;
+  const notification = new Notification({ title, body, silent: false, urgency: payload.data?.type === "call" ? "critical" : "normal" });
+  notification.on("click", () => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); win.webContents.send("nd-call-notification-click", payload.data || {}); }
+  });
+  notification.show();
+});
 ipcMain.handle("nd-update-check", async () => {
   if (!app.isPackaged) return {state:"development"};
   return autoUpdater.checkForUpdates();
