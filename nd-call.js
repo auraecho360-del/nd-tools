@@ -72,6 +72,14 @@
   document.body.appendChild(callStage);
   const callVideoGrid = document.querySelector("#view-calls .video-grid");
   const callControls = document.querySelector("#view-calls .call-live-controls");
+  // Keep incoming-call UI above every ND CALL view, including an open chat.
+  const incomingPopup = $("incomingBox");
+  if (incomingPopup) {
+    incomingPopup.classList.add("nd-incoming-call-popup");
+    incomingPopup.setAttribute("role", "alertdialog");
+    incomingPopup.setAttribute("aria-live", "assertive");
+    document.body.appendChild(incomingPopup);
+  }
   const callStageSurface = $("ndCallStageSurface");
   const callStageControls = $("ndCallStageControls");
   if (callVideoGrid) callStage.insertBefore(callVideoGrid, callStageSurface);
