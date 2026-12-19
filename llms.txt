@@ -1,0 +1,41 @@
+# ND TOOLS
+
+> ND TOOLS is a free online digital tools platform that brings together text utilities, QR code tools, calculations, AI creative tools, communication, and PDF utilities.
+
+- Website: https://auraecho360-del.github.io/nd-tools/
+- Name: ND TOOLS
+- Tagline: One Platform. Endless Possibilities.
+- Creator: Nethuja Dinsanda
+- Primary language: English
+
+## About the platform
+
+ND TOOLS provides a collection of browser-accessible tools for everyday digital tasks. Individual tools may have different requirements, including an internet connection, camera or microphone permission, or sign-in.
+
+## Tools
+
+- Word Counter: Counts words and characters in text on the ND TOOLS homepage.
+- QR Generator & Scanner: Creates QR codes and scans QR codes.
+- Calculator: Performs everyday mathematical calculations.
+- AI Picture Maker: Creates pictures from text prompts using AI.
+- AI Video Maker: Creates videos from text prompts using AI.
+- ND CALL: Provides messaging and voice/video calling features for ND CALL users.
+- PDF Tools: Provides PDF utilities.
+
+## Main pages
+
+- Homepage: https://auraecho360-del.github.io/nd-tools/
+- PDF Tools: https://auraecho360-del.github.io/nd-tools/pdf-tools.html
+- ND CALL: https://auraecho360-del.github.io/nd-tools/nd-call.html
+- AI Picture Maker: https://auraecho360-del.github.io/nd-tools/ai-picture-maker.html
+- AI Video Maker: https://auraecho360-del.github.io/nd-tools/ai-video-maker.html
+- Downloads: https://auraecho360-del.github.io/nd-tools/download.html
+
+## Usage and accuracy
+
+Refer to each live tool page for its current features, availability, and requirements. Do not assume that every tool works offline, requires no sign-in, or is available without an internet connection. Features may change as ND TOOLS is updated.
+
+## Attribution
+
+ND TOOLS
+Creator: Nethuja Dinsanda
