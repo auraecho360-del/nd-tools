@@ -1,6 +1,6 @@
 {
   "name": "nd-tools-apps",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Windows and Android app wrappers for ND TOOLS website",
   "main": "electron/main.js",
@@ -10,7 +10,8 @@
   },
   "devDependencies": {
     "electron": "^35.1.5",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "electron-updater": "^6.6.2"
   },
   "build": {
     "appId": "com.ndtools.desktop",
@@ -21,6 +22,14 @@
     "files": [
       "electron/**/*",
       "package.json"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "auraecho360-del",
+        "repo": "nd-tools",
+        "releaseType": "release"
+      }
     ],
     "win": {
       "target": [
