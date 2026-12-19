@@ -12,9 +12,19 @@
 <body class="nd-app">
   <header class="app-topbar">
     <a class="brand" href="/nd-tools/"><span class="brand-mark">ND</span><span>ND CALL</span></a>
-    <a class="back-link" href="/nd-tools/">Back to ND TOOLS</a>
+    <div class="top-account-id" aria-live="polite"><span>YOUR ND CALL ID</span><strong id="topCallId">Sign in required</strong></div><a class="back-link" href="/nd-tools/">Back to ND TOOLS</a>
   </header>
 
+  <section class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authGateTitle">
+    <div class="auth-gate-card">
+      <div class="auth-gate-mark">ND</div>
+      <span class="wa-kicker">WELCOME TO ND CALL</span>
+      <h1 id="authGateTitle">Sign in to continue</h1>
+      <p>Sign in with your Google Account to use chats, contacts and calls. Your permanent 6-digit ND CALL ID will appear at the top.</p>
+      <button class="wa-primary auth-gate-button" id="authGateSignIn" type="button">Continue with Google</button>
+      <p class="auth-gate-status" id="authGateStatus" role="status">Checking your account…</p>
+    </div>
+  </section>
   <main class="wa-shell">
     <aside class="wa-sidebar">
       <div class="wa-side-head">
