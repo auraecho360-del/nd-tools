@@ -18,7 +18,11 @@ messaging.onBackgroundMessage(payload => {
     icon: "/nd-tools/nd-tools-favicon-512.png",
     badge: "/nd-tools/favicon.ico",
     tag: "nd-call-" + (payload.data?.conversation_id || "alert"),
-    data: payload.data || {}
+    data: payload.data || {},
+    requireInteraction: payload.data?.type === "call",
+    renotify: true,
+    silent: false,
+    vibrate: payload.data?.type === "call" ? [500, 250, 500, 250, 900] : [180, 100, 180]
   };
   self.registration.showNotification(title, options);
 });
