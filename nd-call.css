@@ -277,3 +277,34 @@ body.auth-locked{overflow:hidden}
 /* ND CALL camera switch control */
 #switchCamera{background:#263c43;border:1px solid #3a555d}
 @media(max-width:560px){.call-live-controls .btn{min-width:calc(50% - 6px)}}
+
+
+/* Full-screen immersive call experience */
+body.nd-call-stage-open{overflow:hidden!important}
+.nd-call-stage{position:fixed;inset:0;z-index:20000;display:none;background:#03080d;color:#fff;overflow:hidden}
+.nd-call-stage.active{display:flex;flex-direction:column}
+.nd-call-stage-top{position:absolute;z-index:4;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 18px 12px;background:linear-gradient(#000b,transparent);font-size:12px;font-weight:800;letter-spacing:1px;pointer-events:none}
+.nd-call-stage-top button{pointer-events:auto;width:42px;height:42px;border:1px solid #ffffff40;border-radius:50%;background:#17232bbd;color:white;font-size:25px;cursor:pointer}
+.nd-call-stage .video-grid{position:absolute;inset:0;display:block;gap:0}
+.nd-call-stage .video-card{position:absolute;inset:0;width:100%;height:100%;min-height:0;aspect-ratio:auto;border:0;border-radius:0;background:#020609}
+.nd-call-stage #remoteVideo{width:100%;height:100%;object-fit:contain;background:#020609}
+.nd-call-stage .video-card:has(#localVideo){inset:auto 16px 100px auto;width:clamp(104px,22vw,210px);height:auto;aspect-ratio:3/4;border:2px solid #ffffffa8;border-radius:15px;box-shadow:0 8px 30px #0009;z-index:2}
+.nd-call-stage #localVideo{width:100%;height:100%;object-fit:cover}
+.nd-call-stage .video-card:has(#localVideo) .video-label{font-size:9px}
+.nd-call-stage .video-card:has(#remoteVideo){inset:0}
+.nd-call-stage .video-card:has(#remoteVideo) .video-label{top:calc(58px + env(safe-area-inset-top));bottom:auto}
+.nd-call-stage .video-placeholder{background:#07131a;color:#d3e0e5;font-size:clamp(15px,3vw,22px)}
+.nd-call-stage-surface{position:absolute;z-index:1;inset:55px 0 95px;width:100%;border:0;background:transparent;cursor:pointer}
+.nd-call-stage-controls{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:18px 14px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000d 28%);opacity:0;transform:translateY(18px);pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+.nd-call-stage.controls-visible .nd-call-stage-controls{opacity:1;transform:translateY(0);pointer-events:auto}
+.nd-call-stage .call-live-controls{display:flex;justify-content:center;gap:12px;max-width:760px;margin:0 auto}
+.nd-call-stage .call-live-controls .btn{flex:0 1 170px;min-height:52px;border-radius:28px;font-size:13px;box-shadow:0 5px 20px #0005}
+.nd-call-stage .call-live-controls #endCall{background:#dc3545}
+.nd-call-stage .call-live-controls .is-off{background:#8b2934;border-color:#f07b83}
+@media(max-width:600px){
+ .nd-call-stage .video-card:has(#localVideo){right:12px;bottom:116px;width:clamp(92px,27vw,130px);border-radius:12px}
+ .nd-call-stage .call-live-controls{gap:7px;flex-wrap:wrap}
+ .nd-call-stage .call-live-controls .btn{flex:1 1 calc(50% - 7px);min-width:0;min-height:48px;padding:9px 8px;font-size:12px}
+ .nd-call-stage-controls{padding-inline:12px}
+}
+@media(prefers-reduced-motion:reduce){.nd-call-stage-controls{transition:none}}
