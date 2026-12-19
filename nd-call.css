@@ -308,3 +308,50 @@ body.nd-call-stage-open{overflow:hidden!important}
  .nd-call-stage-controls{padding-inline:12px}
 }
 @media(prefers-reduced-motion:reduce){.nd-call-stage-controls{transition:none}}
+
+
+/* Incoming call alert stays visible above Chats, Contacts and Calls. */
+.incoming.nd-incoming-call-popup{
+  position:fixed!important;
+  top:max(12px,env(safe-area-inset-top))!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:translateX(-50%);
+  z-index:30001!important;
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  width:min(620px,calc(100% - 24px));
+  margin:0!important;
+  padding:15px 17px;
+  border:1px solid #46d6ad;
+  border-radius:15px;
+  background:linear-gradient(135deg,#123b35,#172b49);
+  color:#fff;
+  box-shadow:0 14px 48px #000b,0 0 0 1px #46d6ad22;
+  animation:ndIncomingDrop .24s ease-out;
+}
+.incoming.nd-incoming-call-popup[hidden]{display:none!important}
+.nd-incoming-call-popup #incomingText{font-weight:800;line-height:1.45}
+.nd-incoming-call-popup .incoming-actions{display:flex;flex:0 0 auto;gap:9px}
+.nd-incoming-call-popup .incoming-actions .btn{min-width:92px}
+@keyframes ndIncomingDrop{
+  from{opacity:0;transform:translate(-50%,-14px)}
+  to{opacity:1;transform:translate(-50%,0)}
+}
+@media(max-width:600px){
+  .incoming.nd-incoming-call-popup{
+    align-items:stretch;
+    flex-direction:column;
+    gap:10px;
+    padding:13px;
+  }
+  .nd-incoming-call-popup .incoming-actions{width:100%}
+  .nd-incoming-call-popup .incoming-actions .btn{flex:1;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .incoming.nd-incoming-call-popup{animation:none}
+}
