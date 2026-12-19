@@ -267,3 +267,9 @@ body.auth-locked{overflow:hidden}
  .call-live-controls .btn{min-width:calc(50% - 6px)}
 }
 @media(max-width:380px){.wa-call-choice-actions{grid-template-columns:1fr}.wa-call-choice-actions button{min-height:100px}}
+
+.wa-conversation-details .wa-conversation-preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:205px;color:#b1c0c4;font-size:11px}
+.wa-conversation-details .wa-conversation-meta{color:#71868c;font-size:10px}
+.wa-conversation-item{min-width:0}
+.wa-conversation-details{flex:1;min-width:0}
+.wa-conversation-details small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
