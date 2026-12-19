@@ -19,7 +19,16 @@ function setAuthStatus(message) {
 function showView(name) {
   document.querySelector('[data-view="' + name + '"]')?.click();
 }
+function showAuthGate(show, message) {
+  const gate = byId("authGate");
+  if (gate) gate.hidden = !show;
+  const status = byId("authGateStatus");
+  if (status && message) status.textContent = message;
+  document.body.classList.toggle("auth-locked", show);
+}
 function showSignedIn(user, profile) {
+  showAuthGate(false);
+  byId("topCallId").textContent = profile?.call_id || "Assigning…";
   byId("accountName").textContent = profile?.display_name || user.user_metadata?.full_name || "ND CALL user";
   byId("accountEmail").textContent = user.email || "Google account connected";
   byId("accountCallId").textContent = profile?.call_id || "Assigning…";
@@ -30,6 +39,8 @@ function showSignedIn(user, profile) {
   if (profileId) profileId.textContent = profile?.call_id || "Not assigned";
 }
 function showSignedOut() {
+  showAuthGate(true, "Sign in with Google to unlock ND CALL.");
+  byId("topCallId").textContent = "Sign in required";
   byId("accountName").textContent = "ND CALL account";
   byId("accountEmail").textContent = "Sign in to sync your account and messages.";
   byId("accountCallId").textContent = "Not assigned";
@@ -205,14 +216,21 @@ async function handleSession(session) {
   }
 }
 
-byId("googleSignIn").addEventListener("click", async () => {
+async function beginGoogleSignIn() {
   setAuthStatus("Opening Google sign-in…");
+  const gateStatus = byId("authGateStatus");
+  if (gateStatus) gateStatus.textContent = "Opening Google sign-in…";
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: window.location.origin + window.location.pathname }
   });
-  if (error) setAuthStatus("Google sign-in error: " + error.message);
-});
+  if (error) {
+    setAuthStatus("Google sign-in error: " + error.message);
+    showAuthGate(true, "Google sign-in failed: " + error.message + " Please try again.");
+  }
+}
+byId("googleSignIn").addEventListener("click", beginGoogleSignIn);
+byId("authGateSignIn").addEventListener("click", beginGoogleSignIn);
 byId("googleSignOut").addEventListener("click", async () => {
   const { error } = await supabase.auth.signOut();
   if (error) setAuthStatus("Sign-out error: " + error.message);
