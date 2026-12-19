@@ -222,3 +222,18 @@ body.nd-app{background:#071b22;color:#e9edef}
  .wa-message-list{padding:12px}
  .wa-message-form{padding:8px}
 }
+
+/* Mandatory Google sign-in gate and permanent account ID */
+.top-account-id{display:flex;align-items:center;gap:9px;padding:7px 12px;border:1px solid #31534e;border-radius:10px;background:#0b211f}
+.top-account-id span{color:#9db7b0;font-size:9px;font-weight:800;letter-spacing:1.1px}
+.top-account-id strong{color:#5de0c0;font-size:14px;font-variant-numeric:tabular-nums;letter-spacing:1.5px;white-space:nowrap}
+.auth-gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:rgba(2,9,13,.88);backdrop-filter:blur(10px)}
+.auth-gate[hidden]{display:none!important}
+.auth-gate-card{width:min(430px,100%);padding:30px 25px;text-align:center;background:#111f26;border:1px solid #31534e;border-radius:20px;box-shadow:0 25px 90px #0009}
+.auth-gate-mark{display:grid;place-items:center;width:66px;height:66px;margin:0 auto 20px;border-radius:20px;background:linear-gradient(135deg,#00a884,#087e75);font-size:25px;font-weight:900}
+.auth-gate-card h1{margin:10px 0;font-size:26px}
+.auth-gate-card>p{color:#aebac0;font-size:13px;line-height:1.7}
+.auth-gate-button{width:100%;min-height:48px;margin-top:12px}
+.auth-gate-status{min-height:20px;margin-bottom:0}
+body.auth-locked{overflow:hidden}
+@media(max-width:600px){.app-topbar{gap:7px}.top-account-id{gap:5px;padding:6px 7px}.top-account-id span{font-size:8px;letter-spacing:.5px}.top-account-id strong{font-size:11px;letter-spacing:1px}.auth-gate-card{padding:25px 18px}}
