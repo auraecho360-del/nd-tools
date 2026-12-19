@@ -1,6 +1,6 @@
 {
   "name": "nd-tools-apps",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Windows and Android app wrappers for ND TOOLS website",
   "main": "electron/main.js",
