@@ -45,23 +45,26 @@ async function getFirebaseAccessToken(account) {
   firebaseTokenCache = {token:data.access_token, expiresAt:Date.now() + Number(data.expires_in || 3600) * 1000};
   return data.access_token;
 }
-async function sendFcm(account, token, notification, data) {
+async function sendFcm(account, token, platform, notification, data) {
   const accessToken = await getFirebaseAccessToken(account);
+  const message = { token, data };
+  if (platform === "web") {
+    message.webpush = {
+      headers: { Urgency: "high", TTL: "45" },
+      notification: { title: notification.title, body: notification.body, icon: "/nd-tools/nd-tools-favicon-512.png", badge: "/nd-tools/favicon.ico", tag: "nd-call-" + (data.conversation_id || "alert") },
+      fcm_options: { link: "https://auraecho360-del.github.io/nd-tools/nd-call.html?incoming=1&conversation=" + encodeURIComponent(data.conversation_id || "") }
+    };
+  } else {
+    message.notification = notification;
+    message.android = {
+      priority:"HIGH", ttl:"45s",
+      notification:{channel_id:"nd_call_calls", sound:"default", priority:"PRIORITY_MAX", visibility:"PUBLIC"}
+    };
+  }
   const response = await fetch("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(account.project_id) + "/messages:send", {
     method:"POST",
     headers:{authorization:"Bearer " + accessToken, "content-type":"application/json"},
-    body:JSON.stringify({
-      message:{
-        token,
-        notification,
-        data,
-        android:{
-          priority:"HIGH",
-          ttl:"45s",
-          notification:{channel_id:"nd_call_calls", sound:"default", priority:"PRIORITY_MAX", visibility:"PUBLIC"}
-        }
-      }
-    })
+    body:JSON.stringify({ message })
   });
   if (!response.ok) {
     const detail = await response.text();
@@ -106,7 +109,7 @@ async function handleNdCallPush(request, env) {
   if (!recipientIds.length) return json({ok:true,sent:0});
   const idList = "(" + recipientIds.join(",") + ")";
   const [tokensResponse, profileResponse] = await Promise.all([
-    fetch(SUPABASE_URL + "/rest/v1/nd_device_tokens?select=token,user_id&user_id=in." + encodeURIComponent(idList), {headers:serviceHeaders}),
+    fetch(SUPABASE_URL + "/rest/v1/nd_device_tokens?select=token,user_id,platform&user_id=in." + encodeURIComponent(idList), {headers:serviceHeaders}),
     fetch(SUPABASE_URL + "/rest/v1/nd_profiles?select=call_id,display_name&user_id=eq." + encodeURIComponent(sender.id), {headers:serviceHeaders})
   ]);
   if (!tokensResponse.ok) return json({error:"Could not load registered devices."}, 502);
@@ -130,7 +133,7 @@ async function handleNdCallPush(request, env) {
     caller_id:String(profile.call_id || ""),
     url:"/nd-tools/nd-call.html"
   };
-  const results = await Promise.all((tokens || []).map(row => sendFcm(account, row.token, {
+  const results = await Promise.all((tokens || []).map(row => sendFcm(account, row.token, row.platform || "android", {
     title, body:notificationBody
   }, pushData)));
   return json({ok:true,sent:results.filter(Boolean).length,devices:tokens.length});
