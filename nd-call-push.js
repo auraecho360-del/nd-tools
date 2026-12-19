@@ -34,11 +34,18 @@ async function setupNativePush() {
   if (!Capacitor.isNativePlatform() || pushSetupStarted) return;
   pushSetupStarted = true;
   try {
-    await PushNotifications.createChannel({
-      id: "nd_call_calls", name: "ND CALL alerts",
-      description: "Incoming ND CALL and message notifications",
-      importance: 5, visibility: 1, sound: "default", vibration: true
-    }).catch(() => {});
+    await Promise.all([
+      PushNotifications.createChannel({
+        id: "nd_call_calls", name: "Incoming calls",
+        description: "Incoming ND CALL ringing alerts",
+        importance: 5, visibility: 1, sound: "default", vibration: true
+      }),
+      PushNotifications.createChannel({
+        id: "nd_call_messages", name: "ND CALL messages",
+        description: "New ND CALL chat messages",
+        importance: 4, visibility: 1, sound: "default", vibration: true
+      })
+    ]).catch(() => {});
     let permission = await PushNotifications.checkPermissions();
     if (permission.receive !== "granted") permission = await PushNotifications.requestPermissions();
     if (permission.receive !== "granted") { status("Allow notifications in Android settings to receive ND CALL alerts."); return; }
@@ -77,6 +84,7 @@ async function setupWebPush() {
     const token = await getToken(messaging, { vapidKey: VAPID_PUBLIC_KEY, serviceWorkerRegistration: registration });
     if (!token) { status("Could not register this browser for push notifications. Refresh and try again."); return; }
     await saveToken(token, "web");
+    window.NDDesktopNotifications?.onClick?.(data => openNotificationTarget(data));
     onMessage(messaging, payload => {
       const kind = payload.data?.type;
       if (kind === "call") window.ND_CALL_START_RINGTONE?.();
