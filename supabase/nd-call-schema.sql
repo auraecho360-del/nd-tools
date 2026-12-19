@@ -135,12 +135,12 @@ language sql
 stable
 security definer
 set search_path = public
-as $
+as $$
   select exists (
     select 1 from public.nd_conversation_members
     where conversation_id = target_conversation and user_id = auth.uid()
   );
-$;
+$$;
 
 grant execute on function public.nd_is_conversation_member(uuid) to authenticated;
 
