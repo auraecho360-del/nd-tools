@@ -6,6 +6,54 @@
   let peerPromise = null, activeMode = "voice", localVideoTrack = null, cameraFacing = "user", cameraSwitchBusy = false;
   const TURN_CREDENTIALS_URL = "https://nd-tools.auraecho360.workers.dev/turn-credentials";
 
+  // Full-screen call stage shared by the website, Electron and Capacitor wrappers.
+  const callStage = document.createElement("section");
+  callStage.id = "ndCallStage";
+  callStage.className = "nd-call-stage";
+  callStage.setAttribute("aria-label", "Full-screen ND CALL");
+  callStage.innerHTML = '<div class="nd-call-stage-top"><span>ND CALL</span><span id="ndCallStageStatus">Connecting…</span><button type="button" id="ndCallFullscreen" aria-label="Toggle full screen">⛶</button></div><button type="button" class="nd-call-stage-surface" id="ndCallStageSurface" aria-label="Show call controls"></button><div class="nd-call-stage-controls" id="ndCallStageControls"></div>';
+  document.body.appendChild(callStage);
+  const callVideoGrid = document.querySelector("#view-calls .video-grid");
+  const callControls = document.querySelector("#view-calls .call-live-controls");
+  const callStageSurface = $("ndCallStageSurface");
+  const callStageControls = $("ndCallStageControls");
+  if (callVideoGrid) callStage.insertBefore(callVideoGrid, callStageSurface);
+  if (callControls) callStageControls.appendChild(callControls);
+  let callControlsTimer = null;
+  function showCallStage() {
+    callStage.classList.add("active", "controls-visible");
+    $("ndCallStageStatus").textContent = activeMode === "video" ? "Video call" : "Voice call";
+    document.body.classList.add("nd-call-stage-open");
+  }
+  function hideCallStage() {
+    callStage.classList.remove("active", "controls-visible");
+    document.body.classList.remove("nd-call-stage-open");
+    if (document.fullscreenElement === callStage) document.exitFullscreen?.().catch?.(()=>{});
+    if (callControlsTimer) clearTimeout(callControlsTimer);
+  }
+  function revealCallControls() {
+    callStage.classList.add("controls-visible");
+    if (callControlsTimer) clearTimeout(callControlsTimer);
+    callControlsTimer = setTimeout(() => {
+      if (activeCall) callStage.classList.remove("controls-visible");
+    }, 4500);
+  }
+  callStageSurface.addEventListener("click", revealCallControls);
+  callStage.addEventListener("click", event => {
+    if (event.target === callStage) revealCallControls();
+  });
+  $("ndCallFullscreen").addEventListener("click", event => {
+    event.stopPropagation();
+    if (!document.fullscreenElement) callStage.requestFullscreen?.().catch(()=>{});
+    else document.exitFullscreen?.().catch(()=>{});
+    revealCallControls();
+  });
+  callStageControls.addEventListener("click", event => event.stopPropagation());
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && callStage.classList.contains("active") && !document.fullscreenElement) revealCallControls();
+  });
+
+
   const setStatus = (message, online = false) => {
     statusText.textContent = message;
     statusDot.classList.toggle("online", online);
@@ -40,6 +88,7 @@
     $("remotePlaceholder").hidden = false;
   }
   function finishCall() {
+    hideCallStage();
     const call = activeCall; activeCall = null;
     if (call) call.close();
     clearRemoteMedia(); stopLocalMedia();
@@ -50,12 +99,13 @@
   }
   function bindCall(call, mode) {
     activeCall = call; activeMode = mode || call.metadata?.mode || "voice";
+    showCallStage();
     $("endCall").disabled = false;
     $("toggleMic").disabled = false; $("toggleCamera").disabled = false; $("switchCamera").disabled = !localVideoTrack;
     call.on("stream", showRemoteVideo);
     call.on("close", () => {
       if (activeCall === call) {
-        activeCall = null; clearRemoteMedia(); stopLocalMedia();
+        activeCall = null; hideCallStage(); clearRemoteMedia(); stopLocalMedia();
         $("endCall").disabled = true;
         setStatus("Call ended", !!peer?.open);
         setHelp("The call ended. Your camera and microphone are off.");
@@ -183,6 +233,7 @@
     if (!tracks.length) return;
     const enabled = !tracks[0].enabled; tracks.forEach(t=>t.enabled=enabled);
     $("toggleMic").textContent = enabled ? "Mute mic" : "Unmute mic";
+    $("toggleMic").classList.toggle("is-off", !enabled);
   });
   async function switchCamera() {
     if (!localStream || !localVideoTrack || cameraSwitchBusy) return;
@@ -233,6 +284,7 @@
     if (!localVideoTrack) { setHelp("Camera is not available on this device."); return; }
     const enabled = !localVideoTrack.enabled;
     localVideoTrack.enabled = enabled; setCameraState(enabled);
+    $("toggleCamera").classList.toggle("is-off", !enabled);
     $("toggleCamera").disabled = false;
   });
   $("endCall").addEventListener("click", finishCall);
