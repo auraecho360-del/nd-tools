@@ -23,7 +23,7 @@ button,input{font:inherit}
 .status-dot.online{background:#42d69a;box-shadow:0 0 12px #42d69a}
 .video-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .video-card{position:relative;min-width:0;aspect-ratio:16/9;min-height:150px;background:#050914;border:1px solid #31415f;border-radius:13px;overflow:hidden}
-.video-card video{display:block;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.video-card video{display:block;width:100%;height:100%;object-fit:cover;transform:none}
 .video-label{position:absolute;left:10px;bottom:9px;padding:5px 8px;border-radius:6px;background:#050914c9;font-size:10px;font-weight:800;letter-spacing:1px}
 .video-placeholder{position:absolute;inset:0;display:grid;place-items:center;padding:10px;color:#8c9ab5;font-size:13px;text-align:center;pointer-events:none}
 .enable-btn{width:100%;min-height:46px;margin-top:16px}
