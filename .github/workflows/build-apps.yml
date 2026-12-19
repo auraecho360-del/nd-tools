@@ -74,7 +74,7 @@ jobs:
           xml = path.read_text()
           marker = '<uses-permission android:name="android.permission.CAMERA" />'
           if marker not in xml:
-              xml = xml.replace('<application', marker + '\\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\\n    <application', 1)
+              xml = xml.replace('<application', marker + '\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <application', 1)
           path.write_text(xml)
           PY
       - name: Set Android version
