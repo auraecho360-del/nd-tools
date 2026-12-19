@@ -35,6 +35,17 @@
     @keyframes ndArrowBounce{0%,100%{transform:translateY(0);opacity:.75}50%{transform:translateY(12px);opacity:1}}
     @media(prefers-reduced-motion:reduce){.scroll-cue-arrow{animation:none}}
     footer{text-align:center;color:var(--muted);padding:34px 0 8px;font-size:.9rem}
+    .topup-card{margin-top:18px;background:linear-gradient(145deg,#18354a,#141d33);border:1px solid #2c6470;border-radius:20px;padding:24px;box-shadow:0 18px 50px #0003}
+    .topup-card h3{margin:0 0 6px;font-size:1.25rem}.topup-card>p{color:var(--muted);margin:0 0 16px}
+    .topup-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+    .topup-field{display:flex;flex-direction:column;gap:6px}.topup-field label{font-weight:700;font-size:.9rem}
+    .topup-field input{width:100%;padding:13px 14px;border:1px solid #40536d;border-radius:10px;background:#0c1527;color:var(--text);font:inherit}
+    .topup-field input:focus{outline:3px solid #6c8cff66;border-color:#9db4ff}
+    .topup-warning{padding:12px 14px;border:1px solid #8b6b36;border-radius:10px;background:#49381944;color:#ffe2a8;font-size:.88rem;margin:14px 0}
+    .topup-submit{margin-top:16px;max-width:240px;cursor:pointer}
+    .topup-result{margin-top:14px;padding:12px 14px;border-radius:10px;background:#122b35;border:1px solid #397080;color:#bcecf5;min-height:48px}
+    .topup-result:empty{display:none}
+
   </style>
 </head>
 <body>
@@ -84,6 +95,28 @@
         <div class="version" id="ndai-apk-version">Version 30 · Manual + automatic update checks</div>
       </section>
     </div>
+
+
+    <h2 class="section-title" id="dialog-ezcash">Dialog Scratch Card → eZ Cash (Demo)</h2>
+    <section class="topup-card" aria-labelledby="topup-title">
+      <h3 id="topup-title">Try the top-up demo</h3>
+      <p>මෙය ND TOOLS හි පරීක්ෂණ ආදර්ශයක් පමණයි. සැබෑ Dialog scratch card එකක් භාවිත නොකරන්න.</p>
+      <form id="topup-demo-form">
+        <div class="topup-form">
+          <div class="topup-field">
+            <label for="topup-demo-code">Demo card code</label>
+            <input id="topup-demo-code" name="demoCode" type="text" inputmode="text" autocomplete="off" placeholder="DEMO1234" maxlength="16" required aria-describedby="topup-warning">
+          </div>
+          <div class="topup-field">
+            <label for="topup-demo-number">Demo eZ Cash account number</label>
+            <input id="topup-demo-number" name="demoNumber" type="tel" inputmode="numeric" autocomplete="off" placeholder="07XXXXXXXX" pattern="07[0-9]{8}" maxlength="10" required>
+          </div>
+        </div>
+        <div class="topup-warning" id="topup-warning"><strong>ආරක්ෂක දැනුම්දීම:</strong> සැබෑ scratch-card PIN, OTP, මුරපද හෝ මුදල් මෙහි ඇතුළත් නොකරන්න. Demo code එක <strong>DEMO1234</strong> පමණයි. කිසිදු දත්තයක් server එකකට යවන්නේ හෝ ගබඩා කරන්නේ නැහැ; සැබෑ මුදල් මාරු වන්නේද නැහැ.</div>
+        <button class="button topup-submit" type="submit">Activate Demo</button>
+      </form>
+      <div class="topup-result" id="topup-demo-result" role="status" aria-live="polite"></div>
+    </section>
 
     <div class="note">Downloads are provided through official GitHub Releases. ND AI checks for updates whenever it opens and also includes a manual Check for Updates button. When an update is available, a notice appears for three seconds.</div>
     <footer>© ND TOOLS &amp; ND AI · Official Downloads</footer>
@@ -143,7 +176,25 @@
       } catch (_) {
         // Keep the verified fallback release links if GitHub's API is unavailable.
       }
+
     })();
+
+    // Local-only demonstration. It never sends or stores card/account details.
+    document.getElementById("topup-demo-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const code = document.getElementById("topup-demo-code").value.trim().toUpperCase();
+      const number = document.getElementById("topup-demo-number").value.trim();
+      const result = document.getElementById("topup-demo-result");
+      if (code !== "DEMO1234") {
+        result.textContent = "Demo code එක වැරදියි. පරීක්ෂණයට DEMO1234 පමණක් භාවිත කරන්න. සැබෑ PIN ඇතුළත් නොකරන්න.";
+        return;
+      }
+      if (!/^07[0-9]{8}$/.test(number)) {
+        result.textContent = "Demo eZ Cash අංකය 07XXXXXXXX ආකෘතියෙන් ඇතුළත් කරන්න.";
+        return;
+      }
+      result.textContent = "Demo සාර්ථකයි! මෙය පරීක්ෂණ ප්‍රතිඵලයක් පමණයි — eZ Cash වෙත මුදල් යවා නැහැ.";
+    });
   </script>
 </body>
 </html>
