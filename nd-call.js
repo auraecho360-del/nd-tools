@@ -52,7 +52,6 @@
     activeCall = call; activeMode = mode || call.metadata?.mode || "voice";
     $("endCall").disabled = false;
     $("toggleMic").disabled = false; $("toggleCamera").disabled = false;
-    $("toggleCamera").disabled = activeMode === "voice";
     call.on("stream", showRemoteVideo);
     call.on("close", () => {
       if (activeCall === call) {
