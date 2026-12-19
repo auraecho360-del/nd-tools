@@ -307,8 +307,6 @@ async function beginOAuthSignIn(provider, providerLabel) {
   }
 }
 async function beginGoogleSignIn() { return beginOAuthSignIn("google", "Google"); }
-async function beginMicrosoftSignIn() { return beginOAuthSignIn("azure", "Microsoft"); }
-byId("microsoftSignIn").addEventListener("click", beginMicrosoftSignIn);
 byId("emailAuthForm").addEventListener("submit", async event => {
   event.preventDefault();
   const email = byId("authEmail").value.trim();
