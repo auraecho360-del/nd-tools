@@ -1,5 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://auraecho360-del.github.io/nd-tools/</loc>
-  </url>
+  <url><loc>https://auraecho360-del.github.io/nd-tools/</loc></url>
+  <url><loc>https://auraecho360-del.github.io/nd-tools/pdf-tools.html</loc></url>
+  <url><loc>https://auraecho360-del.github.io/nd-tools/nd-call.html</loc></url>
+  <url><loc>https://auraecho360-del.github.io/nd-tools/ai-picture-maker.html</loc></url>
+  <url><loc>https://auraecho360-del.github.io/nd-tools/ai-video-maker.html</loc></url>
+  <url><loc>https://auraecho360-del.github.io/nd-tools/download.html</loc></url>
 </urlset>
