@@ -1,7 +1,27 @@
-const { app, BrowserWindow, shell } = require("electron");
+const { app, BrowserWindow, shell, session } = require("electron");
 
 const SITE_URL = "https://auraecho360-del.github.io/nd-tools/";
 const SITE_ORIGIN = new URL(SITE_URL).origin;
+
+function isTrustedSite(rawUrl) {
+  try {
+    return new URL(rawUrl).origin === SITE_ORIGIN;
+  } catch (_) {
+    return false;
+  }
+}
+
+function configureMediaPermissions() {
+  const appSession = session.defaultSession;
+  appSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
+    const requestUrl = details?.requestingUrl || webContents.getURL();
+    const allowed = permission === "media" && isTrustedSite(requestUrl);
+    callback(allowed);
+  });
+  appSession.setPermissionCheckHandler((webContents, permission, requestingOrigin) => {
+    return permission === "media" && isTrustedSite(requestingOrigin);
+  });
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -45,6 +65,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  configureMediaPermissions();
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
