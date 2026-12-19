@@ -61,11 +61,9 @@ jobs:
           java-version: 21
       - name: Install Capacitor
         run: |
-          npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
+          npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 @capacitor/push-notifications@^7
       - name: Generate Android project
         run: npx cap add android
-      - name: Install Firebase push plugin
-        run: npm install --no-save @capacitor/push-notifications@^7
       - name: Add Firebase Android configuration
         run: |
           mkdir -p android/app
@@ -78,14 +76,14 @@ jobs:
           app_text = app.read_text()
           if "com.google.gms.google-services" not in root_text:
               if "plugins {" in root_text:
-                  root_text = root_text.replace("plugins {", "plugins {\\n    id 'com.google.gms.google-services' version '4.4.2' apply false", 1)
+                  root_text = root_text.replace("plugins {", "plugins {\n    id 'com.google.gms.google-services' version '4.4.2' apply false", 1)
               else:
-                  root_text = "buildscript {\\n    dependencies {\\n        classpath 'com.google.gms:google-services:4.4.2'\\n    }\\n}\\n" + root_text
+                  root_text = "buildscript {\n    dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'\n    }\n}\n" + root_text
           if "com.google.gms.google-services" not in app_text:
               if "plugins {" in app_text:
-                  app_text = app_text.replace("plugins {", "plugins {\\n    id 'com.google.gms.google-services'", 1)
+                  app_text = app_text.replace("plugins {", "plugins {\n    id 'com.google.gms.google-services'", 1)
               else:
-                  app_text += "\\napply plugin: 'com.google.gms.google-services'\\n"
+                  app_text += "\napply plugin: 'com.google.gms.google-services'\n"
           root.write_text(root_text)
           app.write_text(app_text)
           PY
