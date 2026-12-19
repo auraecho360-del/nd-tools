@@ -17,7 +17,9 @@
   }
   function showRemoteVideo(stream) {
     remoteVideo.srcObject = stream;
-    $("remotePlaceholder").hidden = false;
+    const hasVideo = !!stream.getVideoTracks().some(track => track.enabled);
+    $("remotePlaceholder").textContent = hasVideo ? "" : "Voice call connected";
+    $("remotePlaceholder").hidden = hasVideo;
     remoteVideo.play().catch(() => {});
   }
   function setCameraState(on) {
