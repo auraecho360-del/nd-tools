@@ -12,6 +12,19 @@ let currentConversationId = null;
 let messageChannel = null;
 let profileCache = new Map();
 
+window.ND_CALL_SEND_PUSH = async (type, conversationId) => {
+  if (!conversationId) return;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) return;
+  const response = await fetch("https://nd-tools.auraecho360.workers.dev/nd-call/push", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
+    body: JSON.stringify({ type, conversation_id: conversationId })
+  });
+  if (!response.ok) throw new Error("Push notification request failed.");
+  return response.json();
+};
+
 function setAuthStatus(message) {
   const node = byId("authStatus");
   if (node) node.textContent = message;
@@ -138,6 +151,7 @@ async function loadConversations() {
 }
 async function openConversation(conversationId, profile) {
   currentConversationId = conversationId;
+  window.ND_CALL_ACTIVE_CONVERSATION_ID = conversationId;
   byId("chatPlaceholder").hidden = true;
   byId("activeChat").hidden = false;
   byId("view-chats").classList.add("chat-open");
@@ -224,6 +238,7 @@ async function sendMessage(event) {
     return;
   }
   input.value = "";
+  window.ND_CALL_SEND_PUSH("message", currentConversationId).catch(error => console.warn("ND CALL message push:", error));
 }
 async function handleSession(session) {
   currentUser = session?.user || null;
@@ -236,6 +251,10 @@ async function handleSession(session) {
     await loadProfile(currentUser);
     setAuthStatus("Google account connected. Your permanent 6-digit ID is ready.");
     await loadConversations();
+    if (new URLSearchParams(location.search).get("incoming") === "1") {
+      showView("calls");
+      window.ND_CALL_WAKE_ON_OPEN?.().catch(error => console.warn("ND CALL wake:", error));
+    }
   } catch (error) {
     setAuthStatus("Account setup is not ready. Run the ND CALL SQL in Supabase, then sign in again. " + error.message);
   }
