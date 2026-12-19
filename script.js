@@ -53,34 +53,84 @@ themeToggle.addEventListener("click", function () {
 
 const toolSearch = document.getElementById("toolSearch");
 const searchForm = document.getElementById("searchForm");
-const toolCards = document.querySelectorAll(".tool-card");
+const toolsGrid = document.querySelector(".tools-grid");
+const toolCards = Array.from(document.querySelectorAll(".tool-card"));
 const noResults = document.getElementById("noResults");
+const originalToolOrder = new Map(
+    toolCards.map(function (card, index) {
+        return [card, index];
+    })
+);
+
+// Prioritize exact and close matches, while still allowing a one-letter match.
+function getToolMatchScore(query, card) {
+    const searchableText = (
+        (card.dataset.name || "") + " " +
+        (card.querySelector("h3")?.textContent || "") + " " +
+        (card.querySelector("p")?.textContent || "")
+    ).toLocaleLowerCase();
+
+    if (!query) return 0;
+    if (searchableText === query) return 1200;
+    if (searchableText.startsWith(query)) return 1100;
+
+    const exactPosition = searchableText.indexOf(query);
+    if (exactPosition !== -1) return 1000 - Math.min(exactPosition, 100);
+
+    // Ordered partial matching also helps with small spelling mistakes.
+    let cursor = 0;
+    let orderedMatches = 0;
+    for (const character of query) {
+        const nextPosition = searchableText.indexOf(character, cursor);
+        if (nextPosition !== -1) {
+            orderedMatches++;
+            cursor = nextPosition + 1;
+        }
+    }
+    if (orderedMatches === query.length) return 800;
+
+    // If even one character matches, include the card with a lower score.
+    const uniqueCharacters = Array.from(new Set(Array.from(query)));
+    const matchedCharacters = uniqueCharacters.filter(function (character) {
+        return searchableText.includes(character);
+    }).length;
+    if (matchedCharacters === 0) return -1;
+
+    return 100 + (matchedCharacters / uniqueCharacters.length) * 100 +
+        Math.min(matchedCharacters, 20);
+}
 
 function searchTools() {
-    const searchText = toolSearch.value.toLowerCase().trim();
-
-    let foundTools = 0;
-
-    toolCards.forEach(function (card) {
-        const toolName = card.dataset.name.toLowerCase();
-        const cardText = card.textContent.toLowerCase();
-
-        const matches =
-            searchText === "" ||
-            toolName.includes(searchText) ||
-            cardText.includes(searchText);
-
-        card.hidden = !matches;
-
-        if (matches) {
-            foundTools++;
-        }
+    const searchText = toolSearch.value.toLocaleLowerCase().trim();
+    const rankedCards = toolCards.map(function (card) {
+        return {
+            card: card,
+            score: searchText ? getToolMatchScore(searchText, card) : 0
+        };
     });
 
-    noResults.hidden = foundTools !== 0;
+    rankedCards.sort(function (a, b) {
+        return searchText
+            ? b.score - a.score || originalToolOrder.get(a.card) - originalToolOrder.get(b.card)
+            : originalToolOrder.get(a.card) - originalToolOrder.get(b.card);
+    });
 
+    let foundTools = 0;
+    rankedCards.forEach(function (item) {
+        const matches = searchText !== "" && item.score >= 0;
+        item.card.hidden = searchText
+            ? !matches
+            : item.card.hasAttribute("data-search-only");
+        if (!item.card.hidden && searchText) foundTools++;
+    });
+
+    rankedCards.forEach(function (item) {
+        toolsGrid.appendChild(item.card);
+    });
+
+    noResults.hidden = !searchText || foundTools !== 0;
     noResults.textContent = foundTools === 0
-        ? "No matching tools found."
+        ? "No matching tools or downloads found."
         : "";
 }
 
