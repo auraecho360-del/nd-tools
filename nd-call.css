@@ -355,3 +355,19 @@ body.nd-call-stage-open{overflow:hidden!important}
 @media(prefers-reduced-motion:reduce){
   .incoming.nd-incoming-call-popup{animation:none}
 }
+
+
+/* Multi-provider ND CALL sign-in form */
+.auth-login-card{max-height:min(92svh,850px);overflow:auto}
+.auth-provider-button,.auth-secondary-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:44px;margin-top:9px;padding:10px 14px;border:1px solid #40565d;border-radius:9px;background:#1b3037;color:#edf6f6;font-weight:750;cursor:pointer}
+.ms-logo{font-size:20px;color:#56a5ff}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:17px 0;color:#82999d;font-size:10px;font-weight:800;letter-spacing:1.2px}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:#30464c}
+.email-auth-form{display:grid;gap:8px;text-align:left}
+.email-auth-form label{margin-top:4px;color:#cbd8da;font-size:12px;font-weight:700}
+.email-auth-form input{width:100%;min-height:44px;padding:11px 12px;border:1px solid #40565d;border-radius:9px;background:#09171c;color:#fff}
+.email-auth-form input:focus-visible,.auth-provider-button:focus-visible,.auth-secondary-button:focus-visible,.auth-reset-button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.email-auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:7px}
+.email-auth-actions .wa-primary,.email-auth-actions .auth-secondary-button{margin:0;min-height:43px;padding:9px 8px;font-size:12px}
+.auth-reset-button{justify-self:center;margin:7px 0 0;border:0;background:transparent;color:#5de0c0;font-size:12px;cursor:pointer}
+@media(max-height:720px){.auth-login-card{padding:18px;}.auth-login-card .auth-gate-mark{width:48px;height:48px;margin-bottom:10px}}
