@@ -1,0 +1,37 @@
+{
+  "project_info": {
+    "project_number": "424356946169",
+    "project_id": "nd-call-10424",
+    "storage_bucket": "nd-call-10424.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:424356946169:android:fa57c007ceccea3f8c4228",
+        "android_client_info": { "package_name": "com.ndtools.apP" }
+      },
+      "oauth_client": [],
+      "api_key": [{ "current_key": "AIzaSyBwSpWct7Tvrdx5rSVIhteMY7rx2CYxbvY" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:424356946169:android:ed0f9c5b115b7ebb8c4228",
+        "android_client_info": { "package_name": "com.ndtools.app" }
+      },
+      "oauth_client": [],
+      "api_key": [{ "current_key": "AIzaSyBwSpWct7Tvrdx5rSVIhteMY7rx2CYxbvY" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:424356946169:android:9861a480c00b202c8c4228",
+        "android_client_info": { "package_name": "com.ndtools.ndcall" }
+      },
+      "oauth_client": [],
+      "api_key": [{ "current_key": "AIzaSyBwSpWct7Tvrdx5rSVIhteMY7rx2CYxbvY" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}
