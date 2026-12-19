@@ -11,6 +11,14 @@ const desktopUpdater = {
   }
 };
 contextBridge.exposeInMainWorld("NDDesktopUpdater", desktopUpdater);
+contextBridge.exposeInMainWorld("NDDesktopNotifications", {
+  show: (title, body, data) => ipcRenderer.send("nd-call-desktop-notification", { title, body, data }),
+  onClick: callback => {
+    const listener = (_event, data) => callback(data || {});
+    ipcRenderer.on("nd-call-notification-click", listener);
+    return () => ipcRenderer.removeListener("nd-call-notification-click", listener);
+  }
+});
 
 window.addEventListener("DOMContentLoaded", () => {
   const style = document.createElement("style");
