@@ -16,13 +16,26 @@
   </header>
 
   <section class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authGateTitle">
-    <div class="auth-gate-card">
+    <div class="auth-gate-card auth-login-card">
       <div class="auth-gate-mark">ND</div>
       <span class="wa-kicker">WELCOME TO ND CALL</span>
       <h1 id="authGateTitle">Sign in to continue</h1>
-      <p>Sign in with your Google Account to use chats, contacts and calls. Your permanent 6-digit ND CALL ID will appear at the top.</p>
+      <p>Sign in to use chats, contacts and calls. Your permanent 6-digit ND CALL ID will appear at the top.</p>
       <button class="wa-primary auth-gate-button" id="authGateSignIn" type="button">Continue with Google</button>
-      <p class="auth-gate-status" id="authGateStatus" role="status">Checking your account…</p>
+      <button class="auth-provider-button" id="microsoftSignIn" type="button"><span class="ms-logo" aria-hidden="true">▦</span> Continue with Microsoft</button>
+      <div class="auth-divider"><span>OR USE EMAIL</span></div>
+      <form id="emailAuthForm" class="email-auth-form">
+        <label for="authEmail">Email address</label>
+        <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="254">
+        <label for="authPassword">Password</label>
+        <input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters" minlength="8" required>
+        <div class="email-auth-actions">
+          <button class="wa-primary" id="emailLogin" type="submit">Sign in</button>
+          <button class="auth-secondary-button" id="emailSignUp" type="button">Create account</button>
+        </div>
+        <button class="auth-reset-button" id="emailReset" type="button">Forgot password?</button>
+      </form>
+      <p class="auth-gate-status" id="authGateStatus" role="status" aria-live="polite">Checking your account…</p>
     </div>
   </section>
   <main class="wa-shell">
