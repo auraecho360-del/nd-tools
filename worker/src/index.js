@@ -51,14 +51,14 @@ async function sendFcm(account, token, platform, notification, data) {
   if (platform === "web") {
     message.webpush = {
       headers: { Urgency: "high", TTL: "45" },
-      notification: { title: notification.title, body: notification.body, icon: "/nd-tools/nd-tools-favicon-512.png", badge: "/nd-tools/favicon.ico", tag: "nd-call-" + (data.conversation_id || "alert") },
+      notification: { title: notification.title, body: notification.body, icon: "/nd-tools/nd-tools-favicon-512.png", badge: "/nd-tools/favicon.ico", tag: "nd-call-" + (data.conversation_id || "alert"), requireInteraction: data.type === "call", renotify: true, silent: false, vibrate: data.type === "call" ? [500,250,500,250,900] : [180,100,180] },
       fcm_options: { link: "https://auraecho360-del.github.io/nd-tools/nd-call.html?incoming=1&conversation=" + encodeURIComponent(data.conversation_id || "") }
     };
   } else {
     message.notification = notification;
     message.android = {
       priority:"HIGH", ttl:"45s",
-      notification:{channel_id:"nd_call_calls", sound:"default", priority:"PRIORITY_MAX", visibility:"PUBLIC"}
+      notification:{channel_id:data.type === "call" ? "nd_call_calls" : "nd_call_messages", sound:"default", priority:data.type === "call" ? "PRIORITY_MAX" : "PRIORITY_HIGH", visibility:"PUBLIC", tag:"nd-call-" + (data.conversation_id || data.type), default_vibrate_timings:true}
     };
   }
   const response = await fetch("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(account.project_id) + "/messages:send", {
