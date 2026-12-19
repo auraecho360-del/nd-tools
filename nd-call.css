@@ -371,3 +371,16 @@ body.nd-call-stage-open{overflow:hidden!important}
 .email-auth-actions .wa-primary,.email-auth-actions .auth-secondary-button{margin:0;min-height:43px;padding:9px 8px;font-size:12px}
 .auth-reset-button{justify-self:center;margin:7px 0 0;border:0;background:transparent;color:#5de0c0;font-size:12px;cursor:pointer}
 @media(max-height:720px){.auth-login-card{padding:18px;}.auth-login-card .auth-gate-mark{width:48px;height:48px;margin-bottom:10px}}
+
+
+/* Email verification confirmation popup */
+.email-verification-popup{position:fixed;inset:0;z-index:10020;display:grid;place-items:center;padding:18px;background:#02090ddd;backdrop-filter:blur(9px)}
+.email-verification-popup[hidden]{display:none!important}
+.email-verification-card{width:min(420px,100%);padding:28px 23px;text-align:center;border:1px solid #46d6ad;border-radius:19px;background:#12232a;color:#edf6f6;box-shadow:0 24px 80px #000b}
+.email-verification-icon{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 14px;border-radius:50%;background:#17483e;color:#6ce5c3;font-size:27px}
+.email-verification-card h2{margin:8px 0 10px;font-size:23px}
+.email-verification-card p{margin:0 0 19px;color:#b8c9cc;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.email-verification-card #openVerificationEmail{width:100%;min-height:46px}
+.email-verification-card .auth-reset-button{margin-top:14px}
+.email-verification-card button:focus-visible{outline:3px solid #ffd166;outline-offset:3px}
+.email-verification-card button:disabled{opacity:.6;cursor:wait}
