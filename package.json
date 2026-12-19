@@ -20,6 +20,7 @@
     },
     "files": [
       "electron/**/*",
+      "node_modules/**/*",
       "package.json"
     ],
     "publish": [
