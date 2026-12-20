@@ -4,23 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b1020">
-<title>ND Camera Repair & Diagnostics - ND TOOLS</title>
+<meta name="description" content="Use your Android phone browser to test front and rear cameras and create a private diagnostic report.">
+<title>ND Mobile Camera Diagnostics - ND TOOLS</title>
 <link rel="stylesheet" href="style.css">
 <style>
-.camera-wrap{max-width:920px;margin:55px auto;padding:0 18px}
-.camera-panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:clamp(20px,4vw,34px);box-shadow:0 18px 50px #0002}
-.camera-kicker{color:var(--primary);font-size:12px;font-weight:800;letter-spacing:2px}
-.camera-panel h1{font-size:clamp(27px,5vw,42px);margin:10px 0}
-.camera-lead,.camera-note{color:var(--muted);line-height:1.7}
-.camera-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:25px 0}
-.camera-step{padding:17px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
-.camera-step b{display:block;margin-bottom:7px}
-.camera-actions{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
-.camera-btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border:0;border-radius:9px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer}
-.camera-btn.secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}
-.camera-warning{padding:14px;border-left:4px solid #e6a23c;background:var(--surface);border-radius:8px;margin:18px 0}
-.camera-status{padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;white-space:pre-wrap;min-height:54px}
-.camera-list{color:var(--muted);line-height:1.8;padding-left:20px}
+.ndcam-wrap{max-width:900px;margin:35px auto;padding:0 16px 45px}
+.ndcam-panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:clamp(18px,4vw,32px);box-shadow:0 15px 45px #0002}
+.ndcam-kicker{font-size:12px;font-weight:800;letter-spacing:1.8px;color:var(--primary)}
+.ndcam-panel h1{font-size:clamp(27px,5vw,40px);margin:10px 0}
+.ndcam-muted{color:var(--muted);line-height:1.65}
+.ndcam-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.ndcam-btn{border:0;border-radius:10px;padding:12px 16px;background:var(--primary);color:white;font-weight:700;cursor:pointer}
+.ndcam-btn.alt{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.ndcam-btn:disabled{opacity:.5;cursor:not-allowed}
+.ndcam-status{padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere}
+.ndcam-video{display:block;width:100%;max-height:420px;min-height:190px;object-fit:contain;background:#080d18;border-radius:12px;margin-top:14px}
+.ndcam-note{padding:14px;border-left:4px solid #d69b35;background:var(--surface);border-radius:8px;margin:18px 0}
+.ndcam-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:20px 0}
+.ndcam-card{padding:15px;border:1px solid var(--border);background:var(--surface);border-radius:12px}
+.ndcam-card b{display:block;margin-bottom:6px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -28,38 +31,101 @@
 <a class="logo" href="index.html"><span class="logo-icon">ND</span> ND TOOLS</a>
 <a class="theme-toggle" href="index.html">← Back to Website</a>
 </div></header>
-<main class="camera-wrap">
-<section class="camera-panel">
-<div class="camera-kicker">ANDROID USB DIAGNOSTICS</div>
-<h1>📷 ND Camera Repair &amp; Diagnostics</h1>
-<p class="camera-lead">Check Android camera service information through ADB and create a report for troubleshooting. Designed for read-only diagnostics first.</p>
-<div class="camera-steps">
-<div class="camera-step"><b>1. Prepare your phone</b><p class="camera-note">Enable Developer options → USB debugging, connect by USB, unlock the phone and accept the debugging prompt.</p></div>
-<div class="camera-step"><b>2. Download the Windows checker</b><p class="camera-note">Save the diagnostic BAT file in the same folder as ADB, or make sure ADB is available in Windows PATH.</p></div>
-<div class="camera-step"><b>3. Run and review</b><p class="camera-note">Open the BAT file. It collects camera service and recent camera-related logs into a text report.</p></div>
+<main class="ndcam-wrap">
+<section class="ndcam-panel">
+<div class="ndcam-kicker">PHONE-ONLY • NO EXTRA APP • PRIVATE TEST</div>
+<h1>📷 ND Mobile Camera Diagnostics</h1>
+<p class="ndcam-muted">Open this page on the Android phone you want to test. Check whether the browser can access the front and rear cameras. Camera access is requested only when you press a test button.</p>
+<div class="ndcam-note"><b>Important — what this can and cannot do</b><p class="ndcam-muted">A website cannot repair a missing camera sensor, rewrite Samsung Camera HAL files, or install firmware. This tool performs a live camera-access test and gives safe next steps. It does not upload or save your camera image.</p></div>
+<div class="ndcam-actions">
+<button class="ndcam-btn" id="frontBtn" type="button">Test Front Camera</button>
+<button class="ndcam-btn alt" id="backBtn" type="button">Test Back Camera</button>
+<button class="ndcam-btn alt" id="stopBtn" type="button" disabled>Stop Camera</button>
 </div>
-<div class="camera-actions">
-<a class="camera-btn" href="nd-camera-diagnostics.bat" download>⬇ Download Windows Diagnostic Tool</a>
-<button class="camera-btn secondary" id="checklistBtn" type="button">Show connection checklist</button>
+<video id="preview" class="ndcam-video" autoplay playsinline muted hidden></video>
+<div id="status" class="ndcam-status" role="status" aria-live="polite">Ready. Choose Front Camera or Back Camera to begin.</div>
+<div class="ndcam-grid">
+<div class="ndcam-card"><b>1. Allow camera permission</b><p class="ndcam-muted">If your browser asks, choose Allow. Make sure the browser itself has Camera permission in Android Settings.</p></div>
+<div class="ndcam-card"><b>2. Try both cameras</b><p class="ndcam-muted">A successful preview means the browser can access that camera. It does not prove every app or camera feature works.</p></div>
+<div class="ndcam-card"><b>3. Save your report</b><p class="ndcam-muted">Download a text report containing test results and browser details. No photo or video is included.</p></div>
 </div>
-<div class="camera-warning"><b>Safety notice</b><p class="camera-note">This first release is diagnostic only. It does not flash firmware, root the phone, change system files, reset the device, or promise to repair a physically faulty camera. Never run unknown firmware or flashing tools.</p></div>
-<div id="checklist" class="camera-status" hidden>✓ Phone is unlocked<br>✓ USB debugging is enabled<br>✓ USB data cable is connected<br>✓ “Allow USB debugging” was accepted<br>✓ ADB is installed on the Windows laptop</div>
-<h2 style="margin:24px 0 10px">What the report checks</h2>
-<ul class="camera-list">
-<li>ADB connection and device model/build information.</li>
-<li>Registered camera devices and camera service state.</li>
-<li>Recent camera/HAL/sensor-related log messages.</li>
-<li>Useful evidence to distinguish app crashes from a missing camera device.</li>
-</ul>
-<p class="camera-note" style="margin-top:18px">The website cannot directly control Android's USB debugging interface in a normal browser. The Windows diagnostic file uses the official Android Debug Bridge already installed on your PC.</p>
-<div class="camera-actions"><a class="camera-btn secondary" href="index.html">Back to ND TOOLS</a></div>
+<div class="ndcam-actions">
+<button class="ndcam-btn alt" id="reportBtn" type="button">Download Diagnostic Report</button>
+</div>
+<h2>Safe steps if the front camera fails</h2>
+<ol class="ndcam-muted" style="line-height:1.8;padding-left:22px">
+<li>Close other apps that may be using the camera, then reload this page.</li>
+<li>Check Android Settings → Apps → your browser → Permissions → Camera → Allow.</li>
+<li>Restart the phone once and test again.</li>
+<li>If the front camera still cannot be opened here and Samsung Members also cannot detect it, the fault may be in the sensor, its connection, or device camera software. A web page cannot safely repair those components.</li>
+</ol>
+<p class="ndcam-muted">For your privacy, the camera stream stays inside this page. Press Stop Camera when finished. This tool requires a secure HTTPS connection.</p>
 </section>
 </main>
 <script>
-document.getElementById('checklistBtn').addEventListener('click',function(){
- const box=document.getElementById('checklist'); box.hidden=!box.hidden;
- this.textContent=box.hidden?'Show connection checklist':'Hide connection checklist';
-});
+(function(){
+ const video=document.getElementById('preview');
+ const status=document.getElementById('status');
+ const front=document.getElementById('frontBtn');
+ const back=document.getElementById('backBtn');
+ const stop=document.getElementById('stopBtn');
+ const report=document.getElementById('reportBtn');
+ let stream=null;
+ const results={front:'Not tested',back:'Not tested'};
+ let lastFacing='none';
+ function say(message){status.textContent=message;}
+ function stopCamera(){
+  if(stream){stream.getTracks().forEach(track=>track.stop());stream=null;}
+  video.srcObject=null;video.hidden=true;stop.disabled=true;
+ }
+ async function testCamera(facing){
+  stopCamera();lastFacing=facing;
+  say('Requesting '+(facing==='user'?'front':'rear')+' camera permission…');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+   const msg='Camera API is unavailable. Open this page in an updated browser over HTTPS.';
+   results[facing==='user'?'front':'back']='Unavailable: browser does not support camera access';
+   say(msg);return;
+  }
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:facing}}});
+   video.srcObject=stream;video.hidden=false;stop.disabled=false;
+   const track=stream.getVideoTracks()[0];
+   const settings=track.getSettings?track.getSettings():{};
+   const label=track.label||'Camera stream opened';
+   results[facing==='user'?'front':'back']='PASS — '+label+(settings.width?' ('+settings.width+'×'+settings.height+')':'');
+   say('SUCCESS: '+(facing==='user'?'Front':'Rear')+' camera opened in this browser.\n'+label+'\nKeep the page open to view the preview. This is a browser access test, not a full hardware certification.');
+  }catch(error){
+   const key=facing==='user'?'front':'back';
+   const msg=error&&error.name?error.name+': '+error.message:String(error);
+   results[key]='FAILED — '+msg;
+   let advice='Check browser camera permission and close other apps using the camera.';
+   if(error.name==='NotAllowedError'||error.name==='PermissionDeniedError')advice='Camera permission was denied or blocked. Allow camera access for your browser in Android Settings.';
+   if(error.name==='NotFoundError'||error.name==='OverconstrainedError')advice='The requested camera was not found or is not available to this browser.';
+   if(error.name==='NotReadableError')advice='The camera may be busy or unavailable to the browser. Close other apps and restart the phone before retesting.';
+   say('FAILED: '+(facing==='user'?'Front':'Rear')+' camera could not be opened.\n'+msg+'\n\nNext step: '+advice+'\nThis result alone cannot prove a physical sensor fault.');
+  }
+ }
+ front.addEventListener('click',()=>testCamera('user'));
+ back.addEventListener('click',()=>testCamera('environment'));
+ stop.addEventListener('click',()=>{stopCamera();say('Camera stopped.');});
+ report.addEventListener('click',()=>{
+  const content=[
+   'ND TOOLS — MOBILE CAMERA DIAGNOSTIC REPORT',
+   'Date: '+new Date().toISOString(),
+   'Device: '+(navigator.userAgent||'Unknown'),
+   'Secure context: '+(window.isSecureContext?'Yes':'No'),
+   'Front camera test: '+results.front,
+   'Rear camera test: '+results.back,
+   '',
+   'This report is a browser access test only. It does not diagnose all hardware faults and does not modify the phone.'
+  ].join('\n');
+  const blob=new Blob([content],{type:'text/plain'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='ND-Mobile-Camera-Report.txt';a.click();
+  URL.revokeObjectURL(url);
+ });
+ window.addEventListener('pagehide',stopCamera);
+})();
 </script>
 </body>
 </html>
