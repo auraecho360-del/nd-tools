@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>ND Camera Repair & Diagnostics - ND TOOLS</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.camera-wrap{max-width:920px;margin:55px auto;padding:0 18px}
+.camera-panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:clamp(20px,4vw,34px);box-shadow:0 18px 50px #0002}
+.camera-kicker{color:var(--primary);font-size:12px;font-weight:800;letter-spacing:2px}
+.camera-panel h1{font-size:clamp(27px,5vw,42px);margin:10px 0}
+.camera-lead,.camera-note{color:var(--muted);line-height:1.7}
+.camera-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:25px 0}
+.camera-step{padding:17px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.camera-step b{display:block;margin-bottom:7px}
+.camera-actions{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
+.camera-btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border:0;border-radius:9px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer}
+.camera-btn.secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.camera-warning{padding:14px;border-left:4px solid #e6a23c;background:var(--surface);border-radius:8px;margin:18px 0}
+.camera-status{padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;white-space:pre-wrap;min-height:54px}
+.camera-list{color:var(--muted);line-height:1.8;padding-left:20px}
+</style>
+</head>
+<body>
+<header class="header"><div class="container navbar">
+<a class="logo" href="index.html"><span class="logo-icon">ND</span> ND TOOLS</a>
+<a class="theme-toggle" href="index.html">← Back to Website</a>
+</div></header>
+<main class="camera-wrap">
+<section class="camera-panel">
+<div class="camera-kicker">ANDROID USB DIAGNOSTICS</div>
+<h1>📷 ND Camera Repair &amp; Diagnostics</h1>
+<p class="camera-lead">Check Android camera service information through ADB and create a report for troubleshooting. Designed for read-only diagnostics first.</p>
+<div class="camera-steps">
+<div class="camera-step"><b>1. Prepare your phone</b><p class="camera-note">Enable Developer options → USB debugging, connect by USB, unlock the phone and accept the debugging prompt.</p></div>
+<div class="camera-step"><b>2. Download the Windows checker</b><p class="camera-note">Save the diagnostic BAT file in the same folder as ADB, or make sure ADB is available in Windows PATH.</p></div>
+<div class="camera-step"><b>3. Run and review</b><p class="camera-note">Open the BAT file. It collects camera service and recent camera-related logs into a text report.</p></div>
+</div>
+<div class="camera-actions">
+<a class="camera-btn" href="nd-camera-diagnostics.bat" download>⬇ Download Windows Diagnostic Tool</a>
+<button class="camera-btn secondary" id="checklistBtn" type="button">Show connection checklist</button>
+</div>
+<div class="camera-warning"><b>Safety notice</b><p class="camera-note">This first release is diagnostic only. It does not flash firmware, root the phone, change system files, reset the device, or promise to repair a physically faulty camera. Never run unknown firmware or flashing tools.</p></div>
+<div id="checklist" class="camera-status" hidden>✓ Phone is unlocked<br>✓ USB debugging is enabled<br>✓ USB data cable is connected<br>✓ “Allow USB debugging” was accepted<br>✓ ADB is installed on the Windows laptop</div>
+<h2 style="margin:24px 0 10px">What the report checks</h2>
+<ul class="camera-list">
+<li>ADB connection and device model/build information.</li>
+<li>Registered camera devices and camera service state.</li>
+<li>Recent camera/HAL/sensor-related log messages.</li>
+<li>Useful evidence to distinguish app crashes from a missing camera device.</li>
+</ul>
+<p class="camera-note" style="margin-top:18px">The website cannot directly control Android's USB debugging interface in a normal browser. The Windows diagnostic file uses the official Android Debug Bridge already installed on your PC.</p>
+<div class="camera-actions"><a class="camera-btn secondary" href="index.html">Back to ND TOOLS</a></div>
+</section>
+</main>
+<script>
+document.getElementById('checklistBtn').addEventListener('click',function(){
+ const box=document.getElementById('checklist'); box.hidden=!box.hidden;
+ this.textContent=box.hidden?'Show connection checklist':'Hide connection checklist';
+});
+</script>
+</body>
+</html>
