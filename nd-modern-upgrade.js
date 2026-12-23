@@ -163,6 +163,18 @@
     };
   }
 
+  // Open the existing browser-only image editor from its searchable tool card.
+  const imageToolsLink = $("#openImageTools");
+  if (imageToolsLink) imageToolsLink.addEventListener("click", event => {
+    event.preventDefault();
+    const dialog = $(".nd-image-dialog");
+    if (dialog?.showModal) {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      toast("Image Tools are still loading. Please try again.");
+    }
+  });
+
   // Route known unfinished cards to the existing Coming Soon dialog.
   const comingDialog = $("#comingSoonDialog");
   const comingTitle = $("#comingSoonFeature");
