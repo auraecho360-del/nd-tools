@@ -652,9 +652,10 @@
   const audioWordsInput = $("#audioSpectrogramWords");
   const audioWordFlow = $("#audioWordFlow");
   let selectedAudioFile = null, audioObjectUrl = null;
-  let audioWordTokens = [];
+  let audioWordTokens = [], lastAudioWordIndex = -1;
   const renderAudioWordFlow = activeIndex => {
-    if (!audioWordFlow) return;
+    if (!audioWordFlow || activeIndex === lastAudioWordIndex) return;
+    lastAudioWordIndex = activeIndex;
     if (!audioWordTokens.length) {
       audioWordFlow.innerHTML = '<span class="nd-word-flow-empty">Add the matching words above to follow them with the audio.</span>';
       return;
@@ -973,6 +974,13 @@
   }
 
   // Preserve the user's reading position after file-picker changes and downloads.
+  let filePickerScrollSnapshot = null;
+  document.addEventListener("pointerdown", event => {
+    if (event.target instanceof HTMLInputElement && event.target.type === "file") filePickerScrollSnapshot = rememberScroll();
+  }, true);
+  document.addEventListener("focusin", event => {
+    if (event.target instanceof HTMLInputElement && event.target.type === "file") filePickerScrollSnapshot = rememberScroll();
+  }, true);
   const rememberScroll = () => {
     const dialog = document.querySelector("dialog[open] .nd-code-dialog-inner");
     return { x: window.scrollX, y: window.scrollY, dialog, dialogTop: dialog?.scrollTop || 0 };
@@ -985,7 +993,8 @@
   };
   document.addEventListener("change", event => {
     if (event.target instanceof HTMLInputElement && event.target.type === "file") {
-      const snapshot = rememberScroll();
+      const snapshot = filePickerScrollSnapshot || rememberScroll();
+      filePickerScrollSnapshot = null;
       restoreScroll(snapshot);
       setTimeout(() => restoreScroll(snapshot), 80);
     }
