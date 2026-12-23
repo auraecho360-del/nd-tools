@@ -426,6 +426,8 @@ generateQR.addEventListener("click", async function () {
             qrDownloadCanvas = output;
             const preview = document.createElement("img");
             preview.alt = "Customized QR code";
+            preview.width = 320;
+            preview.height = 320;
             preview.src = output.toDataURL("image/png");
             preview.style.cssText = "display:block;width:min(100%,320px);height:auto;margin:0 auto;background:#fff;padding:10px;border-radius:12px;";
             qrCodeOutput.appendChild(preview);
@@ -2131,6 +2133,8 @@ clearCalculator();
 
             image.src = page.image;
             image.alt = "Document page " + (index + 1);
+            image.width = page.width;
+            image.height = page.height;
 
             const label = document.createElement("span");
 
