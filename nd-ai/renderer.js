@@ -498,13 +498,13 @@ if (updateButton) {
 }
 
 
-/* Dismiss the branded launch screen after the ND AI workspace is ready. */
+/* Cinematic ND AI brand reveal — short intro, never a fake loading state. */
 (function(){
-  const splash = document.getElementById("ndLaunch");
-  if (!splash) return;
+  const intro = document.getElementById("ndCinematic");
+  if (!intro) return;
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.setTimeout(() => {
-    splash.classList.add("is-leaving");
-    window.setTimeout(() => splash.remove(), 700);
-  }, reduced ? 350 : 2300);
+    intro.classList.add("is-exiting");
+    window.setTimeout(() => intro.remove(), 900);
+  }, reduced ? 650 : 2850);
 })();
