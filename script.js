@@ -2381,3 +2381,32 @@ accessibilityStyle.textContent = `
 `;
 
 document.head.appendChild(accessibilityStyle);
+
+
+// =====================================
+// COMING SOON MODAL FOR UNFINISHED TOOLS
+// =====================================
+(function initComingSoonModal() {
+    const dialog = document.getElementById("comingSoonDialog");
+    const featureLabel = document.getElementById("comingSoonFeature");
+    const closeButton = document.getElementById("closeComingSoon");
+    if (!dialog || !featureLabel || !closeButton) return;
+
+    document.addEventListener("click", function (event) {
+        const link = event.target.closest("a.coming-soon-link");
+        if (!link) return;
+        event.preventDefault();
+        featureLabel.textContent = link.dataset.feature || "This feature";
+        if (typeof dialog.showModal === "function") dialog.showModal();
+        else dialog.setAttribute("open", "");
+    });
+
+    closeButton.addEventListener("click", function () {
+        if (typeof dialog.close === "function") dialog.close();
+        else dialog.removeAttribute("open");
+    });
+
+    dialog.addEventListener("click", function (event) {
+        if (event.target === dialog) dialog.close();
+    });
+})();
