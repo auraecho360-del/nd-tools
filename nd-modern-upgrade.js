@@ -473,61 +473,174 @@
   });
 
 
-  // Text-only Sound Painting: encode typed text as frequency bands and preview its spectrogram.
+  // Sound Painting: encode a typed word as tones in a WAV and calculate its preview from the WAV samples.
   const soundDialog = $("#soundPaintingDialog");
-  $("#openSoundPainting")?.addEventListener("click", event => { event.preventDefault(); soundDialog?.showModal?.(); });
+  $("#openSoundPainting")?.addEventListener("click", event => {
+    event.preventDefault();
+    soundDialog?.showModal?.();
+  });
   $("#closeSoundPainting")?.addEventListener("click", () => soundDialog?.close());
   $("#makeSoundPainting")?.addEventListener("click", () => {
-    const status=$("#soundPaintingStatus"), link=$("#soundPaintingDownload"), preview=$("#soundPaintingSpectrogram");
+    const status = $("#soundPaintingStatus");
+    const link = $("#soundPaintingDownload");
+    const preview = $("#soundPaintingSpectrogram");
     try {
-      const typed=$("#soundPaintingText")?.value.trim()||"";
-      if(!typed) throw new Error("Please type a word or short phrase first.");
-      if(!preview) throw new Error("Spectrogram preview is unavailable.");
-      const art=document.createElement("canvas"); art.width=240; art.height=90;
-      const a=art.getContext("2d",{willReadFrequently:true});
-      a.fillStyle="#000";a.fillRect(0,0,240,90);
-      a.fillStyle="#fff";a.textAlign="center";a.textBaseline="middle";a.font="bold 30px Arial";
-      let t=typed;while(a.measureText(t).width>226&&t.length>1)t=t.slice(0,-1);
-      a.fillText(t,120,45);
-      const pixels=a.getImageData(0,0,240,90).data;
-      const sampleRate=22050, samplesPerColumn=1102, columns=240, total=columns*samplesPerColumn;
-      const pcm=new Int16Array(total);
-      for(let x=0;x<columns;x++){
-        const tones=[];
-        for(let y=0;y<90;y++){
-          const i=(y*240+x)*4;
-          if(pixels[i]>100){const freq=300+(89-y)*(7700/89);tones.push(2*Math.PI*freq/sampleRate);}
+      const typed = $("#soundPaintingText")?.value.trim() || "";
+      if (!typed) throw new Error("Please type a word or short phrase first.");
+      if (!preview) throw new Error("Spectrogram preview is unavailable.");
+
+      // Rasterise the message. Bright pixels become audible frequency components.
+      const art = document.createElement("canvas");
+      art.width = 240;
+      art.height = 90;
+      const artCtx = art.getContext("2d", { willReadFrequently: true });
+      artCtx.fillStyle = "#000";
+      artCtx.fillRect(0, 0, art.width, art.height);
+      artCtx.fillStyle = "#fff";
+      artCtx.textAlign = "center";
+      artCtx.textBaseline = "middle";
+      artCtx.font = "bold 30px Arial";
+      let fitted = typed;
+      while (artCtx.measureText(fitted).width > 226 && fitted.length > 1) fitted = fitted.slice(0, -1);
+      artCtx.fillText(fitted, 120, 45);
+      const pixels = artCtx.getImageData(0, 0, art.width, art.height).data;
+
+      const sampleRate = 22050;
+      const columns = 240;
+      const samplesPerColumn = 1102;
+      const pcm = new Int16Array(columns * samplesPerColumn);
+      const toneSets = [];
+      for (let x = 0; x < columns; x++) {
+        const tones = [];
+        for (let y = 0; y < art.height; y++) {
+          if (pixels[(y * art.width + x) * 4] > 100) {
+            const frequency = 300 + (89 - y) * (7700 / 89);
+            tones.push(2 * Math.PI * frequency / sampleRate);
+          }
         }
-        for(let n=0;n<samplesPerColumn;n++){
-          let v=0;const sample=x*samplesPerColumn+n;
-          for(const w of tones)v+=Math.sin(w*sample);
-          const fade=Math.min(1,n/90,(samplesPerColumn-1-n)/90);
-          const norm=tones.length?Math.min(1,4/Math.sqrt(tones.length)):0;
-          pcm[sample]=Math.max(-32767,Math.min(32767,v*norm*fade*2600));
+        toneSets.push(tones);
+        const norm = tones.length ? Math.min(1, 2.2 / Math.sqrt(tones.length)) : 0;
+        for (let n = 0; n < samplesPerColumn; n++) {
+          let value = 0;
+          const absoluteSample = x * samplesPerColumn + n;
+          for (const omega of tones) value += Math.sin(omega * absoluteSample);
+          const edge = Math.min(1, n / 100, (samplesPerColumn - 1 - n) / 100);
+          pcm[absoluteSample] = Math.max(-32767, Math.min(32767, Math.round(value * norm * edge * 10500)));
         }
       }
-      // Draw a clear spectrogram-style preview matching the frequency bands encoded in the WAV.
-      const pctx=preview.getContext("2d");
-      pctx.fillStyle="#050817";pctx.fillRect(0,0,preview.width,preview.height);
-      pctx.imageSmoothingEnabled=false;
-      pctx.drawImage(art,24,12,preview.width-36,preview.height-42);
-      pctx.strokeStyle="rgba(255,255,255,.22)";pctx.lineWidth=1;
-      for(let i=0;i<=4;i++){const y=12+(preview.height-42)*i/4;pctx.beginPath();pctx.moveTo(24,y);pctx.lineTo(preview.width-12,y);pctx.stroke();}
-      pctx.fillStyle="#cbd5e1";pctx.font="12px Arial";pctx.textAlign="left";
-      pctx.fillText("8 kHz",2,20);pctx.fillText("300 Hz",2,preview.height-31);
-      pctx.textAlign="right";pctx.fillText("Time →",preview.width-12,preview.height-8);
-      const bytes=new ArrayBuffer(44+pcm.length*2), view=new DataView(bytes);
-      const write=(o,s)=>{for(let i=0;i<s.length;i++)view.setUint8(o+i,s.charCodeAt(i));};
-      write(0,"RIFF");view.setUint32(4,36+pcm.length*2,true);write(8,"WAVE");write(12,"fmt ");
-      view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
-      view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*2,true);
-      view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,pcm.length*2,true);
-      for(let i=0;i<pcm.length;i++)view.setInt16(44+i*2,pcm[i],true);
-      const blob=new Blob([bytes],{type:"audio/wav"}), url=URL.createObjectURL(blob);
-      if(link.dataset.url)URL.revokeObjectURL(link.dataset.url);
-      link.dataset.url=url;link.href=url;link.hidden=false;
-      if(status)status.textContent="WAV and spectrogram generated successfully. Download the WAV and open it in a spectrogram visualizer.";
-    } catch(err){if(status)status.textContent=err.message||"Could not create the WAV.";}
+
+      // Build a radix-2 FFT so the preview is measured from the generated PCM,
+      // rather than simply drawing the original text bitmap again.
+      const fftSize = 2048;
+      const real = new Float64Array(fftSize);
+      const imag = new Float64Array(fftSize);
+      const reverseBits = new Uint16Array(fftSize);
+      let bits = 0;
+      while ((1 << bits) < fftSize) bits++;
+      for (let i = 0; i < fftSize; i++) {
+        let value = i, reversed = 0;
+        for (let b = 0; b < bits; b++) { reversed = (reversed << 1) | (value & 1); value >>>= 1; }
+        reverseBits[i] = reversed;
+      }
+      const fft = () => {
+        for (let i = 0; i < fftSize; i++) {
+          const j = reverseBits[i];
+          if (j > i) {
+            let temp = real[i]; real[i] = real[j]; real[j] = temp;
+            temp = imag[i]; imag[i] = imag[j]; imag[j] = temp;
+          }
+        }
+        for (let size = 2; size <= fftSize; size *= 2) {
+          const half = size / 2;
+          const angle = -2 * Math.PI / size;
+          for (let base = 0; base < fftSize; base += size) {
+            for (let j = 0; j < half; j++) {
+              const wr = Math.cos(angle * j), wi = Math.sin(angle * j);
+              const even = base + j, odd = even + half;
+              const tr = wr * real[odd] - wi * imag[odd];
+              const ti = wr * imag[odd] + wi * real[odd];
+              real[odd] = real[even] - tr;
+              imag[odd] = imag[even] - ti;
+              real[even] += tr;
+              imag[even] += ti;
+            }
+          }
+        }
+      };
+
+      const ctx = preview.getContext("2d");
+      const width = preview.width, height = preview.height;
+      const left = 42, top = 12, plotWidth = width - 56, plotHeight = height - 44;
+      const spectrogram = document.createElement("canvas");
+      spectrogram.width = columns;
+      spectrogram.height = 90;
+      const sctx = spectrogram.getContext("2d");
+      const image = sctx.createImageData(columns, 90);
+      const minHz = 300, maxHz = 8000;
+      for (let x = 0; x < columns; x++) {
+        const centre = x * samplesPerColumn + Math.floor(samplesPerColumn / 2);
+        for (let i = 0; i < fftSize; i++) {
+          const sampleIndex = centre + i - fftSize / 2;
+          const sample = sampleIndex >= 0 && sampleIndex < pcm.length ? pcm[sampleIndex] / 32768 : 0;
+          const window = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (fftSize - 1));
+          real[i] = sample * window;
+          imag[i] = 0;
+        }
+        fft();
+        for (let y = 0; y < 90; y++) {
+          const frequency = maxHz - y * (maxHz - minHz) / 89;
+          const bin = Math.max(1, Math.min(fftSize / 2 - 1, Math.round(frequency * fftSize / sampleRate)));
+          const magnitude = Math.hypot(real[bin], imag[bin]) / fftSize;
+          const level = Math.max(0, Math.min(1, (20 * Math.log10(magnitude + 0.00001) + 76) / 58));
+          const pixel = (y * columns + x) * 4;
+          // Dark navy to cyan to yellow heat map.
+          image.data[pixel] = Math.round(10 + 245 * level);
+          image.data[pixel + 1] = Math.round(15 + 225 * Math.min(1, level * 1.15));
+          image.data[pixel + 2] = Math.round(35 + 170 * (1 - level) + 40 * level);
+          image.data[pixel + 3] = 255;
+        }
+      }
+      sctx.putImageData(image, 0, 0);
+
+      ctx.fillStyle = "#050817";
+      ctx.fillRect(0, 0, width, height);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(spectrogram, left, top, plotWidth, plotHeight);
+      ctx.strokeStyle = "rgba(255,255,255,.22)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = top + plotHeight * i / 4;
+        ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + plotWidth, y); ctx.stroke();
+      }
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "12px Arial";
+      ctx.textAlign = "right";
+      ctx.fillText("8 kHz", left - 5, top + 5);
+      ctx.fillText("300 Hz", left - 5, top + plotHeight);
+      ctx.textAlign = "right";
+      ctx.fillText("Time →", width - 8, height - 8);
+
+      // Package the exact PCM samples analysed above as a standard WAV file.
+      const buffer = new ArrayBuffer(44 + pcm.length * 2);
+      const view = new DataView(buffer);
+      const write = (offset, value) => { for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i)); };
+      write(0, "RIFF"); view.setUint32(4, 36 + pcm.length * 2, true);
+      write(8, "WAVE"); write(12, "fmt "); view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+      write(36, "data"); view.setUint32(40, pcm.length * 2, true);
+      for (let i = 0; i < pcm.length; i++) view.setInt16(44 + i * 2, pcm[i], true);
+      const blob = new Blob([buffer], { type: "audio/wav" });
+      const url = URL.createObjectURL(blob);
+      if (link.dataset.url) URL.revokeObjectURL(link.dataset.url);
+      link.dataset.url = url;
+      link.href = url;
+      link.hidden = false;
+      if (status) status.textContent = "WAV created. The word is encoded in its sound frequencies; open the WAV in a spectrogram viewer to see the hidden text.";
+    } catch (error) {
+      if (status) status.textContent = error.message || "Could not create the WAV.";
+    }
   });
 
   // Kaleidoscope: mirror each pointer stroke across 8 or 12 radial segments.
