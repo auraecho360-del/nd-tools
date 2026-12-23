@@ -940,3 +940,9 @@ textarea {
 .tool-card button:hover,.search-box button:hover,.qr-button:hover,.wc-clear:hover{transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 10px 28px #6385ff55}
 .theme-toggle:hover{box-shadow:0 0 18px #6385ff33}
 @media(prefers-reduced-motion:reduce){.tool-card,.tool-card button,.search-box button,.theme-toggle,.qr-button,.wc-clear,.calc-key{transition:none}}
+
+/* Premium emblem finish: crisp logo, layered glass and stronger neon identity */
+.nd-cine-emblem{background:linear-gradient(145deg,#ffffff 0%,#8ceaff 28%,#9b79ff 66%,#e9faff 100%);border:1px solid #e6faff;box-shadow:0 0 0 1px #9be8ff88,0 12px 42px #000b,0 0 26px #43d8ffcc,0 0 72px #7257ff99,0 0 130px #2c7dff55}
+.nd-cine-emblem img{background:#07152b;object-fit:cover;filter:drop-shadow(0 0 9px #70dcff66)}
+.nd-cine-emblem:after{content:"";position:absolute;inset:4px;border:1px solid #ffffff70;border-radius:23%;pointer-events:none;box-shadow:inset 0 0 20px #b7eaff22}
+.nd-cine-wordmark{filter:drop-shadow(0 0 12px #3fcaff44)}
