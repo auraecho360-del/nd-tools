@@ -232,30 +232,51 @@
       return reverseMorse[code];
     }).join("")).join(" ");
   };
+  const numericBases = { binary: 2, decimal: 10, octal: 8, hex: 16 };
+  const parseNumericValues = (value, format) => {
+    const base = numericBases[format];
+    if (!base) throw new Error("Choose a supported number format.");
+    const tokens = value.trim().split(/[\s,;]+/).filter(Boolean);
+    if (!tokens.length) return [];
+    return tokens.map(token => {
+      let clean = token;
+      if (format === "hex") clean = clean.replace(/^0x/i, "");
+      if (format === "binary") clean = clean.replace(/^0b/i, "");
+      if (format === "octal") clean = clean.replace(/^0o/i, "");
+      const patterns = { binary: /^[01]+$/, decimal: /^\d+$/, octal: /^[0-7]+$/, hex: /^[0-9a-f]+$/i };
+      if (!patterns[format].test(clean)) throw new Error("Invalid " + format.toUpperCase() + " number: " + token);
+      return BigInt(base === 16 ? "0x" + clean : base === 8 ? "0o" + clean : base === 2 ? "0b" + clean : clean);
+    });
+  };
   const decodeInput = (value, format) => {
-    if (format === "text") return value;
-    if (format === "morse") return decodeMorse(value);
-    if (format === "binary") {
-      const compact = value.replace(/\s+/g, "");
-      if (!/^[01]*$/.test(compact) || compact.length % 8 !== 0) throw new Error("Binary must contain complete 8-bit groups (for example: 01001000).");
-      const bytes = compact.match(/.{8}/g)?.map(group => parseInt(group, 2)) || [];
-      return decodeBytes(bytes);
-    }
-    if (format === "hex") {
-      const compact = value.replace(/0x/gi, "").replace(/[\s,:-]/g, "");
-      if (!/^[0-9a-f]*$/i.test(compact) || compact.length % 2 !== 0) throw new Error("Hexadecimal must contain complete byte pairs (for example: 48 65 6C 6C 6F).");
-      const bytes = compact.match(/.{2}/g)?.map(pair => parseInt(pair, 16)) || [];
-      return decodeBytes(bytes);
-    }
+    if (format === "text") return { kind: "text", value };
+    if (format === "morse") return { kind: "text", value: decodeMorse(value) };
+    if (numericBases[format]) return { kind: "numbers", value: parseNumericValues(value, format) };
     throw new Error("Choose a supported input format.");
   };
-  const encodeOutput = (value, format) => {
-    if (format === "text") return value;
-    if (format === "morse") return encodeMorse(value);
-    const bytes = encodeBytes(value);
-    if (format === "binary") return bytes.map(byte => byte.toString(2).padStart(8, "0")).join(" ");
-    if (format === "hex") return bytes.map(byte => byte.toString(16).padStart(2, "0").toUpperCase()).join(" ");
-    throw new Error("Choose a supported output format.");
+  const encodeOutput = (decoded, format) => {
+    if (format === "morse") {
+      if (decoded.kind !== "text") throw new Error("Convert numbers to Text before converting them to Morse Code.");
+      return encodeMorse(decoded.value);
+    }
+    if (format === "text") {
+      if (decoded.kind === "text") return decoded.value;
+      const bytes = decoded.value.map(number => {
+        if (number < 0n || number > 255n) throw new Error("To decode numbers as UTF-8 text, every value must be between 0 and 255.");
+        return Number(number);
+      });
+      return decodeBytes(bytes);
+    }
+    if (!numericBases[format]) throw new Error("Choose a supported output format.");
+    const base = numericBases[format];
+    const values = decoded.kind === "text" ? encodeBytes(decoded.value).map(byte => BigInt(byte)) : decoded.value;
+    return values.map(number => {
+      let output = number.toString(base);
+      if (format === "binary") output = output.padStart(8, "0");
+      if (format === "octal") output = output.padStart(3, "0");
+      if (format === "hex") output = output.padStart(2, "0").toUpperCase();
+      return output;
+    }).join(" ");
   };
   const convertCode = () => {
     if (!converterInput || !converterOutput) return;
