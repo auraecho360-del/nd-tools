@@ -1113,3 +1113,24 @@ input *, textarea *, [contenteditable="true"] * {
     .faq-item { padding: 16px; }
     .coming-soon-content { padding: 28px 22px 24px; }
 }
+
+
+/* ND TOOLS modern UI enhancements */
+.nd-category-tabs{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 22px}
+.nd-category-tab{border:1px solid var(--border);border-radius:999px;padding:9px 15px;background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:650;cursor:pointer;transition:transform .2s,border-color .2s,background .2s,box-shadow .2s}
+.nd-category-tab:hover{transform:translateY(-2px);border-color:#6b8cff;box-shadow:0 7px 22px rgba(80,120,255,.12)}
+.nd-category-tab.is-active{background:linear-gradient(110deg,rgba(65,155,255,.2),rgba(165,95,255,.18));border-color:#668bff;color:var(--text)}
+.nd-word-actions{justify-content:flex-start;flex-wrap:wrap;gap:9px}
+.nd-word-actions .wc-clear{font-size:13px;padding:10px 13px}
+.nd-word-actions .nd-action-secondary{color:var(--text);background:var(--surface);border:1px solid var(--border)}
+.qr-color-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:520px}
+.nd-toast{position:fixed;z-index:99999;left:50%;bottom:24px;transform:translate(-50%,18px);opacity:0;pointer-events:none;padding:12px 18px;border:1px solid rgba(111,153,255,.4);border-radius:13px;background:rgba(18,21,30,.94);color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.35);backdrop-filter:blur(14px);font:600 14px/1.4 system-ui,sans-serif;transition:opacity .22s,transform .22s}
+.nd-toast.is-visible{opacity:1;transform:translate(-50%,0)}
+.nd-calc-history{margin-top:18px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.nd-history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text);font-size:13px}
+.nd-history-heading button{border:0;background:transparent;color:var(--primary);font:inherit;cursor:pointer}
+.nd-history-list{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.nd-history-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:8px;background:var(--card);color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.nd-history-list li strong{color:var(--text)}
+.nd-history-empty{justify-content:center!important}
+@media(max-width:600px){.nd-category-tabs{gap:7px}.nd-category-tab{padding:8px 11px;font-size:12px}.qr-color-grid{grid-template-columns:1fr}.nd-word-actions .wc-clear{flex:1 1 auto}}
