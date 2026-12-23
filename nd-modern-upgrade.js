@@ -133,13 +133,13 @@
   }
   if (typeof window.runCalculator === "function") {
     window.runCalculator = function () {
-      if (!window.calculatorInput) return;
-      const expression = window.calculatorInput;
+      if (!calculatorInput) return;
+      const expression = calculatorInput;
       try {
         if (typeof math === "undefined") throw new Error("Scientific calculator library unavailable");
         const result = math.evaluate(expression, { pi: Math.PI, e: Math.E });
         if (typeof result !== "number" || !Number.isFinite(result)) throw new Error("Invalid result");
-        const formatted = typeof window.formatCalculatorResult === "function" ? window.formatCalculatorResult(result) : String(Number(result.toPrecision(12)));
+        const formatted = typeof formatCalculatorResult === "function" ? formatCalculatorResult(result) : String(Number(result.toPrecision(12)));
         if (historyList) {
           history.unshift({ expression, result: formatted });
           history.splice(8);
@@ -154,15 +154,15 @@
             historyList.appendChild(li);
           });
         }
-        window.calcExpression.textContent = expression + " =";
-        window.calculatorInput = formatted;
-        window.calculatorFinished = true;
-        window.updateCalculatorDisplay();
+        calcExpression.textContent = expression + " =";
+        calculatorInput = formatted;
+        calculatorFinished = true;
+        updateCalculatorDisplay();
       } catch (error) {
-        window.calcExpression.textContent = "Invalid calculation";
-        window.calculatorInput = "";
-        window.calculatorFinished = false;
-        window.updateCalculatorDisplay();
+        calcExpression.textContent = "Invalid calculation";
+        calculatorInput = "";
+        calculatorFinished = false;
+        updateCalculatorDisplay();
         toast("Check the expression and try again.");
       }
     };
