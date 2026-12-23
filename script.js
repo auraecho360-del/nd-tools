@@ -283,7 +283,6 @@ const qrCodeOutput = document.getElementById("qrCodeOutput");
 const downloadQR = document.getElementById("downloadQR");
 const generatorStatus = document.getElementById("generatorStatus");
 const qrForeground = document.getElementById("qrForeground");
-const qrBackground = document.getElementById("qrBackground");
 const qrLogoFile = document.getElementById("qrLogoFile");
 const qrLogoName = document.getElementById("qrLogoName");
 const qrRemoveLogo = document.getElementById("qrRemoveLogo");
@@ -349,7 +348,7 @@ generateQR.addEventListener("click", async function () {
     }
 
     const foreground = qrForeground.value || "#111827";
-    const background = qrBackground.value || "#ffffff";
+    const background = "#ffffff";
     const contrast = (Math.max(qrColorLuminance(foreground), qrColorLuminance(background)) + 0.05) /
         (Math.min(qrColorLuminance(foreground), qrColorLuminance(background)) + 0.05);
 
