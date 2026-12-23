@@ -756,6 +756,21 @@
                         <a href="#mindIllusionDialog" class="tool-link" id="openMindIllusion">Enter Illusion Lab →</a>
                     </article>
 
+
+                    <article class="tool-card" data-name="secret audio in image sound painting spectrogram art text drawing wav audio hidden message">
+                        <div class="tool-icon" aria-hidden="true">🎼</div>
+                        <h3>Secret Audio-in-Image / Sound Painting</h3>
+                        <p>Turn typed words or a small drawing into a WAV whose spectrogram reveals the artwork.</p>
+                        <a href="#soundPaintingDialog" class="tool-link" id="openSoundPainting">Create Sound Art →</a>
+                    </article>
+
+                    <article class="tool-card" data-name="kaleidoscope mirror mandala drawer neon drawing symmetry art">
+                        <div class="tool-icon" aria-hidden="true">🔮</div>
+                        <h3>Kaleidoscope &amp; Mirror Mandala Drawer</h3>
+                        <p>Draw with your mouse or finger and create symmetrical neon mandala art.</p>
+                        <a href="#kaleidoscopeDialog" class="tool-link" id="openKaleidoscope">Open Mandala Drawer →</a>
+                    </article>
+
                     <article class="tool-card" data-name="image tools image compressor resizer cropper converter">
                         <div class="tool-icon" aria-hidden="true">🖼️</div>
                         <h3>Image Tools</h3>
@@ -1329,6 +1344,52 @@
           <p class="nd-code-note">Frequency is the number of sound-wave cycles per second, measured in hertz (Hz). Dogs can generally hear higher frequencies than humans, but hearing ability varies between individual animals and with age. The often-quoted upper limits are approximate, not guarantees.</p>
           <p class="nd-code-note"><strong>Pet safety:</strong> Do not play loud or high-pitched tones at animals or use sound to startle them. Such sounds can cause discomfort or stress. This explorer intentionally has no audio playback.</p>
         </div>
+      </div>
+    </dialog>
+
+
+    <dialog class="nd-code-dialog" id="soundPaintingDialog" aria-labelledby="soundPaintingTitle">
+      <div class="nd-code-dialog-inner">
+        <div class="nd-code-dialog-heading">
+          <div><span class="section-label">AUDIO ART • SPECTROGRAM</span><h2 id="soundPaintingTitle">Secret Audio-in-Image / Sound Painting</h2><p>Create a WAV that draws your text or sketch in a spectrogram.</p></div>
+          <button type="button" class="nd-code-close" id="closeSoundPainting" aria-label="Close tool">×</button>
+        </div>
+        <section class="nd-stego-section">
+          <label class="nd-code-field" for="soundPaintingText">Type a short word or phrase
+            <input id="soundPaintingText" type="text" maxlength="24" placeholder="Write your secret word…" />
+          </label>
+          <p class="nd-code-note">Or draw a small picture below. Use one method at a time.</p>
+          <canvas id="soundPaintingCanvas" width="480" height="180" aria-label="Drawing canvas for sound painting"></canvas>
+          <div class="nd-code-actions">
+            <button type="button" class="nd-code-secondary" id="clearSoundPainting">Clear drawing</button>
+            <button type="button" class="nd-code-primary" id="makeSoundPainting">Generate WAV</button>
+          </div>
+          <a id="soundPaintingDownload" class="tool-link" hidden download="nd-sound-painting.wav">Download WAV file</a>
+          <p id="soundPaintingStatus" class="nd-code-note" role="status">Open the WAV in a spectrogram or sound visualizer to see the artwork.</p>
+          <p class="nd-code-note"><strong>Note:</strong> This creates a quiet, non-speech audio data-art file. It does not play automatically. The hidden image is visible when the visualizer uses a suitable frequency range (about 300–8,000 Hz).</p>
+        </section>
+      </div>
+    </dialog>
+
+    <dialog class="nd-code-dialog" id="kaleidoscopeDialog" aria-labelledby="kaleidoscopeTitle">
+      <div class="nd-code-dialog-inner">
+        <div class="nd-code-dialog-heading">
+          <div><span class="section-label">CREATIVE STUDIO • SYMMETRIC ART</span><h2 id="kaleidoscopeTitle">Kaleidoscope &amp; Mirror Mandala Drawer</h2><p>Draw one stroke and watch it repeat around the centre.</p></div>
+          <button type="button" class="nd-code-close" id="closeKaleidoscope" aria-label="Close tool">×</button>
+        </div>
+        <section class="nd-stego-section">
+          <div class="nd-kaleido-controls">
+            <label>Mirror segments <select id="kaleidoSegments"><option value="8">8 sides</option><option value="12" selected>12 sides</option></select></label>
+            <label>Brush colour <input id="kaleidoColor" type="color" value="#31e7ff"></label>
+            <label>Brush size <input id="kaleidoSize" type="range" min="2" max="18" value="5"></label>
+          </div>
+          <canvas id="kaleidoscopeCanvas" width="640" height="480" aria-label="Kaleidoscope drawing area"></canvas>
+          <div class="nd-code-actions">
+            <button type="button" class="nd-code-secondary" id="clearKaleidoscope">Clear</button>
+            <button type="button" class="nd-code-primary" id="downloadKaleidoscope">Download PNG</button>
+          </div>
+          <p class="nd-code-note">Works with a mouse, touch screen, or stylus. Drawing is processed locally in your browser.</p>
+        </section>
       </div>
     </dialog>
 
