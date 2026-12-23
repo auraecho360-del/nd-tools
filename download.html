@@ -39,24 +39,7 @@
 
   
 /* ND premium launch experience */
-.nd-launch{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 45%,#172d58 0,#0b1020 48%,#050914 100%);color:#f7f9ff;transition:opacity .65s ease,visibility .65s ease}
-.nd-launch.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-.nd-launch-grid{position:absolute;inset:-30%;opacity:.18;background-image:linear-gradient(#779bff33 1px,transparent 1px),linear-gradient(90deg,#779bff33 1px,transparent 1px);background-size:48px 48px;transform:perspective(500px) rotateX(58deg) scale(1.5);animation:ndGridMove 5s linear infinite}
-.nd-launch-core{position:relative;display:flex;align-items:center;flex-direction:column;text-align:center;padding:28px;animation:ndLaunchIn .9s cubic-bezier(.2,.8,.2,1) both}
-.nd-launch-core img{position:relative;z-index:2;width:112px;height:112px;object-fit:cover;border-radius:27px;box-shadow:0 0 28px #6385ff99,0 0 90px #8b6cff66;animation:ndLogoFloat 2.6s ease-in-out infinite}
-.nd-launch-ring{position:absolute;top:0;left:50%;width:142px;height:142px;border:1px solid #83a5ff88;border-radius:32px;transform:translateX(-50%) rotate(0);box-shadow:0 0 30px #6385ff33}
 .ring-one{animation:ndRingSpin 5s linear infinite}.ring-two{width:166px;height:166px;top:-12px;border-color:#a98aff66;border-style:dashed;animation:ndRingSpin 9s linear infinite reverse}
-.nd-launch-name{margin-top:25px;font-size:clamp(2rem,7vw,3.3rem);font-weight:950;letter-spacing:.12em;text-shadow:0 0 25px #6385ff77}.nd-launch-name span{background:linear-gradient(90deg,#80a4ff,#c49aff,#75e3ff);background-clip:text;-webkit-background-clip:text;color:transparent}
-.nd-launch-tag{margin-top:7px;color:#b8c9ed;font-size:clamp(.58rem,2vw,.78rem);font-weight:800;letter-spacing:.2em}
-.nd-launch-progress{width:min(250px,65vw);height:4px;margin-top:30px;overflow:hidden;border-radius:9px;background:#253858}
-.nd-launch-progress i{display:block;width:40%;height:100%;border-radius:9px;background:linear-gradient(90deg,#6385ff,#c49aff,#6ce5ff);box-shadow:0 0 14px #8baaff;animation:ndProgress 1.8s ease-in-out infinite}
-.nd-launch-status{margin-top:12px;color:#8197bd;font-size:.62rem;font-weight:800;letter-spacing:.18em}
-@keyframes ndLaunchIn{from{opacity:0;transform:translateY(20px) scale(.92);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
-@keyframes ndLogoFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px) scale(1.035)}}
-@keyframes ndRingSpin{to{transform:translateX(-50%) rotate(360deg)}}
-@keyframes ndGridMove{to{background-position:0 48px,48px 0}}
-@keyframes ndProgress{0%{transform:translateX(-110%)}100%{transform:translateX(360%)}}
-@media(prefers-reduced-motion:reduce){.nd-launch-grid,.nd-launch-core,.nd-launch-core img,.nd-launch-ring,.nd-launch-progress i{animation:none!important}.nd-launch{transition:none}}
 
 /* Next-generation download cards and actions */
 .brand{display:inline-flex;align-items:center;gap:12px}
@@ -144,7 +127,7 @@
 </style>
 </head>
 <body>
-<div class="nd-cinematic" id="ndCinematic" aria-hidden="true"><div class="nd-cine-aurora aurora-a"></div><div class="nd-cine-aurora aurora-b"></div><div class="nd-cine-grid"></div><div class="nd-cine-grain"></div><div class="nd-cine-stage"><div class="nd-cine-orbit orbit-a"><i></i></div><div class="nd-cine-orbit orbit-b"><i></i></div><div class="nd-cine-orbit orbit-c"><i></i></div><div class="nd-cine-emblem"><div class="nd-cine-emblem-glint"></div><img src="https://auraecho360-del.github.io/nd-tools/nd-tools-favicon-512.png" alt=""></div><div class="nd-cine-wordmark"><span class="word-nd">ND</span><span class="word-brand">TOOLS</span></div><div class="nd-cine-rule"><i></i></div><div class="nd-cine-tagline">ONE PLATFORM. ENDLESS POSSIBILITIES.</div><div class="nd-cine-footer">A NEW DIGITAL EXPERIENCE</div></div></div></div></div>
+<div class="nd-cinematic" id="ndCinematic" aria-hidden="true"><div class="nd-cine-aurora aurora-a"></div><div class="nd-cine-aurora aurora-b"></div><div class="nd-cine-grid"></div><div class="nd-cine-grain"></div><div class="nd-cine-stage"><div class="nd-cine-orbit orbit-a"><i></i></div><div class="nd-cine-orbit orbit-b"><i></i></div><div class="nd-cine-orbit orbit-c"><i></i></div><div class="nd-cine-emblem"><div class="nd-cine-emblem-glint"></div><img src="https://auraecho360-del.github.io/nd-tools/nd-tools-favicon-512.png" alt=""></div><div class="nd-cine-wordmark"><span class="word-nd">ND</span><span class="word-brand">TOOLS</span></div><div class="nd-cine-rule"><i></i></div><div class="nd-cine-tagline">ONE PLATFORM. ENDLESS POSSIBILITIES.</div><div class="nd-cine-footer">A NEW DIGITAL EXPERIENCE</div></div></div>
   <div class="wrap">
     <div class="top"><a class="brand" href="/nd-tools/"><img src="/nd-tools/nd-tools-favicon-512.png" alt="">ND TOOLS</a><a class="back" href="/nd-tools/"><span aria-hidden="true">←</span><span>Back to website</span></a></div>
     <header><div class="tag">OFFICIAL DOWNLOADS</div><h1>ND Downloads</h1><p>Download the official ND TOOLS and ND AI apps for your devices. Choose the app and platform below.</p></header>
