@@ -329,6 +329,7 @@ qrRemoveLogo.addEventListener("click", function () {
 const startQRScanner = document.getElementById("startQRScanner");
 const stopQRScanner = document.getElementById("stopQRScanner");
 const qrImageFile = document.getElementById("qrImageFile");
+const qrCameraSelect = document.getElementById("qrCameraSelect");
 
 const scannerStatus = document.getElementById("scannerStatus");
 const scanResult = document.getElementById("scanResult");
@@ -337,6 +338,8 @@ const copyScanResult = document.getElementById("copyScanResult");
 
 let qrScanner = null;
 let scannerRunning = false;
+let scannerStarting = false;
+let scanLocked = false;
 let lastScannedText = "";
 
 openQRTool.addEventListener("click", function (event) {
@@ -359,278 +362,193 @@ qrDialog.addEventListener("close", function () {
 
 function showQRTab(tab) {
     const isGenerator = tab === "generator";
-
     generatorPanel.hidden = !isGenerator;
     scannerPanel.hidden = isGenerator;
-
     generatorTab.classList.toggle("active", isGenerator);
     scannerTab.classList.toggle("active", !isGenerator);
-
     generatorTab.setAttribute("aria-selected", String(isGenerator));
     scannerTab.setAttribute("aria-selected", String(!isGenerator));
-
-    if (isGenerator) {
-        stopScanner();
-    }
+    if (isGenerator) stopScanner();
 }
 
-generatorTab.addEventListener("click", function () {
-    showQRTab("generator");
-});
-
-scannerTab.addEventListener("click", function () {
-    showQRTab("scanner");
-});
-
-async function buildCustomizedQR() {
-    const text = qrText.value.trim();
-    if (!text) {
-        generatorStatus.textContent = "Please enter text or a website URL first.";
-        qrResult.hidden = true;
-        return;
-    }
-    if (typeof QRCode === "undefined") {
-        generatorStatus.textContent = "QR Generator library could not load. Check your internet connection.";
-        return;
-    }
-    qrCodeOutput.innerHTML = "";
-    qrDownloadCanvas = null;
-    try {
-        new QRCode(qrCodeOutput, {
-            text: text, width: 320, height: 320,
-            colorDark: qrForeground.value, colorLight: qrBackground.value,
-            correctLevel: QRCode.CorrectLevel.H
-        });
-        const generatedCanvas = await new Promise(function (resolve, reject) {
-            const started = Date.now();
-            function findCanvas() {
-                const canvas = qrCodeOutput.querySelector("canvas");
-                if (canvas) return resolve(canvas);
-                const image = qrCodeOutput.querySelector("img");
-                if (image && image.complete && image.naturalWidth) {
-                    const temp = document.createElement("canvas");
-                    temp.width = 320; temp.height = 320;
-                    temp.getContext("2d").drawImage(image, 0, 0, 320, 320);
-                    return resolve(temp);
-                }
-                if (Date.now() - started > 3000) return reject(new Error("QR render timeout"));
-                requestAnimationFrame(findCanvas);
-            }
-            findCanvas();
-        });
-        const finalCanvas = document.createElement("canvas");
-        const padding = 16;
-        finalCanvas.width = generatedCanvas.width + padding * 2;
-        finalCanvas.height = generatedCanvas.height + padding * 2;
-        const context = finalCanvas.getContext("2d");
-        context.fillStyle = qrBackground.value;
-        context.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
-        context.drawImage(generatedCanvas, padding, padding);
-        if (qrLogoImage) {
-            const logoSize = Math.round(generatedCanvas.width * 0.16);
-            const centerX = finalCanvas.width / 2, centerY = finalCanvas.height / 2;
-            const boxSize = logoSize + 18;
-            context.save();
-            context.fillStyle = "#ffffff";
-            context.shadowColor = "rgba(0,0,0,.2)";
-            context.shadowBlur = 8;
-            context.beginPath();
-            context.roundRect(centerX - boxSize / 2, centerY - boxSize / 2, boxSize, boxSize, 10);
-            context.fill();
-            context.shadowColor = "transparent";
-            context.strokeStyle = "#e5e7eb";
-            context.lineWidth = 1;
-            context.stroke();
-            const ratio = Math.min(logoSize / qrLogoImage.naturalWidth, logoSize / qrLogoImage.naturalHeight);
-            const width = qrLogoImage.naturalWidth * ratio, height = qrLogoImage.naturalHeight * ratio;
-            context.drawImage(qrLogoImage, centerX - width / 2, centerY - height / 2, width, height);
-            context.restore();
-        }
-        qrDownloadCanvas = finalCanvas;
-        qrCodeOutput.innerHTML = "";
-        finalCanvas.style.width = "min(320px, 100%)";
-        finalCanvas.style.height = "auto";
-        finalCanvas.style.display = "block";
-        finalCanvas.setAttribute("role", "img");
-        finalCanvas.setAttribute("aria-label", "Customized QR code");
-        qrCodeOutput.appendChild(finalCanvas);
-        qrResult.hidden = false;
-        generatorStatus.textContent = "Customized QR Code generated successfully!";
-    } catch (error) {
-        qrResult.hidden = true;
-        generatorStatus.textContent = "Could not generate QR Code. Please try again.";
-        console.error("QR generation error:", error);
-    }
-}
-generateQR.addEventListener("click", buildCustomizedQR);
-
-downloadQR.addEventListener("click", function () {
-    if (!qrDownloadCanvas) {
-        generatorStatus.textContent = "Generate a QR Code before downloading.";
-        return;
-    }
-    const downloadLink = document.createElement("a");
-    downloadLink.href = qrDownloadCanvas.toDataURL("image/png");
-    downloadLink.download = "ND-TOOLS-Custom-QR-Code.png";
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    downloadLink.remove();
-    generatorStatus.textContent = "Customized QR Code download started.";
-});
-
-function displayScanResult(decodedText) {
-    if (!decodedText) {
-        return;
-    }
-
-    lastScannedText = decodedText;
-    scanResultText.textContent = decodedText;
-    scanResult.hidden = false;
-
-    scannerStatus.textContent = "QR Code scanned successfully!";
-}
+generatorTab.addEventListener("click", function () { showQRTab("generator"); });
+scannerTab.addEventListener("click", function () { showQRTab("scanner"); });
 
 function createScanner() {
-    if (typeof Html5Qrcode === "undefined") {
-        return null;
-    }
-
-    if (!qrScanner) {
-        qrScanner = new Html5Qrcode("qrReader");
-    }
-
+    if (typeof Html5Qrcode === "undefined") return null;
+    if (!qrScanner) qrScanner = new Html5Qrcode("qrReader", { verbose: false });
     return qrScanner;
 }
 
+async function refreshQRCameras() {
+    if (typeof Html5Qrcode === "undefined" || !qrCameraSelect) return;
+    try {
+        const cameras = await Html5Qrcode.getCameras();
+        const previous = qrCameraSelect.value;
+        qrCameraSelect.innerHTML = '<option value="">Automatic (recommended)</option>';
+        cameras.forEach(function (camera, index) {
+            const option = document.createElement("option");
+            option.value = camera.id;
+            option.textContent = camera.label || ("Camera " + (index + 1));
+            qrCameraSelect.appendChild(option);
+        });
+        if (cameras.some(camera => camera.id === previous)) qrCameraSelect.value = previous;
+        if (!cameras.length) scannerStatus.textContent = "No camera found. Check that a camera is connected and allowed.";
+    } catch (error) {
+        console.warn("Camera list is not available yet:", error);
+    }
+}
+
+function displayScanResult(decodedText) {
+    if (!decodedText || scanLocked) return;
+    scanLocked = true;
+    lastScannedText = decodedText;
+    scanResultText.textContent = decodedText;
+    scanResult.hidden = false;
+    scannerStatus.textContent = "QR Code scanned successfully!";
+    if (scannerRunning && qrScanner) {
+        qrScanner.stop().then(function () {
+            scannerRunning = false;
+        }).catch(function (error) {
+            console.warn("Could not stop camera after scan:", error);
+        });
+    }
+}
+
 startQRScanner.addEventListener("click", async function () {
-    if (scannerRunning) {
-        return;
-    }
-
+    if (scannerRunning || scannerStarting) return;
     if (typeof Html5Qrcode === "undefined") {
-        scannerStatus.textContent =
-            "QR Scanner library could not load. Check your internet connection.";
+        scannerStatus.textContent = "QR Scanner library could not load. Check your internet connection and refresh.";
+        return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        scannerStatus.textContent = "Camera access is unavailable here. Use the HTTPS website or upload a QR image instead.";
         return;
     }
 
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        scannerStatus.textContent =
-            "Camera access is unavailable. Use HTTPS or localhost, or upload a QR image instead.";
-        return;
-    }
+    scannerStarting = true;
+    scanLocked = false;
+    scanResult.hidden = true;
+    scannerStatus.textContent = "Checking camera permission…";
+    startQRScanner.disabled = true;
 
     try {
-        scannerStatus.textContent = "Requesting camera permission...";
-
         const scanner = createScanner();
+        if (!scanner) throw new Error("Scanner library did not initialize.");
 
-        if (!scanner) {
-            throw new Error("Scanner could not be initialized.");
+        let cameraConfig = qrCameraSelect && qrCameraSelect.value
+            ? qrCameraSelect.value
+            : { facingMode: "environment" };
+
+        try {
+            await refreshQRCameras();
+            if (qrCameraSelect && qrCameraSelect.value) cameraConfig = qrCameraSelect.value;
+        } catch (_) {}
+
+        const config = {
+            fps: 12,
+            qrbox: function (viewfinderWidth, viewfinderHeight) {
+                const edge = Math.max(160, Math.min(300, Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.72)));
+                return { width: edge, height: edge };
+            },
+            aspectRatio: 1,
+            rememberLastUsedCamera: true
+        };
+
+        try {
+            await scanner.start(cameraConfig, config, displayScanResult, function () {});
+        } catch (firstError) {
+            if (typeof cameraConfig === "string") throw firstError;
+            // Some devices do not support facingMode=environment; retry with any available camera.
+            const cameras = await Html5Qrcode.getCameras();
+            if (!cameras.length) throw firstError;
+            await scanner.start(cameras[0].id, config, displayScanResult, function () {});
         }
 
-        await scanner.start(
-            { facingMode: "environment" },
-            {
-                fps: 10,
-                qrbox: {
-                    width: 250,
-                    height: 250
-                }
-            },
-            function (decodedText) {
-                displayScanResult(decodedText);
-            },
-            function () {}
-        );
-
         scannerRunning = true;
-        scannerStatus.textContent =
-            "Camera is running. Point it at a QR Code.";
-
+        scannerStatus.textContent = "Camera is running. Hold the QR code steady inside the frame.";
+        await refreshQRCameras();
     } catch (error) {
         scannerRunning = false;
-
-        scannerStatus.textContent =
-            "Could not start camera. Check camera permission or try uploading a QR image.";
-
-        console.error("QR scanner error:", error);
+        const message = String(error && error.message || error || "");
+        if (/permission|denied|notallowed/i.test(message)) {
+            scannerStatus.textContent = "Camera permission was blocked. Allow camera access for this site/app, then try again.";
+        } else if (/notfound|no camera|device/i.test(message)) {
+            scannerStatus.textContent = "No usable camera found. Connect or enable a camera, or upload a QR image.";
+        } else {
+            scannerStatus.textContent = "Could not start camera. Check camera permission, close other camera apps, or upload a QR image.";
+        }
+        console.error("QR camera start error:", error);
+    } finally {
+        scannerStarting = false;
+        startQRScanner.disabled = false;
     }
 });
 
 async function stopScanner() {
     if (!qrScanner || !scannerRunning) {
+        scannerRunning = false;
         return;
     }
-
     try {
         await qrScanner.stop();
-        scannerRunning = false;
         scannerStatus.textContent = "Camera stopped.";
-
     } catch (error) {
+        console.warn("Could not stop QR scanner cleanly:", error);
+        scannerStatus.textContent = "Camera stop requested.";
+    } finally {
         scannerRunning = false;
-        console.error("Could not stop QR scanner:", error);
     }
 }
 
-stopQRScanner.addEventListener("click", async function () {
-    await stopScanner();
-});
+stopQRScanner.addEventListener("click", stopScanner);
 
 qrImageFile.addEventListener("change", async function () {
-    const file = qrImageFile.files[0];
-
-    if (!file) {
+    const file = qrImageFile.files && qrImageFile.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+        scannerStatus.textContent = "Choose an image file containing a QR code.";
+        qrImageFile.value = "";
         return;
     }
-
+    if (file.size > 15 * 1024 * 1024) {
+        scannerStatus.textContent = "Please choose an image smaller than 15 MB.";
+        qrImageFile.value = "";
+        return;
+    }
     if (typeof Html5Qrcode === "undefined") {
-        scannerStatus.textContent =
-            "QR Scanner library could not load. Check your internet connection.";
+        scannerStatus.textContent = "QR Scanner library could not load. Check your internet connection.";
+        qrImageFile.value = "";
         return;
     }
 
     try {
         await stopScanner();
-
+        scanLocked = false;
+        scanResult.hidden = true;
+        scannerStatus.textContent = "Reading QR code from image…";
         const scanner = createScanner();
-
-        scannerStatus.textContent = "Scanning uploaded image...";
-
-        const decodedText = await scanner.scanFile(file, true);
-
+        if (!scanner) throw new Error("Scanner initialization failed.");
+        const decodedText = await scanner.scanFile(file, false);
         displayScanResult(decodedText);
-
     } catch (error) {
         scanResult.hidden = true;
-
-        scannerStatus.textContent =
-            "No QR Code was detected in this image. Try another clear QR image.";
-
+        scannerStatus.textContent = "No QR code detected. Try a sharper, well-lit image with the full QR code visible.";
         console.error("QR image scan error:", error);
-
     } finally {
         qrImageFile.value = "";
     }
 });
 
 copyScanResult.addEventListener("click", async function () {
-    if (!lastScannedText) {
-        return;
-    }
-
+    if (!lastScannedText) return;
     try {
         if (!(await window.ndCopyText(lastScannedText))) throw new Error("Clipboard unavailable");
-
-        scannerStatus.textContent =
-            "Scan result copied to clipboard.";
-
+        scannerStatus.textContent = "Scan result copied to clipboard.";
     } catch (error) {
-        scannerStatus.textContent =
-            "Could not copy automatically. Select and copy the result manually.";
+        scannerStatus.textContent = "Could not copy automatically. Select and copy the result manually.";
     }
 });
-
 
 // =====================================
 // CALCULATOR
