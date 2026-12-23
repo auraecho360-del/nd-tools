@@ -327,6 +327,116 @@
     else toast("There is no converted result to copy.");
   });
 
+
+  // Local browser-only LSB image steganography. Encoded PNGs use an NDST header + UTF-8 payload.
+  const stegoDialog = $("#stegoDialog");
+  const stegoOpen = $("#openStegoTool");
+  stegoOpen?.addEventListener("click", event => {
+    event.preventDefault();
+    if (stegoDialog?.showModal) stegoDialog.showModal();
+    else toast("This browser does not support the tool window.");
+  });
+  $("#closeStegoTool")?.addEventListener("click", () => stegoDialog?.close());
+
+  const readImagePixels = file => new Promise((resolve, reject) => {
+    if (!file) return reject(new Error("Please choose an image first."));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        resolve({ canvas, ctx, imageData: ctx.getImageData(0, 0, canvas.width, canvas.height) });
+      } catch (error) { reject(new Error("Could not read this image. Please try another image.")); }
+      finally { URL.revokeObjectURL(url); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not open this image file.")); };
+    img.src = url;
+  });
+  const stegoBytes = text => new TextEncoder().encode(text);
+  const stegoMagic = [78, 68, 83, 84]; // NDST
+  const writeStegoBit = (data, bitIndex, bit) => {
+    const pixelChannel = bitIndex;
+    const dataIndex = Math.floor(pixelChannel / 3) * 4 + (pixelChannel % 3);
+    data[dataIndex] = (data[dataIndex] & 254) | bit;
+  };
+  const readStegoBit = (data, bitIndex) => {
+    const dataIndex = Math.floor(bitIndex / 3) * 4 + (bitIndex % 3);
+    return data[dataIndex] & 1;
+  };
+  const byteBit = (byte, bit) => (byte >> (7 - bit)) & 1;
+  const writeStegoBytes = (data, bytes) => {
+    let pos = 0;
+    for (const byte of bytes) for (let bit = 0; bit < 8; bit++) writeStegoBit(data, pos++, byteBit(byte, bit));
+  };
+  const readStegoBytes = (data, startBit, length) => {
+    const out = new Uint8Array(length);
+    let pos = startBit;
+    for (let i = 0; i < length; i++) {
+      let value = 0;
+      for (let bit = 0; bit < 8; bit++) value = (value << 1) | readStegoBit(data, pos++);
+      out[i] = value;
+    }
+    return out;
+  };
+
+  $("#stegoEncodeBtn")?.addEventListener("click", async () => {
+    const status = $("#stegoEncodeStatus");
+    const download = $("#stegoDownload");
+    const file = $("#stegoEncodeImage")?.files?.[0];
+    const message = $("#stegoMessage")?.value ?? "";
+    if (download) download.hidden = true;
+    if (!message) { if (status) status.textContent = "Please enter a message to hide."; return; }
+    try {
+      if (status) status.textContent = "Encoding image…";
+      const { canvas, ctx, imageData } = await readImagePixels(file);
+      const payload = stegoBytes(message);
+      const header = new Uint8Array(8);
+      header.set(stegoMagic, 0);
+      new DataView(header.buffer).setUint32(4, payload.length, false);
+      const packet = new Uint8Array(header.length + payload.length);
+      packet.set(header); packet.set(payload, header.length);
+      const capacity = Math.floor((imageData.data.length / 4 * 3) / 8);
+      if (packet.length > capacity) throw new Error("Message is too large for this image. Choose a larger image or a shorter message.");
+      writeStegoBytes(imageData.data, packet);
+      ctx.putImageData(imageData, 0, 0);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("Could not create the PNG image.");
+      if (download) {
+        if (download.dataset.objectUrl) URL.revokeObjectURL(download.dataset.objectUrl);
+        const objectUrl = URL.createObjectURL(blob);
+        download.dataset.objectUrl = objectUrl;
+        download.href = objectUrl;
+        download.hidden = false;
+      }
+      if (status) status.textContent = "Message hidden successfully. Download the PNG below.";
+    } catch (error) { if (status) status.textContent = error.message || "Could not encode this image."; }
+  });
+
+  $("#stegoDecodeBtn")?.addEventListener("click", async () => {
+    const status = $("#stegoDecodeStatus");
+    const output = $("#stegoDecodedMessage");
+    if (output) output.value = "";
+    try {
+      if (status) status.textContent = "Checking image…";
+      const file = $("#stegoDecodeImage")?.files?.[0];
+      const { imageData } = await readImagePixels(file);
+      const data = imageData.data;
+      const header = readStegoBytes(data, 0, 8);
+      if (!stegoMagic.every((value, index) => header[index] === value)) throw new Error("No ND TOOLS hidden message was found in this image.");
+      const length = new DataView(header.buffer).getUint32(4, false);
+      const capacity = Math.floor((data.length / 4 * 3) / 8);
+      if (!length || length > capacity - 8) throw new Error("The hidden message data appears invalid or incomplete.");
+      const payload = readStegoBytes(data, 64, length);
+      const decoded = new TextDecoder("utf-8", { fatal: true }).decode(payload);
+      if (output) output.value = decoded;
+      if (status) status.textContent = "Hidden message revealed successfully.";
+    } catch (error) { if (status) status.textContent = error.message || "Could not decode this image."; }
+  });
+
   // Open the existing browser-only image editor from its searchable tool card.
   const imageToolsLink = $("#openImageTools");
   if (imageToolsLink) imageToolsLink.addEventListener("click", event => {
