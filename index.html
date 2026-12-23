@@ -771,6 +771,13 @@
                         <a href="#audioSpectrogramDialog" class="tool-link" id="openAudioSpectrogram">Open Audio Viewer →</a>
                     </article>
 
+                    <article class="tool-card" data-name="secret image in audio sstv slow scan tv image audio radio encoder decoder picture">
+                        <div class="tool-icon" aria-hidden="true">📡</div>
+                        <h3>Secret Image-in-Audio (SSTV)</h3>
+                        <p>Turn a small picture into slow-scan radio-style audio, then decode the WAV to watch the image rebuild line by line.</p>
+                        <a href="#sstvDialog" class="tool-link" id="openSSTV">Open SSTV Studio →</a>
+                    </article>
+
                     <article class="tool-card" data-name="kaleidoscope mirror mandala drawer neon drawing symmetry art">
                         <div class="tool-icon" aria-hidden="true">🔮</div>
                         <h3>Kaleidoscope &amp; Mirror Mandala Drawer</h3>
@@ -1396,6 +1403,40 @@
           <h3 class="nd-spectrogram-heading">Audio Spectrogram</h3>
           <canvas id="audioSpectrogramCanvas" width="960" height="420" role="img" aria-label="Frequency spectrogram calculated from the selected audio file"></canvas>
           <p class="nd-code-note">Time runs left to right. Frequency runs bottom to top. Bright bands show the sound energy at each frequency. The viewer analyzes the audio itself; it does not rely on the original typed text.</p>
+        </section>
+      </div>
+    </dialog>
+
+    <dialog class="nd-code-dialog" id="sstvDialog" aria-labelledby="sstvTitle">
+      <div class="nd-code-dialog-inner">
+        <div class="nd-code-dialog-heading">
+          <div><span class="section-label">SPACE COMMUNICATION LAB • SLOW SCAN TV</span><h2 id="sstvTitle">Secret Image-in-Audio (SSTV)</h2><p>Encode a small picture into radio-style tones, download the WAV, then decode it to rebuild the picture one scan line at a time.</p></div>
+          <button type="button" class="nd-code-close" id="closeSSTV" aria-label="Close tool">×</button>
+        </div>
+        <section class="nd-stego-section">
+          <h3 class="nd-spectrogram-heading">01 · Image → Audio</h3>
+          <label class="nd-code-field" for="sstvImageInput">Choose a picture (PNG, JPG or WebP)
+            <input id="sstvImageInput" type="file" accept="image/png,image/jpeg,image/webp" />
+          </label>
+          <canvas id="sstvSourceCanvas" width="64" height="48" role="img" aria-label="Small image prepared for SSTV encoding"></canvas>
+          <div class="nd-code-actions">
+            <button type="button" class="nd-code-primary" id="sstvEncode" disabled>Encode Image to WAV</button>
+            <a id="sstvDownload" class="tool-link" hidden download="nd-sstv-image.wav">Download SSTV WAV</a>
+          </div>
+          <p id="sstvEncodeStatus" class="nd-code-note" role="status">Choose an image to prepare the slow-scan audio.</p>
+          <audio id="sstvEncodedPlayer" controls hidden></audio>
+          <p class="nd-code-note">Small 64 × 48 colour images are used to keep transmission time manageable. The generated WAV uses the ND-SSTV audio format.</p>
+          <h3 class="nd-spectrogram-heading">02 · Audio → Image</h3>
+          <label class="nd-code-field" for="sstvAudioInput">Choose an ND-SSTV WAV file
+            <input id="sstvAudioInput" type="file" accept=".wav,.wave,audio/wav" />
+          </label>
+          <audio id="sstvDecodePlayer" controls hidden></audio>
+          <div class="nd-code-actions">
+            <button type="button" class="nd-code-primary" id="sstvDecode" disabled>Decode Audio to Image</button>
+          </div>
+          <p id="sstvDecodeStatus" class="nd-code-note" role="status">Upload an ND-SSTV WAV to reconstruct its image.</p>
+          <canvas id="sstvResultCanvas" width="640" height="480" role="img" aria-label="Reconstructed image from SSTV audio"></canvas>
+          <p class="nd-code-note">The image is reconstructed from the WAV tone sequence. This first version uses ND-SSTV's own slow-scan format; it is not yet interoperable with standard Martin/Robot SSTV transmitters or decoders.</p>
         </section>
       </div>
     </dialog>
