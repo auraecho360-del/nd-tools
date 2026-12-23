@@ -1351,7 +1351,7 @@
     <dialog class="nd-code-dialog" id="soundPaintingDialog" aria-labelledby="soundPaintingTitle">
       <div class="nd-code-dialog-inner">
         <div class="nd-code-dialog-heading">
-          <div><span class="section-label">AUDIO ART • SPECTROGRAM</span><h2 id="soundPaintingTitle">Secret Audio-in-Image / Sound Painting</h2><p>Create a WAV that draws your text or sketch in a spectrogram.</p></div>
+          <div><span class="section-label">AUDIO ART • SPECTROGRAM</span><h2 id="soundPaintingTitle">Secret Audio-in-Image / Sound Painting</h2><p>Encode a secret word in the sound. The WAV itself carries the hidden text pattern.</p></div>
           <button type="button" class="nd-code-close" id="closeSoundPainting" aria-label="Close tool">×</button>
         </div>
         <section class="nd-stego-section">
@@ -1361,12 +1361,12 @@
           <div class="nd-code-actions">
             <button type="button" class="nd-code-primary" id="makeSoundPainting">Generate WAV + Spectrogram</button>
           </div>
-          <h3 class="nd-spectrogram-heading">Live Spectrogram Preview</h3>
+          <h3 class="nd-spectrogram-heading">WAV Spectrogram Preview</h3>
           <canvas id="soundPaintingSpectrogram" width="720" height="270" role="img" aria-label="Spectrogram preview of the generated text audio"></canvas>
-          <p class="nd-code-note">The preview shows the text pattern encoded in the WAV: time runs left to right and frequency runs bottom to top.</p>
+          <p class="nd-code-note">This spectrogram is calculated from the generated WAV audio samples. Time runs left to right; frequency runs bottom to top.</p>
           <a id="soundPaintingDownload" class="tool-link" hidden download="nd-sound-painting.wav">Download WAV file</a>
           <p id="soundPaintingStatus" class="nd-code-note" role="status">Type a word, then generate the WAV to see its spectrogram here.</p>
-          <p class="nd-code-note"><strong>Note:</strong> This creates a quiet, non-speech audio data-art file. It does not play automatically. Use a spectrogram range of about 300–8,000 Hz in other visualizers.</p>
+          <p class="nd-code-note"><strong>Note:</strong> The WAV contains both the sound and the hidden visual word pattern. Play or import it into a spectrogram viewer (frequency range 300–8,000 Hz) to reveal the word. It is not speech.</p>
         </section>
       </div>
     </dialog>
