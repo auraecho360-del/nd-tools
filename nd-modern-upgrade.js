@@ -709,8 +709,8 @@
   const sstvEncodeStatus = $("#sstvEncodeStatus");
   const sstvDecodeStatus = $("#sstvDecodeStatus");
   const sstvRate = 22050, sstvWidth = 64, sstvHeight = 48;
-  const sstvToneMs = 12, sstvToneSamples = Math.round(sstvRate * sstvToneMs / 1000);
-  const sstvBaseHz = 1050, sstvStepHz = 88;
+  const sstvToneMs = 20, sstvToneSamples = Math.round(sstvRate * sstvToneMs / 1000);
+  const sstvBaseHz = 900, sstvStepHz = 100;
   let sstvImage = null, sstvAudioUrl = null, sstvDecodeUrl = null;
   $("#openSSTV")?.addEventListener("click", event => { event.preventDefault(); sstvDialog?.showModal?.(); });
   $("#closeSSTV")?.addEventListener("click", () => sstvDialog?.close());
@@ -834,6 +834,9 @@
       const sampleAt = (index) => v.getInt16(dataOffset + index * 2, true) / 32768;
       const windowSize = toneSamples - 24;
       const startSample = 12;
+      const previewBuffer = document.createElement("canvas");
+      previewBuffer.width = width; previewBuffer.height = height;
+      const previewBufferCtx = previewBuffer.getContext("2d");
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
           const pixel = (y * width + x) * 4;
@@ -857,11 +860,13 @@
           pixels[pixel + 3] = 255;
         }
         if (y % 2 === 0) {
-          const ctx = sstvResult.getContext("2d");
-          const row = ctx.createImageData(width, 1);
+          const row = previewBufferCtx.createImageData(width, 1);
           row.data.set(pixels.subarray(y * width * 4, (y + 1) * width * 4));
-          ctx.putImageData(row, 0, Math.floor(y * sstvResult.height / height));
-          ctx.drawImage(sstvResult, 0, 0, width, sstvResult.height, 0, 0, sstvResult.width, sstvResult.height);
+          previewBufferCtx.putImageData(row, 0, y);
+          const previewCtx = sstvResult.getContext("2d");
+          previewCtx.imageSmoothingEnabled = false;
+          previewCtx.clearRect(0, 0, sstvResult.width, sstvResult.height);
+          previewCtx.drawImage(previewBuffer, 0, 0, sstvResult.width, sstvResult.height);
           sstvDecodeStatus.textContent = "Rebuilding picture… scan line " + (y + 1) + " / " + height;
           await new Promise(resolve => setTimeout(resolve, 0));
         }
