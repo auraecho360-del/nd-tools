@@ -645,11 +645,27 @@ async function stopScanner() {
 
 stopQRScanner.addEventListener("click", stopScanner);
 
+async function showUploadedQRResult(decodedText) {
+    const result = String(decodedText == null ? "" : decodedText).trim();
+    if (!result) throw new Error("The QR code returned an empty result.");
+
+    scanLocked = true;
+    lastScannedText = result;
+    scanResultText.textContent = result;
+    scanResult.hidden = false;
+    scanResult.removeAttribute("hidden");
+    scanResult.style.setProperty("display", "block", "important");
+    scanResult.setAttribute("aria-live", "polite");
+    scannerStatus.textContent = "QR code found in the uploaded image!";
+    scanResult.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
 qrImageFile.addEventListener("change", async function () {
     const file = qrImageFile.files && qrImageFile.files[0];
     if (!file) return;
+
     if (!file.type.startsWith("image/")) {
-        scannerStatus.textContent = "Choose an image file containing a QR code.";
+        scannerStatus.textContent = "Please choose a PNG, JPG or WEBP image containing a QR code.";
         qrImageFile.value = "";
         return;
     }
@@ -659,25 +675,47 @@ qrImageFile.addEventListener("change", async function () {
         return;
     }
     if (typeof Html5Qrcode === "undefined") {
-        scannerStatus.textContent = "QR Scanner library could not load. Check your internet connection.";
+        scannerStatus.textContent = "QR Scanner library did not load. Refresh the page or check your internet connection.";
         qrImageFile.value = "";
         return;
     }
 
+    qrImageFile.disabled = true;
+    scanLocked = false;
+    lastScannedText = "";
+    scanResult.hidden = true;
+    scanResult.setAttribute("hidden", "");
+    scanResult.style.removeProperty("display");
+    scanResultText.textContent = "";
+    scannerStatus.textContent = "Reading the uploaded image…";
+
     try {
         await stopScanner();
-        scanLocked = false;
-        scanResult.hidden = true;
-        scannerStatus.textContent = "Reading QR code from image…";
+
+        // scanFile works on a still image and does not require camera permission.
         const scanner = createScanner();
-        if (!scanner) throw new Error("Scanner initialization failed.");
-        const decodedText = await scanner.scanFile(file, false);
-        displayScanResult(decodedText);
+        if (!scanner) throw new Error("QR scanner could not initialize.");
+
+        let decodedText = "";
+        try {
+            decodedText = await scanner.scanFile(file, true);
+        } catch (firstError) {
+            // Retry without displaying the source image for browsers with rendering issues.
+            decodedText = await scanner.scanFile(file, false);
+        }
+
+        await showUploadedQRResult(decodedText);
     } catch (error) {
-        scanResult.hidden = true;
-        scannerStatus.textContent = "No QR code detected. Try a sharper, well-lit image with the full QR code visible.";
         console.error("QR image scan error:", error);
+        scanResult.hidden = true;
+        scanResult.setAttribute("hidden", "");
+        scanResult.style.removeProperty("display");
+        const detail = String(error && error.message || "");
+        scannerStatus.textContent = /not found|no qr|decode/i.test(detail)
+            ? "No QR code was found. Try a clear, straight image with the entire QR code visible."
+            : "Could not read this image. Try another PNG, JPG or WEBP image.";
     } finally {
+        qrImageFile.disabled = false;
         qrImageFile.value = "";
     }
 });
