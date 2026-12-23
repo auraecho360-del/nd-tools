@@ -21,7 +21,8 @@
     "files": [
       "electron/**/*",
       "node_modules/**/*",
-      "package.json"
+      "package.json",
+      "favicon.ico"
     ],
     "publish": [
       {
@@ -35,14 +36,17 @@
       "target": [
         "nsis"
       ],
-      "artifactName": "ND-TOOLS-Setup-${version}.${ext}"
+      "artifactName": "ND-TOOLS-Setup-${version}.${ext}",
+      "icon": "favicon.ico"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "installerIcon": "favicon.ico",
+      "uninstallerIcon": "favicon.ico"
     }
   },
   "dependencies": {
