@@ -513,6 +513,7 @@
 </head>
 
 <body>
+<div class="nd-launch" id="ndLaunch" aria-label="ND TOOLS loading"><div class="nd-launch-grid"></div><div class="nd-launch-core"><div class="nd-launch-ring ring-one"></div><div class="nd-launch-ring ring-two"></div><img src="https://auraecho360-del.github.io/nd-tools/nd-tools-favicon-512.png" alt="ND TOOLS logo"><div class="nd-launch-name">ND <span>TOOLS</span></div><div class="nd-launch-tag">ONE PLATFORM. ENDLESS POSSIBILITIES.</div><div class="nd-launch-progress"><i></i></div><div class="nd-launch-status">INITIALIZING DIGITAL EXPERIENCE</div></div></div>
 
     <!-- SKIP NAVIGATION -->
     <a href="#main-content" class="skip-link">
@@ -524,7 +525,7 @@
         <div class="container navbar">
 
             <a href="#home" class="logo" aria-label="ND TOOLS Home">
-                <span class="logo-icon" aria-hidden="true">ND</span>
+                <span class="logo-icon" aria-hidden="true"><img src="./nd-tools-favicon-512.png" alt=""></span>
                 <span>ND TOOLS</span>
             </a>
 
@@ -1050,5 +1051,6 @@
     <script src="mobile-accessibility.js"></script>
     <script type="module" src="app-update.js"></script>
 
+<script>(function(){var s=document.getElementById("ndLaunch");if(!s)return;var d=matchMedia("(prefers-reduced-motion: reduce)").matches?350:2300;setTimeout(function(){s.classList.add("is-leaving");setTimeout(function(){s.remove()},700)},d)})();</script>
 </body>
 </html>
