@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0b1020">
+<meta name="description" content="Free browser-based PDF tools from ND TOOLS: merge, split, optimize PDFs and convert images to PDF.">
+<link rel="canonical" href="https://auraecho360-del.github.io/nd-tools/pdf-tools.html">
+<meta property="og:title" content="PDF Tools - ND TOOLS">
+<meta property="og:description" content="Merge, split, optimize PDFs and convert images to PDF in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://auraecho360-del.github.io/nd-tools/pdf-tools.html">
+<meta name="twitter:card" content="summary">
 <title>PDF Tools - ND TOOLS</title>
 <link rel="stylesheet" href="style.css">
 <style>
@@ -62,12 +69,23 @@
 <div class="pdf-status" id="compressStatus" role="status">Choose a PDF to optimize.</div>
 <p class="pdf-help">Compression results depend on the original PDF. Some files may not become smaller.</p>
 </article>
+ 
+<article class="pdf-card">
+<h2>🖼️ Image to PDF</h2>
+<p>Convert one or more JPG, PNG or other browser-supported images into a multi-page PDF.</p>
+<label for="imagePdfFiles">Select images</label>
+<input id="imagePdfFiles" type="file" accept="image/*" multiple>
+<button class="pdf-action" id="imagePdfButton">Convert Images to PDF</button>
+<div class="pdf-status" id="imagePdfStatus" role="status">Choose one or more images.</div>
+</article>
+
 </section>
 
 <p class="pdf-help" style="margin-top:25px">PDF processing happens in your browser. Files are not uploaded to an ND TOOLS server.</p>
 </main>
 
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 (function(){
 "use strict";
@@ -244,6 +262,56 @@ status("compressStatus","Could not optimize this PDF. It may be invalid or passw
 }finally{
 busy(compressButton,false,"Optimizing...");
 }
+});
+
+
+// IMAGE TO PDF - all conversion is performed locally in this browser.
+const imagePdfButton=document.getElementById("imagePdfButton");
+imagePdfButton.addEventListener("click",async function(){
+const files=Array.from(document.getElementById("imagePdfFiles").files||[]);
+if(!files.length){status("imagePdfStatus","Please select at least one image.");return;}
+if(!window.jspdf||!window.jspdf.jsPDF){status("imagePdfStatus","PDF converter library did not load. Check your internet connection.");return;}
+busy(imagePdfButton,true,"Converting...");
+status("imagePdfStatus","Preparing images and building your PDF...");
+let doc=null;
+try{
+for(let index=0;index<files.length;index++){
+const file=files[index];
+if(!file.type.startsWith("image/"))throw new Error("Please select image files only.");
+const objectURL=URL.createObjectURL(file);
+try{
+const image=await new Promise((resolve,reject)=>{
+const item=new Image();
+item.onload=()=>resolve(item);
+item.onerror=()=>reject(new Error("Could not open "+file.name));
+item.src=objectURL;
+});
+const width=image.naturalWidth||image.width;
+const height=image.naturalHeight||image.height;
+if(!width||!height||width*height>32000000)throw new Error(file.name+" is too large to convert safely.");
+const canvas=document.createElement("canvas");
+canvas.width=width;canvas.height=height;
+const context=canvas.getContext("2d");
+context.fillStyle="#ffffff";context.fillRect(0,0,width,height);
+context.drawImage(image,0,0,width,height);
+const data=canvas.toDataURL("image/jpeg",0.92);
+const orientation=width>height?"landscape":"portrait";
+if(!doc)doc=new window.jspdf.jsPDF({orientation,unit:"pt",format:"a4",compress:true});
+else doc.addPage("a4",orientation);
+const pageWidth=doc.internal.pageSize.getWidth();
+const pageHeight=doc.internal.pageSize.getHeight();
+const margin=24;
+const scale=Math.min((pageWidth-margin*2)/width,(pageHeight-margin*2)/height);
+const drawWidth=width*scale,drawHeight=height*scale;
+doc.addImage(data,"JPEG",(pageWidth-drawWidth)/2,(pageHeight-drawHeight)/2,drawWidth,drawHeight,undefined,"FAST");
+}finally{URL.revokeObjectURL(objectURL);}
+}
+doc.save("ND-TOOLS-Images-to-PDF.pdf");
+status("imagePdfStatus","Success! Converted "+files.length+" image(s) into one PDF.");
+}catch(error){
+console.error(error);
+status("imagePdfStatus",error.message||"Could not convert these images.");
+}finally{busy(imagePdfButton,false,"Converting...");}
 });
 
 if(!window.PDFLib){
