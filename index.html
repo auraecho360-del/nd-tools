@@ -90,6 +90,7 @@
     <!-- QR LIBRARIES -->
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.2/math.min.js"></script>
 
     <style>
         /* SHARED POPUP STYLES */
@@ -623,6 +624,15 @@
                     </div>
                 </div>
 
+
+                <nav class="nd-category-tabs" aria-label="Filter tools by category">
+                    <button type="button" class="nd-category-tab is-active" data-filter="all" aria-pressed="true">All</button>
+                    <button type="button" class="nd-category-tab" data-filter="ai" aria-pressed="false">AI Tools</button>
+                    <button type="button" class="nd-category-tab" data-filter="pdf" aria-pressed="false">PDF Tools</button>
+                    <button type="button" class="nd-category-tab" data-filter="image" aria-pressed="false">Image Tools</button>
+                    <button type="button" class="nd-category-tab" data-filter="text" aria-pressed="false">Text Tools</button>
+                    <button type="button" class="nd-category-tab" data-filter="productivity" aria-pressed="false">Productivity</button>
+                </nav>
                 <div class="tools-grid">
 
                     <article class="tool-card" data-name="camera diagnostics repair android samsung usb">
@@ -679,14 +689,14 @@
                         <div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8cecff"/><stop offset=".55" stop-color="#6686ff"/><stop offset="1" stop-color="#c28cff"/></linearGradient></defs><path d="M18 8l10 10-7 8a35 35 0 0 0 17 17l8-7 10 10-6 7a7 7 0 0 1-7 2C26 50 14 38 9 21a7 7 0 0 1 2-7Z" fill="none" stroke="url(#g)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
                         <h3>ND CALL</h3>
                         <p>Make voice and video calls with other ND CALL users.</p>
-                        <a href="/nd-tools/nd-call.html" class="tool-link">Open ND CALL →</a>
+                        <a href="#" data-coming-soon="ND CALL" class="tool-link">Open ND CALL →</a>
                     </article>
 
                     <article class="tool-card" data-name="dialog scratch card ez cash demo reload wallet">
                         <div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8cecff"/><stop offset=".55" stop-color="#6686ff"/><stop offset="1" stop-color="#c28cff"/></linearGradient></defs><path d="M20 6h24a5 5 0 0 1 5 5v42H15V11a5 5 0 0 1 5-5Z M24 15h16M28 45h8M25 25h14v12H25z" fill="none" stroke="url(#g)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
                         <h3>Dialog → eZ Cash Demo</h3>
                         <p>Explore a sample scratch-card-to-eZ-Cash flow. Demo only; no real payments.</p>
-                        <a href="/nd-tools/ezcash-demo.html" class="tool-link">Open Demo →</a>
+                        <a href="#" data-coming-soon="Dialog to eZ Cash Demo" class="tool-link">Open Demo →</a>
                     </article>
 
                     <article class="tool-card" data-name="nd tools windows exe exe windows pc desktop installer download app" data-search-only hidden>
@@ -865,10 +875,12 @@
 
         </div>
 
-        <div class="wc-actions">
-            <button type="button" class="wc-clear" id="clearWordCounter">
-                Clear Text
-            </button>
+        <div class="wc-actions nd-word-actions">
+            <button type="button" class="wc-clear nd-action-secondary" id="wcUppercase">UPPERCASE</button>
+            <button type="button" class="wc-clear nd-action-secondary" id="wcLowercase">lowercase</button>
+            <button type="button" class="wc-clear nd-action-secondary" id="wcRemoveSpaces">Remove Extra Spaces</button>
+            <button type="button" class="wc-clear" id="wcCopyText">Copy Text</button>
+            <button type="button" class="wc-clear nd-action-secondary" id="clearWordCounter">Clear Text</button>
         </div>
 
     </dialog>
@@ -916,8 +928,12 @@
                 </div>
                 <div class="qr-color-grid">
                     <label class="qr-color-control" for="qrForeground">
-                        <span>QR colour</span>
+                        <span>Foreground</span>
                         <input type="color" id="qrForeground" value="#111827">
+                    </label>
+                    <label class="qr-color-control" for="qrBackground">
+                        <span>Background</span>
+                        <input type="color" id="qrBackground" value="#ffffff">
                     </label>
                 </div>
                 <label class="qr-label qr-logo-label" for="qrLogoFile">Centre logo (optional)</label>
@@ -1037,12 +1053,23 @@
             <button type="button" class="calc-key" data-value=".">.</button>
 
             <button type="button" class="calc-key operator" data-value="+">+</button>
+            <button type="button" class="calc-key utility" data-value="sin(">sin</button>
+            <button type="button" class="calc-key utility" data-value="cos(">cos</button>
+            <button type="button" class="calc-key utility" data-value="tan(">tan</button>
+            <button type="button" class="calc-key utility" data-value="sqrt(">√</button>
+            <button type="button" class="calc-key utility" data-value="log10(">log</button>
+            <button type="button" class="calc-key utility" data-value="pi">π</button>
+            <button type="button" class="calc-key utility" data-value="^">xʸ</button>
             <button type="button" class="calc-key equals" data-action="equals" style="grid-column: span 4;">
                 = Calculate
             </button>
 
         </div>
 
+        <section class="nd-calc-history" aria-label="Calculation history">
+            <div class="nd-history-heading"><strong>Recent calculations</strong><button type="button" id="clearCalcHistory">Clear history</button></div>
+            <ol id="calcHistory" class="nd-history-list"><li class="nd-history-empty">Your calculations will appear here.</li></ol>
+        </section>
         <p class="calc-help">
             You can also use your keyboard. Enter = Calculate · Escape = Clear · Backspace = Delete
         </p>
@@ -1151,5 +1178,6 @@
     <script type="module" src="app-update.js"></script>
 
 <script>(function(){var el=document.getElementById("ndCinematic");if(!el)return;var nav=navigator||{};var conn=nav.connection||nav.mozConnection||nav.webkitConnection;var type=conn&&conn.effectiveType||"";var low=!!(conn&&conn.saveData)||/^(slow-2g|2g)$/.test(type)||!!(nav.deviceMemory&&nav.deviceMemory<=2)||!!(nav.hardwareConcurrency&&nav.hardwareConcurrency<=2);if(low)el.classList.add("nd-lite");var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;var duration=reduced?450:(low?1250:2450);window.setTimeout(function(){el.classList.add("is-exiting");window.setTimeout(function(){el.remove()},680)},duration)})();</script>
+    <script src="nd-modern-upgrade.js"></script>
 </body>
 </html>
