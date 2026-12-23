@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://auraecho360-del.github.io/nd-tools/</loc></url>
-  <url><loc>https://auraecho360-del.github.io/nd-tools/pdf-tools.html</loc></url>
-  <url><loc>https://auraecho360-del.github.io/nd-tools/nd-call.html</loc></url>
-  <url><loc>https://auraecho360-del.github.io/nd-tools/ai-picture-maker.html</loc></url>
-  <url><loc>https://auraecho360-del.github.io/nd-tools/ai-video-maker.html</loc></url>
-  <url><loc>https://auraecho360-del.github.io/nd-tools/download.html</loc></url>
+  <url><loc>https://auraecho360-del.github.io/nd-tools/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://auraecho360-del.github.io/nd-tools/camera-diagnostics.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://auraecho360-del.github.io/nd-tools/download.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://auraecho360-del.github.io/nd-tools/donate.html</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://auraecho360-del.github.io/nd-tools/ezcash-demo.html</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://auraecho360-del.github.io/nd-tools/free-fire-topup.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://auraecho360-del.github.io/nd-tools/internet-speed-test.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://auraecho360-del.github.io/nd-tools/nd-call.html</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
 </urlset>
