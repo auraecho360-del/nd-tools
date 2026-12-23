@@ -1194,7 +1194,7 @@
                 <div>
                     <span class="section-label">ICT • COMPUTER SCIENCE</span>
                     <h2 id="codeConverterTitle">Morse / Binary / Hex / Text Converter</h2>
-                    <p>Convert between readable text and common character encodings.</p>
+                    <p>Convert between Text, Binary, Decimal, Octal, Hexadecimal and Morse Code.</p>
                 </div>
                 <button type="button" class="nd-code-close" id="closeCodeConverter" aria-label="Close converter">×</button>
             </div>
@@ -1202,17 +1202,21 @@
                 <label for="codeFrom">Convert from
                     <select id="codeFrom">
                         <option value="text">Text (UTF-8)</option>
-                        <option value="binary">Binary (8-bit)</option>
-                        <option value="hex">Hexadecimal</option>
+                        <option value="binary">Binary (Base 2)</option>
+                        <option value="decimal">Decimal (Base 10)</option>
+                        <option value="octal">Octal (Base 8)</option>
+                        <option value="hex">Hexadecimal (Base 16)</option>
                         <option value="morse">Morse Code</option>
                     </select>
                 </label>
                 <button type="button" id="swapCodeFormats" class="nd-code-swap" aria-label="Swap formats">⇄</button>
                 <label for="codeTo">Convert to
                     <select id="codeTo">
-                        <option value="binary" selected>Binary (8-bit)</option>
-                        <option value="text">Text (UTF-8)</option>
-                        <option value="hex">Hexadecimal</option>
+                        <option value="binary">Binary (Base 2)</option>
+                        <option value="decimal">Decimal (Base 10)</option>
+                        <option value="octal">Octal (Base 8)</option>
+                        <option value="hex">Hexadecimal (Base 16)</option>
+                        <option value="text" selected>Text (UTF-8)</option>
                         <option value="morse">Morse Code</option>
                     </select>
                 </label>
@@ -1226,7 +1230,7 @@
                 <button type="button" id="copyCodeOutput" class="nd-code-primary">Copy Result</button>
                 <button type="button" id="clearCodeConverter" class="nd-code-secondary">Clear</button>
             </div>
-            <p class="nd-code-note"><strong>ICT note:</strong> Text is converted to UTF-8 bytes before Binary or Hex encoding. Binary is shown in 8-bit groups. Morse uses the International Morse alphabet (A–Z, 0–9 and common punctuation); a slash <code>/</code> separates words.</p>
+            <p class="nd-code-note"><strong>ICT note:</strong> Text is converted to UTF-8 bytes before numeric encoding. Binary, Decimal, Octal and Hex can also convert directly between number bases. Separate multiple numbers with spaces or commas. Morse supports A–Z, 0–9 and common punctuation; a slash <code>/</code> separates words.</p>
         </div>
     </dialog>
 
