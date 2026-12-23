@@ -741,6 +741,13 @@
                         <a href="#nd-code-converter" class="tool-link" id="openCodeConverter">Open Converter →</a>
                     </article>
 
+                    <article class="tool-card" data-name="secret image steganography hide secret message photo encode decode image">
+                        <div class="tool-icon" aria-hidden="true">🕵️</div>
+                        <h3>Secret Image Steganography</h3>
+                        <p>Hide a text message inside a PNG image and reveal it again later.</p>
+                        <a href="#nd-stego-dialog" class="tool-link" id="openStegoTool">Open Steganography →</a>
+                    </article>
+
                     <article class="tool-card" data-name="image tools image compressor resizer cropper converter">
                         <div class="tool-icon" aria-hidden="true">🖼️</div>
                         <h3>Image Tools</h3>
@@ -1232,6 +1239,39 @@
             </div>
             <p class="nd-code-note"><strong>ICT note:</strong> Text is converted to UTF-8 bytes before numeric encoding. Binary, Decimal, Octal and Hex can also convert directly between number bases. Separate multiple numbers with spaces or commas. Morse supports A–Z, 0–9 and common punctuation; a slash <code>/</code> separates words.</p>
         </div>
+    </dialog>
+
+    <dialog class="nd-code-dialog" id="stegoDialog" aria-labelledby="stegoTitle">
+      <div class="nd-code-dialog-inner">
+        <div class="nd-code-dialog-heading">
+          <div><span class="section-label">IMAGE • PRIVACY</span><h2 id="stegoTitle">Secret Image Steganography</h2><p>Hide a text message inside a PNG image, or decode a supported image.</p></div>
+          <button type="button" class="nd-code-close" id="closeStegoTool" aria-label="Close tool">×</button>
+        </div>
+        <div class="nd-stego-section">
+          <h3>1. Hide a message</h3>
+          <label class="nd-code-field">Choose a photo (PNG, JPG or WebP)
+            <input id="stegoEncodeImage" type="file" accept="image/png,image/jpeg,image/webp">
+          </label>
+          <label class="nd-code-field">Secret message
+            <textarea id="stegoMessage" rows="4" maxlength="12000" placeholder="Type your message here…"></textarea>
+          </label>
+          <button type="button" id="stegoEncodeBtn" class="nd-code-primary">Hide Message &amp; Create PNG</button>
+          <p id="stegoEncodeStatus" class="nd-code-note" role="status">Choose an image and enter a message.</p>
+          <a id="stegoDownload" class="tool-link" hidden download="nd-tools-secret-image.png">Download encoded PNG →</a>
+        </div>
+        <div class="nd-stego-section">
+          <h3>2. Reveal a message</h3>
+          <label class="nd-code-field">Upload the encoded image (PNG recommended)
+            <input id="stegoDecodeImage" type="file" accept="image/png,image/*">
+          </label>
+          <button type="button" id="stegoDecodeBtn" class="nd-code-primary">Reveal Message</button>
+          <label class="nd-code-field">Decoded message
+            <textarea id="stegoDecodedMessage" rows="4" readonly placeholder="The hidden message will appear here…"></textarea>
+          </label>
+          <p id="stegoDecodeStatus" class="nd-code-note" role="status">Upload an image created by this tool.</p>
+        </div>
+        <p class="nd-code-note"><strong>Important:</strong> This hides text but does not encrypt it. Anyone using a compatible decoder may be able to read it. Use PNG for sharing; messaging apps may resize or recompress images and destroy hidden data. Images are processed locally in your browser.</p>
+      </div>
     </dialog>
 
     <!-- JAVASCRIPT FILES -->
