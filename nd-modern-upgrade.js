@@ -1027,10 +1027,48 @@
     }
     return new Blob([buffer], {type:"audio/wav"});
   };
+  const voicePitchProgress = $("#voicePitchProgress");
+  const voicePitchProgressBar = $("#voicePitchProgressBar");
+  const voicePitchProgressPercent = $("#voicePitchProgressPercent");
+  const voicePitchProgressStage = $("#voicePitchProgressStage");
+  const voicePitchProgressElapsed = $("#voicePitchProgressElapsed");
+  const voicePitchProgressRemaining = $("#voicePitchProgressRemaining");
+  let voicePitchProgressTimer = null, voicePitchRenderStarted = 0, voicePitchEstimatedSeconds = 0;
+  const formatPitchTime = seconds => {
+    const safe = Math.max(0, Math.ceil(seconds));
+    return Math.floor(safe / 60) + ":" + String(safe % 60).padStart(2, "0");
+  };
+  const updateVoicePitchProgress = (percent, stage, remaining) => {
+    const value = Math.max(0, Math.min(100, Math.round(percent)));
+    voicePitchProgressBar.style.width = value + "%";
+    voicePitchProgressPercent.textContent = value + "%";
+    voicePitchProgressStage.textContent = stage;
+    voicePitchProgressElapsed.textContent = formatPitchTime((Date.now() - voicePitchRenderStarted) / 1000);
+    voicePitchProgressRemaining.textContent = remaining == null ? "Calculating…" : formatPitchTime(remaining);
+  };
+  const closeVoicePitchProgress = () => {
+    if (voicePitchProgressTimer) clearInterval(voicePitchProgressTimer);
+    voicePitchProgressTimer = null;
+    voicePitchProgress.hidden = true;
+  };
   voicePitchRender?.addEventListener("click", async () => {
     if (!voicePitchSourceFile) return;
     voicePitchRender.disabled = true;
-    voicePitchStatus.textContent = "Loading and processing your audio…";
+    voicePitchRenderStarted = Date.now();
+    voicePitchEstimatedSeconds = 0;
+    voicePitchProgress.hidden = false;
+    updateVoicePitchProgress(2, "Loading audio file…", null);
+    voicePitchProgressTimer = setInterval(() => {
+      const elapsed = (Date.now() - voicePitchRenderStarted) / 1000;
+      if (!voicePitchEstimatedSeconds) {
+        updateVoicePitchProgress(Math.min(18, 3 + elapsed * 2), "Loading and analysing audio…", null);
+        return;
+      }
+      const fraction = Math.min(.94, elapsed / voicePitchEstimatedSeconds);
+      const remaining = Math.max(0, voicePitchEstimatedSeconds - elapsed);
+      updateVoicePitchProgress(18 + fraction * 76, "Generating your remix…", remaining);
+    }, 250);
+    voicePitchStatus.textContent = "Your remix is being generated…";
     let decodeContext = null;
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -1044,6 +1082,8 @@
       const sampleRate = Math.min(44100, Math.max(22050, decoded.sampleRate));
       const frameCount = Math.ceil(duration * sampleRate);
       const channels = Math.min(2, decoded.numberOfChannels);
+      voicePitchEstimatedSeconds = Math.max(3, duration * (0.12 + reverb * 0.08) * (sampleRate / 22050) * (channels / 2) + 2);
+      updateVoicePitchProgress(18, "Preparing audio effects…", voicePitchEstimatedSeconds);
       const offline = new OfflineContextClass(channels, frameCount, sampleRate);
       const source = offline.createBufferSource(); source.buffer = decoded; source.playbackRate.value = speed;
       const dry = offline.createGain(); dry.gain.value = 1 - reverb * 0.42;
@@ -1064,22 +1104,27 @@
         source.connect(convolver); convolver.connect(wet); wet.connect(offline.destination);
       }
       source.start(0);
-      voicePitchStatus.textContent = "Rendering " + duration.toFixed(1) + " seconds of audio. Please wait…";
+      voicePitchStatus.textContent = "Rendering " + duration.toFixed(1) + " seconds of audio…";
       const rendered = await offline.startRendering();
+      updateVoicePitchProgress(97, "Finalising WAV file…", 1);
       const blob = encodePitchWav(rendered);
       if (voicePitchResultUrl) URL.revokeObjectURL(voicePitchResultUrl);
       voicePitchResultUrl = URL.createObjectURL(blob);
       voicePitchPreview.src = voicePitchResultUrl; voicePitchPreview.hidden = false;
       voicePitchDownload.href = voicePitchResultUrl; voicePitchDownload.hidden = false;
+      updateVoicePitchProgress(100, "Remix complete!", 0);
       voicePitchStatus.textContent = "Remix ready! Duration: " + rendered.duration.toFixed(1) + " seconds. Preview it above or download the WAV.";
+      if (voicePitchProgressTimer) clearInterval(voicePitchProgressTimer);
+      voicePitchProgressTimer = null;
+      setTimeout(closeVoicePitchProgress, 1400);
     } catch (error) {
+      closeVoicePitchProgress();
       voicePitchStatus.textContent = error.message || "Could not process this audio file. Try another supported audio format.";
     } finally {
       if (decodeContext) await decodeContext.close().catch(() => {});
       voicePitchRender.disabled = !voicePitchSourceFile;
     }
   });
-
   // Preserve the user's reading position after file-picker changes and downloads.
   let filePickerScrollSnapshot = null;
   document.addEventListener("pointerdown", event => {
