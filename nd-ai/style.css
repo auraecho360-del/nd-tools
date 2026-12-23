@@ -102,3 +102,18 @@
 @media(max-width:720px){.tool-card{padding:22px;border-radius:20px}.tool-icon{width:76px;height:76px}.tool-icon svg{width:58px;height:58px}}
 @media(hover:none){.tool-card:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.tool-card,.tool-icon,.tool-icon:after{transition:none!important}.tool-card:hover{transform:none}}
+
+/* ND UI: prevent accidental blue text-selection highlights across the app.
+   Keep editable fields selectable so typing, editing and normal form use still work. */
+html, body, body * {
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none;
+}
+input, textarea, select,
+[contenteditable="true"], [contenteditable=""],
+input *, textarea *, [contenteditable="true"] * {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    -webkit-touch-callout: default;
+}
