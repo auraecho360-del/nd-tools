@@ -256,8 +256,10 @@
   };
   const encodeOutput = (decoded, format) => {
     if (format === "morse") {
-      if (decoded.kind !== "text") throw new Error("Convert numbers to Text before converting them to Morse Code.");
-      return encodeMorse(decoded.value);
+      const morseText = decoded.kind === "text"
+        ? decoded.value
+        : decoded.value.map(number => number.toString(10)).join(" ");
+      return encodeMorse(morseText);
     }
     if (format === "text") {
       if (decoded.kind === "text") return decoded.value;
