@@ -64,6 +64,37 @@
     });
   });
 
+  // Regenerate QR codes as text and colour choices change.
+  const qrTextInput = $("#qrText");
+  const qrForegroundInput = $("#qrForeground");
+  const qrBackgroundInput = $("#qrBackground");
+  const qrGenerateButton = $("#generateQR");
+  const qrStatus = $("#generatorStatus");
+  let qrLiveTimer = null;
+  const queueLiveQR = () => {
+    clearTimeout(qrLiveTimer);
+    qrLiveTimer = setTimeout(() => {
+      if (!qrTextInput?.value.trim() || !qrGenerateButton) return;
+      let attempts = 0;
+      const runWhenReady = () => {
+        if (qrGenerateButton.disabled) {
+          if (++attempts < 20) setTimeout(runWhenReady, 150);
+          return;
+        }
+        qrGenerateButton.click();
+      };
+      runWhenReady();
+    }, 450);
+  };
+  qrTextInput?.addEventListener("input", queueLiveQR);
+  qrForegroundInput?.addEventListener("input", queueLiveQR);
+  qrBackgroundInput?.addEventListener("input", queueLiveQR);
+  if (qrStatus && typeof MutationObserver !== "undefined") {
+    new MutationObserver(() => {
+      if (/logo ready|logo removed/i.test(qrStatus.textContent || "")) queueLiveQR();
+    }).observe(qrStatus, { childList: true, characterData: true, subtree: true });
+  }
+
   // Search + category tabs. Existing relevance search remains in control of text matches.
   const grid = $(".tools-grid");
   const tabs = $$(".nd-category-tab");
