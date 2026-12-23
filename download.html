@@ -38,7 +38,43 @@
 
 
   
+/* ND premium launch experience */
+.nd-launch{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 45%,#172d58 0,#0b1020 48%,#050914 100%);color:#f7f9ff;transition:opacity .65s ease,visibility .65s ease}
+.nd-launch.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.nd-launch-grid{position:absolute;inset:-30%;opacity:.18;background-image:linear-gradient(#779bff33 1px,transparent 1px),linear-gradient(90deg,#779bff33 1px,transparent 1px);background-size:48px 48px;transform:perspective(500px) rotateX(58deg) scale(1.5);animation:ndGridMove 5s linear infinite}
+.nd-launch-core{position:relative;display:flex;align-items:center;flex-direction:column;text-align:center;padding:28px;animation:ndLaunchIn .9s cubic-bezier(.2,.8,.2,1) both}
+.nd-launch-core img{position:relative;z-index:2;width:112px;height:112px;object-fit:cover;border-radius:27px;box-shadow:0 0 28px #6385ff99,0 0 90px #8b6cff66;animation:ndLogoFloat 2.6s ease-in-out infinite}
+.nd-launch-ring{position:absolute;top:0;left:50%;width:142px;height:142px;border:1px solid #83a5ff88;border-radius:32px;transform:translateX(-50%) rotate(0);box-shadow:0 0 30px #6385ff33}
+.ring-one{animation:ndRingSpin 5s linear infinite}.ring-two{width:166px;height:166px;top:-12px;border-color:#a98aff66;border-style:dashed;animation:ndRingSpin 9s linear infinite reverse}
+.nd-launch-name{margin-top:25px;font-size:clamp(2rem,7vw,3.3rem);font-weight:950;letter-spacing:.12em;text-shadow:0 0 25px #6385ff77}.nd-launch-name span{background:linear-gradient(90deg,#80a4ff,#c49aff,#75e3ff);background-clip:text;-webkit-background-clip:text;color:transparent}
+.nd-launch-tag{margin-top:7px;color:#b8c9ed;font-size:clamp(.58rem,2vw,.78rem);font-weight:800;letter-spacing:.2em}
+.nd-launch-progress{width:min(250px,65vw);height:4px;margin-top:30px;overflow:hidden;border-radius:9px;background:#253858}
+.nd-launch-progress i{display:block;width:40%;height:100%;border-radius:9px;background:linear-gradient(90deg,#6385ff,#c49aff,#6ce5ff);box-shadow:0 0 14px #8baaff;animation:ndProgress 1.8s ease-in-out infinite}
+.nd-launch-status{margin-top:12px;color:#8197bd;font-size:.62rem;font-weight:800;letter-spacing:.18em}
+@keyframes ndLaunchIn{from{opacity:0;transform:translateY(20px) scale(.92);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes ndLogoFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px) scale(1.035)}}
+@keyframes ndRingSpin{to{transform:translateX(-50%) rotate(360deg)}}
+@keyframes ndGridMove{to{background-position:0 48px,48px 0}}
+@keyframes ndProgress{0%{transform:translateX(-110%)}100%{transform:translateX(360%)}}
+@media(prefers-reduced-motion:reduce){.nd-launch-grid,.nd-launch-core,.nd-launch-core img,.nd-launch-ring,.nd-launch-progress i{animation:none!important}.nd-launch{transition:none}}
 
+/* Next-generation download cards and actions */
+.brand{display:inline-flex;align-items:center;gap:12px}
+.brand img{width:42px;height:42px;border-radius:12px;box-shadow:0 0 22px #6385ff66}
+.card{position:relative;overflow:hidden;isolation:isolate;animation:ndCardRise .7s both}
+.card:before{content:"";position:absolute;inset:-1px;z-index:-1;opacity:0;background:linear-gradient(115deg,#6385ff18,#b18aff22,#4ce1ff18);transition:opacity .3s}
+.card:hover:before{opacity:1}
+.card:hover{transform:translateY(-7px) scale(1.012);border-color:#8aa8ff;box-shadow:0 24px 60px #0007,0 0 30px #6385ff30}
+.card:nth-child(2){animation-delay:.12s}
+.icon{transition:transform .3s,box-shadow .3s}
+.card:hover .icon{transform:rotate(-5deg) scale(1.08);box-shadow:0 0 28px #6385ff55}
+.button{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(110deg,#4d79ff,#7959ee 55%,#32b4d8);border:1px solid #a8bdff55;box-shadow:0 8px 24px #526fff38,inset 0 1px #ffffff40;transition:transform .2s,box-shadow .2s,filter .2s}
+.ai .button{background:linear-gradient(110deg,#7859ee,#a35fe8 55%,#4879ef)}
+.button:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 20%,#ffffff55 48%,transparent 72%);transform:translateX(-130%);transition:transform .65s}
+.button:hover{transform:translateY(-2px);filter:brightness(1.1);box-shadow:0 12px 32px #6385ff66}
+.button:hover:before{transform:translateX(130%)}
+@keyframes ndCardRise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.card,.icon,.button,.button:before{animation:none;transition:none}}
 /* ND CINEMATIC BRAND REVEAL — not a loading/progress screen */
 .nd-cinematic{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;isolation:isolate;pointer-events:none;color:#f7f9ff;background:#050813;opacity:1;visibility:visible;transition:opacity .85s cubic-bezier(.7,0,.2,1),visibility .85s}
 .nd-cinematic.is-exiting{opacity:0;visibility:hidden}
@@ -86,6 +122,7 @@
 @media(max-width:480px){.nd-cine-stage{padding:24px 10px}.nd-cine-wordmark{margin-top:31px;letter-spacing:.1em}.nd-cine-footer{margin-top:27px}.nd-cine-orbit{top:24px}}
 @media(prefers-reduced-motion:reduce){.nd-cinematic,.nd-cinematic *{animation:none!important;transition:none!important}.nd-cine-emblem,.nd-cine-wordmark,.nd-cine-tagline,.nd-cine-footer{opacity:1;transform:none;filter:none}}
 
+
 /* Premium download cards and actions */
 .brand{display:inline-flex;align-items:center;gap:12px}
 .brand img{width:42px;height:42px;border-radius:12px;box-shadow:0 0 22px #6385ff66}
@@ -103,4 +140,125 @@
 .button:hover:before{transform:translateX(130%)}
 @keyframes ndCardRise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.card,.icon,.button,.button:before{animation:none;transition:none}}
+
 </style>
+</head>
+<body>
+<div class="nd-cinematic" id="ndCinematic" aria-hidden="true"><div class="nd-cine-aurora aurora-a"></div><div class="nd-cine-aurora aurora-b"></div><div class="nd-cine-grid"></div><div class="nd-cine-grain"></div><div class="nd-cine-stage"><div class="nd-cine-orbit orbit-a"><i></i></div><div class="nd-cine-orbit orbit-b"><i></i></div><div class="nd-cine-orbit orbit-c"><i></i></div><div class="nd-cine-emblem"><div class="nd-cine-emblem-glint"></div><img src="https://auraecho360-del.github.io/nd-tools/nd-tools-favicon-512.png" alt=""></div><div class="nd-cine-wordmark"><span class="word-nd">ND</span><span class="word-brand">TOOLS</span></div><div class="nd-cine-rule"><i></i></div><div class="nd-cine-tagline">ONE PLATFORM. ENDLESS POSSIBILITIES.</div><div class="nd-cine-footer">A NEW DIGITAL EXPERIENCE</div></div></div></div></div>
+  <div class="wrap">
+    <div class="top"><a class="brand" href="/nd-tools/"><img src="/nd-tools/nd-tools-favicon-512.png" alt="">ND TOOLS</a><a class="back" href="/nd-tools/"><span aria-hidden="true">←</span><span>Back to website</span></a></div>
+    <header><div class="tag">OFFICIAL DOWNLOADS</div><h1>ND Downloads</h1><p>Download the official ND TOOLS and ND AI apps for your devices. Choose the app and platform below.</p></header>
+
+    <div class="scroll-cue" aria-label="Scroll down to download ND AI">
+      <div class="scroll-cue-line"></div>
+      <div class="scroll-cue-arrow" aria-hidden="true">⬇</div>
+      <div class="scroll-cue-text">SCROLL DOWN TO DOWNLOAD ND AI</div>
+      <div class="scroll-cue-subtext">ND AI download section below</div>
+    </div>
+
+    <h2 class="section-title">ND TOOLS</h2>
+    <main class="grid">
+      <section class="card" data-click-download tabindex="0" role="link" aria-label="Download ND TOOLS Windows Installer">
+        <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 8h10M7 12h6"/></svg></div><h3>Windows Installer</h3>
+        <p>Install ND TOOLS on your Windows PC or laptop.</p>
+        <div class="click-hint"><span class="hint-icon" aria-hidden="true">👆</span><span>Click to download</span></div>
+        <a class="button" id="ndtools-exe" href="https://github.com/auraecho360-del/nd-tools/releases/download/nd-tools-build-105/ND-TOOLS-Setup-1.0.105.exe">Download ND TOOLS (.exe)</a>
+        <div class="version" id="ndtools-exe-version">Windows version</div>
+      </section>
+      <section class="card" data-click-download tabindex="0" role="link" aria-label="Download ND TOOLS Android App">
+        <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 5h4M11 18h2"/></svg></div><h3>Android App</h3>
+        <p>Install ND TOOLS on your Android phone or tablet.</p>
+        <div class="click-hint"><span class="hint-icon" aria-hidden="true">👆</span><span>Click to download</span></div>
+        <a class="button" id="ndtools-apk" href="https://github.com/auraecho360-del/nd-tools/releases/download/nd-tools-build-105/ND-TOOLS-Android.apk">Download ND TOOLS (.apk)</a>
+        <div class="version" id="ndtools-apk-version">Android version</div>
+      </section>
+    </main>
+
+    <h2 class="section-title" id="nd-ai">ND AI</h2>
+    <div class="grid">
+      <section class="card ai" data-click-download tabindex="0" role="link" aria-label="Download ND AI Windows App">
+        <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6M2 12v3M22 12v3M8 3l-2-2M16 3l2-2"/></svg></div><h3>Windows AI App</h3>
+        <p>Get ND AI for Windows with AI Chat, Image Maker, Video Maker, automatic update checks, and a manual Check for Updates button.</p>
+        <div class="click-hint"><span class="hint-icon" aria-hidden="true">👆</span><span>Click to download</span></div>
+        <a class="button" id="ndai-exe" href="https://github.com/auraecho360-del/nd-tools/releases/download/nd-ai-build-41/ND-AI-Setup-1.0.41.exe">Download ND AI (.exe)</a>
+        <div class="version" id="ndai-exe-version">Version 1.0.41 · Manual + automatic update checks</div>
+      </section>
+      <section class="card ai" data-click-download tabindex="0" role="link" aria-label="Download ND AI Android App">
+        <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 5h4M11 18h2M3 8v8M21 8v8"/></svg></div><h3>Android AI App</h3>
+        <p>Get ND AI for Android with automatic update checks on launch, a manual Check for Updates button, and a three-second update notice.</p>
+        <div class="click-hint"><span class="hint-icon" aria-hidden="true">👆</span><span>Click to download</span></div>
+        <a class="button" id="ndai-apk" href="https://github.com/auraecho360-del/nd-tools/releases/download/nd-ai-android-build-30/ND-AI-Android.apk">Download ND AI (.apk)</a><span class="button disabled" id="ndai-apk-coming" aria-disabled="true" hidden>Android APK coming soon</span>
+        <div class="version" id="ndai-apk-version">Version 30 · Manual + automatic update checks</div>
+      </section>
+    </div>
+
+
+
+
+    <div class="note">Downloads are delivered through official GitHub Releases. The Windows desktop app includes automatic update checks and a manual Check for Updates button. Android updates must be confirmed and installed through Android.</div>
+    <footer>© ND TOOLS &amp; ND AI · Official Downloads</footer>
+  </div>
+  <script>
+    // Clicking anywhere on a download card starts that card's download.
+    document.querySelectorAll("[data-click-download]").forEach(card => {
+      const activateDownload = () => {
+        const link = card.querySelector("a.button:not([hidden])");
+        if (!link || link.classList.contains("disabled") || !link.href || link.getAttribute("href") === "#") return;
+        link.click();
+      };
+      card.addEventListener("click", event => {
+        if (event.target.closest("a")) return;
+        activateDownload();
+      });
+      card.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          activateDownload();
+        }
+      });
+    });
+
+    (async function updateReleaseLinks(){
+      try {
+        const headers = { "Accept": "application/vnd.github+json" };
+        const pages = await Promise.all([1, 2].map(page =>
+          fetch("https://api.github.com/repos/auraecho360-del/nd-tools/releases?per_page=100&page=" + page, { headers })
+        ));
+        if (pages.some(response => !response.ok)) return;
+        const releasePages = await Promise.all(pages.map(response => response.json()));
+        const releases = releasePages.flat();
+        const newest = prefix => releases.filter(release => !release.draft && !release.prerelease && release.tag_name.startsWith(prefix)).sort((a, b) => Number(b.tag_name.slice(prefix.length)) - Number(a.tag_name.slice(prefix.length)))[0];
+        const setAsset = (release, assetMatch, linkId, versionId, label) => {
+          if (!release) return;
+          const asset = release.assets.find(item => typeof assetMatch === "string" ? item.name === assetMatch : assetMatch(item));
+          if (!asset) return;
+          document.getElementById(linkId).href = asset.browser_download_url;
+          document.getElementById(versionId).textContent = label + " · " + release.name;
+        };
+        const tools = newest("nd-tools-build-");
+        const ai = newest("nd-ai-build-");
+        setAsset(tools, item => /^ND-TOOLS-Setup-.*\.exe$/.test(item.name), "ndtools-exe", "ndtools-exe-version", "Latest");
+        setAsset(tools, "ND-TOOLS-Android.apk", "ndtools-apk", "ndtools-apk-version", "Latest");
+        setAsset(ai, item => /^ND-AI-Setup-.*\.exe$/.test(item.name), "ndai-exe", "ndai-exe-version", "Latest · Auto-update enabled");
+        const androidAI = newest("nd-ai-android-build-");
+        if (androidAI) {
+          const apk = androidAI.assets.find(item => item.name === "ND-AI-Android.apk");
+          if (apk) {
+            const link = document.getElementById("ndai-apk");
+            link.href = apk.browser_download_url;
+            link.hidden = false;
+            document.getElementById("ndai-apk-coming").hidden = true;
+            document.getElementById("ndai-apk-version").textContent = "Latest · " + androidAI.name;
+          }
+        }
+      } catch (_) {
+        // Keep the verified fallback release links if GitHub's API is unavailable.
+      }
+
+    })();
+
+
+  </script>
+<script>(function(){var el=document.getElementById("ndCinematic");if(!el)return;var reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;setTimeout(function(){el.classList.add("is-exiting");setTimeout(function(){el.remove()},900)},reduced?650:2850)})();</script>
+</body>
+</html>
