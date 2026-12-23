@@ -734,6 +734,13 @@
                         <a href="pdf-tools.html" class="tool-link">Open PDF Tools →</a>
                     </article>
 
+                    <article class="tool-card" data-name="dog hearing frequency explorer ultrasonic sound pet safety frequency">
+                        <div class="tool-icon" aria-hidden="true">🐕</div>
+                        <h3>Dog Hearing Frequency Explorer</h3>
+                        <p>Learn about high-frequency sound and dog hearing with a safe visual-only demo.</p>
+                        <a href="#dogHearingDialog" class="tool-link" id="openDogHearing">Explore Frequencies →</a>
+                    </article>
+
                     <article class="tool-card" data-name="morse binary hexadecimal hex text converter encoding decoding ict computer science">
                         <div class="tool-icon" aria-hidden="true">🔣</div>
                         <h3>Morse / Binary / Hex / Text Converter</h3>
@@ -1271,6 +1278,27 @@
           <p id="stegoDecodeStatus" class="nd-code-note" role="status">Upload an image created by this tool.</p>
         </div>
         <p class="nd-code-note"><strong>Important:</strong> This hides text but does not encrypt it. Anyone using a compatible decoder may be able to read it. Use PNG for sharing; messaging apps may resize or recompress images and destroy hidden data. Images are processed locally in your browser.</p>
+      </div>
+    </dialog>
+
+    <dialog class="nd-code-dialog" id="dogHearingDialog" aria-labelledby="dogHearingTitle">
+      <div class="nd-code-dialog-inner">
+        <div class="nd-code-dialog-heading">
+          <div><span class="section-label">SOUND SCIENCE • PET SAFETY</span><h2 id="dogHearingTitle">Dog Hearing Frequency Explorer</h2><p>Explore the frequency range visually — no sound is played.</p></div>
+          <button type="button" class="nd-code-close" id="closeDogHearing" aria-label="Close explorer">×</button>
+        </div>
+        <div class="nd-stego-section">
+          <label class="nd-code-field" for="dogFrequencySlider">Explore frequency</label>
+          <input id="dogFrequencySlider" class="nd-frequency-slider" type="range" min="1000" max="22000" step="100" value="18000">
+          <div class="nd-frequency-readout"><strong id="dogFrequencyValue">18,000 Hz</strong><span id="dogFrequencyBand">High-frequency range</span></div>
+          <div class="nd-frequency-track" aria-hidden="true"><span></span></div>
+          <p class="nd-code-note">Move the slider to see how frequency changes. This is a visual learning tool only; it does not generate or play a dog whistle.</p>
+        </div>
+        <div class="nd-stego-section">
+          <h3>What does frequency mean?</h3>
+          <p class="nd-code-note">Frequency is the number of sound-wave cycles per second, measured in hertz (Hz). Dogs can generally hear higher frequencies than humans, but hearing ability varies between individual animals and with age. The often-quoted upper limits are approximate, not guarantees.</p>
+          <p class="nd-code-note"><strong>Pet safety:</strong> Do not play loud or high-pitched tones at animals or use sound to startle them. Such sounds can cause discomfort or stress. This explorer intentionally has no audio playback.</p>
+        </div>
       </div>
     </dialog>
 
