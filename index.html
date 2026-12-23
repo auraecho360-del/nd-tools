@@ -1445,6 +1445,22 @@
           <div class="nd-code-actions">
             <button type="button" class="nd-code-primary" id="voicePitchRender" disabled>Generate Remix</button>
           </div>
+          <div id="voicePitchProgress" class="nd-pitch-progress-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="voicePitchProgressTitle">
+            <div class="nd-pitch-progress-card">
+              <div class="nd-pitch-progress-mark">♫</div>
+              <h3 id="voicePitchProgressTitle">Generating your remix</h3>
+              <p id="voicePitchProgressStage">Preparing audio…</p>
+              <div class="nd-pitch-progress-track" role="progressbar" aria-label="Estimated audio processing progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <span id="voicePitchProgressBar"></span>
+              </div>
+              <div class="nd-pitch-progress-percent"><strong id="voicePitchProgressPercent">0%</strong><span>Estimated progress</span></div>
+              <div class="nd-pitch-progress-times">
+                <div><small>ELAPSED</small><strong id="voicePitchProgressElapsed">0:00</strong></div>
+                <div><small>TIME LEFT</small><strong id="voicePitchProgressRemaining">Calculating…</strong></div>
+              </div>
+              <p class="nd-pitch-progress-foot">Please keep this window open while the audio is being processed.</p>
+            </div>
+          </div>
           <p id="voicePitchStatus" class="nd-code-note" role="status">Choose an audio file to start. Processing happens in your browser.</p>
           <h3 class="nd-spectrogram-heading">Your remixed audio</h3>
           <audio id="voicePitchPreview" controls hidden></audio>
