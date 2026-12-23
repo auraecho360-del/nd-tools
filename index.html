@@ -749,6 +749,13 @@
                         <a href="#nd-stego-dialog" class="tool-link" id="openStegoTool">Open Steganography →</a>
                     </article>
 
+                    <article class="tool-card" data-name="mind reading optical illusion lab visual perception brain trick">
+                        <div class="tool-icon" aria-hidden="true">🧠</div>
+                        <h3>Mind-Reading &amp; Optical Illusion Lab</h3>
+                        <p>Try a playful number prediction and discover how visual illusions trick perception.</p>
+                        <a href="#mindIllusionDialog" class="tool-link" id="openMindIllusion">Enter Illusion Lab →</a>
+                    </article>
+
                     <article class="tool-card" data-name="image tools image compressor resizer cropper converter">
                         <div class="tool-icon" aria-hidden="true">🖼️</div>
                         <h3>Image Tools</h3>
@@ -1272,6 +1279,35 @@
           <p id="stegoDecodeStatus" class="nd-code-note" role="status">Upload an image created by this tool.</p>
         </div>
         <p class="nd-code-note"><strong>Important:</strong> This hides text but does not encrypt it. Anyone using a compatible decoder may be able to read it. Use PNG for sharing; messaging apps may resize or recompress images and destroy hidden data. Images are processed locally in your browser.</p>
+      </div>
+    </dialog>
+
+    <dialog class="nd-code-dialog" id="mindIllusionDialog" aria-labelledby="mindIllusionTitle">
+      <div class="nd-code-dialog-inner">
+        <div class="nd-code-dialog-heading">
+          <div><span class="section-label">BRAIN GAMES • VISUAL SCIENCE</span><h2 id="mindIllusionTitle">Mind-Reading &amp; Optical Illusion Lab</h2><p>A fun prediction trick and gentle, still-image illusions.</p></div>
+          <button type="button" class="nd-code-close" id="closeMindIllusion" aria-label="Close lab">×</button>
+        </div>
+        <section class="nd-stego-section">
+          <h3>1. The number prediction trick</h3>
+          <p class="nd-code-note">Think of any whole number. Follow the steps in your head — no need to type it.</p>
+          <ol class="nd-illusion-steps"><li>Choose a whole number.</li><li>Multiply it by 2.</li><li>Add 6.</li><li>Divide the result by 2.</li><li>Subtract your original number.</li></ol>
+          <button type="button" class="nd-code-primary" id="revealMindNumber">Reveal the prediction</button>
+          <p class="nd-illusion-reveal" id="mindNumberReveal" role="status" hidden>The answer is 3! It is a maths pattern, not real mind-reading.</p>
+        </section>
+        <section class="nd-stego-section">
+          <h3>2. Are these lines different lengths?</h3>
+          <p class="nd-code-note">The middle lines are exactly the same length, but the arrowheads can make them look different.</p>
+          <div class="nd-illusion-lines" aria-label="Two equal horizontal lines with opposite arrowhead directions"><div class="nd-illusion-line nd-arrows-out"><span></span></div><div class="nd-illusion-line nd-arrows-in"><span></span></div></div>
+          <p class="nd-code-note">This is the Müller-Lyer illusion. Your brain uses surrounding angles to judge length.</p>
+        </section>
+        <section class="nd-stego-section">
+          <h3>3. The leaning tiles illusion</h3>
+          <p class="nd-code-note">The horizontal rows are parallel, even though the offset pattern can make them seem slanted.</p>
+          <div class="nd-illusion-tiles" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <p class="nd-code-note">Look at the edges of the rows rather than the alternating squares to check their direction.</p>
+        </section>
+        <p class="nd-code-note"><strong>Comfort note:</strong> These are still, non-flashing images. No prolonged staring, spinning animation, or afterimage effect is used. Stop looking if your eyes feel uncomfortable.</p>
       </div>
     </dialog>
 
