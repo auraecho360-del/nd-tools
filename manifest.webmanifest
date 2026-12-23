@@ -1,0 +1,28 @@
+{
+  "id": "./",
+  "name": "ND TOOLS - One Platform. Endless Possibilities.",
+  "short_name": "ND TOOLS",
+  "description": "Free online tools for productivity, text, QR codes, images and PDFs.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "categories": ["productivity", "utilities", "education"],
+  "icons": [
+    {
+      "src": "./nd-tools-favicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./nd-tools-favicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
