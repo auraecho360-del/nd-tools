@@ -1041,6 +1041,7 @@
   const updateVoicePitchProgress = (percent, stage, remaining) => {
     const value = Math.max(0, Math.min(100, Math.round(percent)));
     voicePitchProgressBar.style.width = value + "%";
+    voicePitchProgressBar.parentElement.setAttribute("aria-valuenow", String(value));
     voicePitchProgressPercent.textContent = value + "%";
     voicePitchProgressStage.textContent = stage;
     voicePitchProgressElapsed.textContent = formatPitchTime((Date.now() - voicePitchRenderStarted) / 1000);
