@@ -326,6 +326,136 @@ qrRemoveLogo.addEventListener("click", function () {
     generatorStatus.textContent = "Logo removed. Generate the QR code again to update it.";
 });
 
+function qrColorLuminance(hex) {
+    const value = String(hex || "").replace("#", "");
+    if (!/^[0-9a-f]{6}$/i.test(value)) return 0;
+    const channels = [0, 2, 4].map(function (offset) {
+        const channel = parseInt(value.slice(offset, offset + 2), 16) / 255;
+        return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+generateQR.addEventListener("click", async function () {
+    const value = qrText.value.trim();
+    if (!value) {
+        generatorStatus.textContent = "Please enter text or a website URL first.";
+        qrText.focus();
+        return;
+    }
+    if (typeof QRCode === "undefined") {
+        generatorStatus.textContent = "QR generator library did not load. Check your internet connection and refresh.";
+        return;
+    }
+
+    const foreground = qrForeground.value || "#111827";
+    const background = qrBackground.value || "#ffffff";
+    const contrast = (Math.max(qrColorLuminance(foreground), qrColorLuminance(background)) + 0.05) /
+        (Math.min(qrColorLuminance(foreground), qrColorLuminance(background)) + 0.05);
+
+    if (contrast < 4.5) {
+        generatorStatus.textContent = "These colours are too similar. Choose a much darker QR colour and a lighter background so phones can scan it.";
+        return;
+    }
+
+    generateQR.disabled = true;
+    generatorStatus.textContent = "Creating your customized QR code…";
+    qrResult.hidden = true;
+    qrCodeOutput.replaceChildren();
+    qrDownloadCanvas = null;
+
+    try {
+        const staging = document.createElement("div");
+        staging.style.cssText = "position:fixed;left:-10000px;top:0;width:1024px;height:1024px;overflow:hidden;";
+        document.body.appendChild(staging);
+
+        try {
+            new QRCode(staging, {
+                text: value,
+                width: 1024,
+                height: 1024,
+                colorDark: foreground,
+                colorLight: background,
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            let sourceCanvas = null;
+            for (let attempt = 0; attempt < 30 && !sourceCanvas; attempt++) {
+                sourceCanvas = staging.querySelector("canvas");
+                if (!sourceCanvas) {
+                    const sourceImage = staging.querySelector("img");
+                    if (sourceImage && sourceImage.complete && sourceImage.naturalWidth) {
+                        sourceCanvas = document.createElement("canvas");
+                        sourceCanvas.width = 1024;
+                        sourceCanvas.height = 1024;
+                        sourceCanvas.getContext("2d").drawImage(sourceImage, 0, 0, 1024, 1024);
+                    }
+                }
+                if (!sourceCanvas) await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            if (!sourceCanvas) throw new Error("QR image was not created.");
+
+            const output = document.createElement("canvas");
+            output.width = 1024;
+            output.height = 1024;
+            const context = output.getContext("2d");
+            context.fillStyle = background;
+            context.fillRect(0, 0, output.width, output.height);
+            context.drawImage(sourceCanvas, 0, 0, output.width, output.height);
+
+            if (qrLogoImage) {
+                const logoSize = Math.round(output.width * 0.16);
+                const padding = Math.round(logoSize * 0.16);
+                const plateSize = logoSize + padding * 2;
+                const x = (output.width - plateSize) / 2;
+                const y = (output.height - plateSize) / 2;
+                context.fillStyle = "#ffffff";
+                context.beginPath();
+                context.roundRect(x, y, plateSize, plateSize, 24);
+                context.fill();
+                const logoX = (output.width - logoSize) / 2;
+                const logoY = (output.height - logoSize) / 2;
+                context.save();
+                context.beginPath();
+                context.roundRect(logoX, logoY, logoSize, logoSize, 12);
+                context.clip();
+                context.drawImage(qrLogoImage, logoX, logoY, logoSize, logoSize);
+                context.restore();
+            }
+
+            qrDownloadCanvas = output;
+            const preview = document.createElement("img");
+            preview.alt = "Customized QR code";
+            preview.src = output.toDataURL("image/png");
+            preview.style.cssText = "display:block;width:min(100%,320px);height:auto;margin:0 auto;background:#fff;padding:10px;border-radius:12px;";
+            qrCodeOutput.appendChild(preview);
+            qrResult.hidden = false;
+            generatorStatus.textContent = qrLogoImage
+                ? "Customized QR created. The small centre logo is added; scan reliability can vary by phone."
+                : "Customized QR created successfully. Scan it with your phone to check.";
+        } finally {
+            staging.remove();
+        }
+    } catch (error) {
+        console.error("QR generation error:", error);
+        generatorStatus.textContent = "Could not create this QR code. Try shorter text or another colour combination.";
+    } finally {
+        generateQR.disabled = false;
+    }
+});
+
+downloadQR.addEventListener("click", function () {
+    if (!qrDownloadCanvas) {
+        generatorStatus.textContent = "Generate your QR code before downloading.";
+        return;
+    }
+    const link = document.createElement("a");
+    link.download = "ND-TOOLS-Custom-QR.png";
+    link.href = qrDownloadCanvas.toDataURL("image/png");
+    link.click();
+});
+
+
 const startQRScanner = document.getElementById("startQRScanner");
 const stopQRScanner = document.getElementById("stopQRScanner");
 const qrImageFile = document.getElementById("qrImageFile");
