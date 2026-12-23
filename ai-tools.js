@@ -355,7 +355,7 @@
         if (!lastAnswer) return;
 
         try {
-            await navigator.clipboard.writeText(lastAnswer);
+            if (!(await window.ndCopyText(lastAnswer))) throw new Error("Clipboard unavailable");
             status.textContent = "Result copied successfully.";
             status.classList.remove("error");
         } catch {
