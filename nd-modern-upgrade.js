@@ -107,18 +107,12 @@
     apply();
   }
 
-  // Modern toast for existing copy actions too.
+  // Use the shared clipboard helper for QR scan results.
   const scanCopy = $("#copyScanResult");
-  if (scanCopy) scanCopy.addEventListener("click", () => setTimeout(() => toast("Scan result copied."), 100));
-  const oldCopyButtons = $$("button").filter(button => /copy/i.test(button.textContent || ""));
-  oldCopyButtons.forEach(button => {
-    if (button.id === "wcCopyText") return;
-    button.addEventListener("click", () => {
-      if (/copy/i.test(button.textContent || "")) setTimeout(() => {
-        if (!$("#ndToast")?.classList.contains("is-visible")) toast("Copy action selected.");
-      }, 150);
-    });
-  });
+  if (scanCopy) scanCopy.addEventListener("click", event => {
+    event.stopImmediatePropagation();
+    copyText($("#scanResultText")?.textContent || "");
+  }, true);
 
   // Scientific calculator and calculation history.
   const historyList = $("#calcHistory");
@@ -136,8 +130,9 @@
       if (!calculatorInput) return;
       const expression = calculatorInput;
       try {
-        if (typeof math === "undefined") throw new Error("Scientific calculator library unavailable");
-        const result = math.evaluate(expression, { pi: Math.PI, e: Math.E });
+        const result = typeof math !== "undefined"
+          ? math.evaluate(expression, { pi: Math.PI, e: Math.E })
+          : (/^[0-9+\-*/().%\s]+$/.test(expression) ? calculateExpression(expression) : (() => { throw new Error("Scientific calculator library unavailable"); })());
         if (typeof result !== "number" || !Number.isFinite(result)) throw new Error("Invalid result");
         const formatted = typeof formatCalculatorResult === "function" ? formatCalculatorResult(result) : String(Number(result.toPrecision(12)));
         if (historyList) {
