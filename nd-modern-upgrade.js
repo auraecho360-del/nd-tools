@@ -328,6 +328,28 @@
   });
 
 
+
+  // Safe, visual-only dog hearing frequency explorer. No audio is generated.
+  const dogDialog = $("#dogHearingDialog");
+  $("#openDogHearing")?.addEventListener("click", event => {
+    event.preventDefault();
+    if (dogDialog?.showModal) dogDialog.showModal();
+    else toast("This browser does not support the explorer window.");
+  });
+  $("#closeDogHearing")?.addEventListener("click", () => dogDialog?.close());
+  const dogSlider = $("#dogFrequencySlider");
+  const dogValue = $("#dogFrequencyValue");
+  const dogBand = $("#dogFrequencyBand");
+  const updateDogFrequency = () => {
+    if (!dogSlider || !dogValue || !dogBand) return;
+    const hz = Number(dogSlider.value);
+    dogValue.textContent = hz.toLocaleString() + " Hz";
+    dogBand.textContent = hz < 20000 ? "High-frequency range" : "Near / above the commonly cited human upper range";
+    dogSlider.style.setProperty("--frequency-progress", ((hz - 1000) / 21000 * 100) + "%");
+  };
+  dogSlider?.addEventListener("input", updateDogFrequency);
+  updateDogFrequency();
+
   // Local browser-only LSB image steganography. Encoded PNGs use an NDST header + UTF-8 payload.
   const stegoDialog = $("#stegoDialog");
   const stegoOpen = $("#openStegoTool");
