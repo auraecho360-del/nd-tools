@@ -1358,15 +1358,15 @@
           <label class="nd-code-field" for="soundPaintingText">Type a short word or phrase
             <input id="soundPaintingText" type="text" maxlength="24" placeholder="Write your secret word…" />
           </label>
-          <p class="nd-code-note">Or draw a small picture below. Use one method at a time.</p>
-          <canvas id="soundPaintingCanvas" width="480" height="180" aria-label="Drawing canvas for sound painting"></canvas>
           <div class="nd-code-actions">
-            <button type="button" class="nd-code-secondary" id="clearSoundPainting">Clear drawing</button>
-            <button type="button" class="nd-code-primary" id="makeSoundPainting">Generate WAV</button>
+            <button type="button" class="nd-code-primary" id="makeSoundPainting">Generate WAV + Spectrogram</button>
           </div>
+          <h3 class="nd-spectrogram-heading">Live Spectrogram Preview</h3>
+          <canvas id="soundPaintingSpectrogram" width="720" height="270" role="img" aria-label="Spectrogram preview of the generated text audio"></canvas>
+          <p class="nd-code-note">The preview shows the text pattern encoded in the WAV: time runs left to right and frequency runs bottom to top.</p>
           <a id="soundPaintingDownload" class="tool-link" hidden download="nd-sound-painting.wav">Download WAV file</a>
-          <p id="soundPaintingStatus" class="nd-code-note" role="status">Open the WAV in a spectrogram or sound visualizer to see the artwork.</p>
-          <p class="nd-code-note"><strong>Note:</strong> This creates a quiet, non-speech audio data-art file. It does not play automatically. The hidden image is visible when the visualizer uses a suitable frequency range (about 300–8,000 Hz).</p>
+          <p id="soundPaintingStatus" class="nd-code-note" role="status">Type a word, then generate the WAV to see its spectrogram here.</p>
+          <p class="nd-code-note"><strong>Note:</strong> This creates a quiet, non-speech audio data-art file. It does not play automatically. Use a spectrogram range of about 300–8,000 Hz in other visualizers.</p>
         </section>
       </div>
     </dialog>
