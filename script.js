@@ -400,18 +400,30 @@ async function refreshQRCameras() {
 }
 
 function displayScanResult(decodedText) {
-    if (!decodedText || scanLocked) return;
+    if (decodedText === undefined || decodedText === null || scanLocked) return;
+    const result = String(decodedText);
+    if (!result.length) return;
+
     scanLocked = true;
-    lastScannedText = decodedText;
-    scanResultText.textContent = decodedText;
+    lastScannedText = result;
+    scanResultText.textContent = result;
     scanResult.hidden = false;
+    scanResult.removeAttribute("hidden");
+    scanResult.style.display = "block";
     scannerStatus.textContent = "QR Code scanned successfully!";
-    if (scannerRunning && qrScanner) {
-        qrScanner.stop().then(function () {
-            scannerRunning = false;
-        }).catch(function (error) {
-            console.warn("Could not stop camera after scan:", error);
-        });
+    scanResult.setAttribute("aria-live", "polite");
+
+    // Stop the live camera after the result has been rendered.
+    if (qrScanner) {
+        window.setTimeout(async function () {
+            try {
+                if (scannerRunning) await qrScanner.stop();
+            } catch (error) {
+                console.warn("Could not stop QR camera after scan:", error);
+            } finally {
+                scannerRunning = false;
+            }
+        }, 150);
     }
 }
 
