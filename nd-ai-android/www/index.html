@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1020"><title>ND AI</title><link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#0b1020"><link rel="icon" href="https://auraecho360-del.github.io/nd-tools/nd-tools-favicon-512.png"><title>ND AI</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="nd-launch" id="ndLaunch" aria-label="ND AI loading"><div class="nd-launch-grid"></div><div class="nd-launch-core"><div class="nd-launch-ring ring-one"></div><div class="nd-launch-ring ring-two"></div><img src="https://auraecho360-del.github.io/nd-tools/nd-tools-favicon-512.png" alt="ND AI logo"><div class="nd-launch-name">ND <span>TOOLS</span></div><div class="nd-launch-tag">ONE PLATFORM. ENDLESS POSSIBILITIES.</div><div class="nd-launch-progress"><i></i></div><div class="nd-launch-status">INITIALIZING DIGITAL EXPERIENCE</div></div></div>
 <div class="app">
-<header><div class="brand"><span>ND</span><div><b>ND AI</b><small>YOUR AI WORKSPACE</small></div></div><div class="header-tools"><div class="status" id="status">Connecting…</div><button id="checkUpdates" class="update-button" type="button">Check for Updates</button></div></header>
+<header><div class="brand"><img class="brand-logo" src="https://auraecho360-del.github.io/nd-tools/nd-tools-favicon-512.png" alt="ND TOOLS logo"><div><b>ND AI</b><small>YOUR AI WORKSPACE</small></div></div><div class="header-tools"><div class="status" id="status">Connecting…</div><button id="checkUpdates" class="update-button" type="button">Check for Updates</button></div></header>
 <div class="update-toast" id="updateToast" role="status" aria-live="polite" hidden></div>
 <nav><button class="tab active" data-page="chat">✦ Chat</button><button class="tab" data-page="image">▧ Image</button><button class="tab" data-page="video">▶ Video</button></nav>
 <main>
@@ -14,4 +15,5 @@
 <section class="page" id="image"><div class="tool"><h1>AI Image Maker</h1><p>Turn your description into an image.</p><textarea id="imagePrompt" rows="5" maxlength="1200" placeholder="Describe your image…"></textarea><button id="makeImage">Generate Image</button><p class="error" id="imageError"></p><div id="imageResult" hidden><img id="generatedImage" alt="Generated image"><a id="saveImage" download="nd-ai-image.jpg">Save image</a></div></div></section>
 <section class="page" id="video"><div class="tool"><h1>AI Video Maker</h1><p>Create a short video from text.</p><textarea id="videoPrompt" rows="5" maxlength="1000" placeholder="Describe your video…"></textarea><label>Duration <select id="videoDuration"><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option><option>12</option></select></label><label>Aspect ratio <select id="videoRatio"><option value="16:9">Landscape 16:9</option><option value="9:16">Portrait 9:16</option></select></label><button id="makeVideo">Generate Video</button><p class="error" id="videoError"></p><div id="videoResult" hidden><video id="generatedVideo" controls></video><a id="saveVideo" target="_blank" rel="noopener">Open / Download video</a></div></div></section>
 </main><footer>ND AI · Independent Android App</footer></div><script src="app.js"></script>
+<script>(function(){var s=document.getElementById("ndLaunch");if(!s)return;var d=matchMedia("(prefers-reduced-motion: reduce)").matches?350:2300;setTimeout(function(){s.classList.add("is-leaving");setTimeout(function(){s.remove()},700)},d)})();</script>
 </body></html>
