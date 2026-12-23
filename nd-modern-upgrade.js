@@ -473,54 +473,60 @@
   });
 
 
-  // Sound Painting: render text or user drawing as frequency bands in a downloadable WAV.
+  // Text-only Sound Painting: encode typed text as frequency bands and preview its spectrogram.
   const soundDialog = $("#soundPaintingDialog");
   $("#openSoundPainting")?.addEventListener("click", event => { event.preventDefault(); soundDialog?.showModal?.(); });
   $("#closeSoundPainting")?.addEventListener("click", () => soundDialog?.close());
-  const soundCanvas = $("#soundPaintingCanvas");
-  const soundCtx = soundCanvas?.getContext("2d");
-  let soundDrawing = false, soundHasDrawing = false;
-  if (soundCtx) {
-    soundCtx.fillStyle = "#07101f"; soundCtx.fillRect(0,0,soundCanvas.width,soundCanvas.height);
-    soundCtx.strokeStyle = "#ffffff"; soundCtx.lineWidth = 7; soundCtx.lineCap = "round"; soundCtx.lineJoin = "round";
-    const point = e => { const r=soundCanvas.getBoundingClientRect(); return {x:(e.clientX-r.left)*soundCanvas.width/r.width,y:(e.clientY-r.top)*soundCanvas.height/r.height}; };
-    soundCanvas.addEventListener("pointerdown", e => { soundDrawing=true; soundHasDrawing=true; soundCanvas.setPointerCapture(e.pointerId); const p=point(e); soundCtx.beginPath(); soundCtx.moveTo(p.x,p.y); soundCtx.lineTo(p.x+0.1,p.y+0.1); soundCtx.stroke(); });
-    soundCanvas.addEventListener("pointermove", e => { if(!soundDrawing)return; const p=point(e); soundCtx.lineTo(p.x,p.y); soundCtx.stroke(); });
-    ["pointerup","pointercancel","lostpointercapture"].forEach(n=>soundCanvas.addEventListener(n,()=>soundDrawing=false));
-  }
-  $("#clearSoundPainting")?.addEventListener("click",()=>{ if(!soundCtx)return; soundCtx.fillStyle="#07101f";soundCtx.fillRect(0,0,soundCanvas.width,soundCanvas.height);soundHasDrawing=false; });
-  $("#makeSoundPainting")?.addEventListener("click",()=>{
-    const status=$("#soundPaintingStatus"), link=$("#soundPaintingDownload");
+  $("#makeSoundPainting")?.addEventListener("click", () => {
+    const status=$("#soundPaintingStatus"), link=$("#soundPaintingDownload"), preview=$("#soundPaintingSpectrogram");
     try {
-      if(!soundCtx) throw new Error("Drawing canvas is unavailable.");
       const typed=$("#soundPaintingText")?.value.trim()||"";
-      if(!typed&&!soundHasDrawing) throw new Error("Type a word or draw something first.");
+      if(!typed) throw new Error("Please type a word or short phrase first.");
+      if(!preview) throw new Error("Spectrogram preview is unavailable.");
       const art=document.createElement("canvas"); art.width=240; art.height=90;
-      const a=art.getContext("2d",{willReadFrequently:true}); a.fillStyle="#000";a.fillRect(0,0,240,90);
-      if(typed){a.fillStyle="#fff";a.textAlign="center";a.textBaseline="middle";a.font="bold 30px Arial";let t=typed;while(a.measureText(t).width>226){t=t.slice(0,-1);}a.fillText(t,120,45);}
-      else {a.drawImage(soundCanvas,0,0,240,90);}
+      const a=art.getContext("2d",{willReadFrequently:true});
+      a.fillStyle="#000";a.fillRect(0,0,240,90);
+      a.fillStyle="#fff";a.textAlign="center";a.textBaseline="middle";a.font="bold 30px Arial";
+      let t=typed;while(a.measureText(t).width>226&&t.length>1)t=t.slice(0,-1);
+      a.fillText(t,120,45);
       const pixels=a.getImageData(0,0,240,90).data;
       const sampleRate=22050, samplesPerColumn=1102, columns=240, total=columns*samplesPerColumn;
       const pcm=new Int16Array(total);
       for(let x=0;x<columns;x++){
         const tones=[];
-        for(let y=0;y<90;y++){const i=(y*240+x)*4;if(pixels[i]>100){const freq=300+(89-y)*(7700/89);tones.push(2*Math.PI*freq/sampleRate);}}
+        for(let y=0;y<90;y++){
+          const i=(y*240+x)*4;
+          if(pixels[i]>100){const freq=300+(89-y)*(7700/89);tones.push(2*Math.PI*freq/sampleRate);}
+        }
         for(let n=0;n<samplesPerColumn;n++){
-          let v=0;const t=(x*samplesPerColumn+n)/sampleRate;
-          for(const w of tones)v+=Math.sin(w*(x*samplesPerColumn+n));
+          let v=0;const sample=x*samplesPerColumn+n;
+          for(const w of tones)v+=Math.sin(w*sample);
           const fade=Math.min(1,n/90,(samplesPerColumn-1-n)/90);
           const norm=tones.length?Math.min(1,4/Math.sqrt(tones.length)):0;
-          pcm[x*samplesPerColumn+n]=Math.max(-32767,Math.min(32767,v*norm*fade*2600));
+          pcm[sample]=Math.max(-32767,Math.min(32767,v*norm*fade*2600));
         }
       }
+      // Draw a clear spectrogram-style preview matching the frequency bands encoded in the WAV.
+      const pctx=preview.getContext("2d");
+      pctx.fillStyle="#050817";pctx.fillRect(0,0,preview.width,preview.height);
+      pctx.imageSmoothingEnabled=false;
+      pctx.drawImage(art,24,12,preview.width-36,preview.height-42);
+      pctx.strokeStyle="rgba(255,255,255,.22)";pctx.lineWidth=1;
+      for(let i=0;i<=4;i++){const y=12+(preview.height-42)*i/4;pctx.beginPath();pctx.moveTo(24,y);pctx.lineTo(preview.width-12,y);pctx.stroke();}
+      pctx.fillStyle="#cbd5e1";pctx.font="12px Arial";pctx.textAlign="left";
+      pctx.fillText("8 kHz",2,20);pctx.fillText("300 Hz",2,preview.height-31);
+      pctx.textAlign="right";pctx.fillText("Time →",preview.width-12,preview.height-8);
       const bytes=new ArrayBuffer(44+pcm.length*2), view=new DataView(bytes);
       const write=(o,s)=>{for(let i=0;i<s.length;i++)view.setUint8(o+i,s.charCodeAt(i));};
-      write(0,"RIFF");view.setUint32(4,36+pcm.length*2,true);write(8,"WAVE");write(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,pcm.length*2,true);
+      write(0,"RIFF");view.setUint32(4,36+pcm.length*2,true);write(8,"WAVE");write(12,"fmt ");
+      view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
+      view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*2,true);
+      view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,pcm.length*2,true);
       for(let i=0;i<pcm.length;i++)view.setInt16(44+i*2,pcm[i],true);
       const blob=new Blob([bytes],{type:"audio/wav"}), url=URL.createObjectURL(blob);
       if(link.dataset.url)URL.revokeObjectURL(link.dataset.url);
       link.dataset.url=url;link.href=url;link.hidden=false;
-      if(status)status.textContent="WAV created. Open it in a spectrogram and set the frequency range to about 300–8,000 Hz.";
+      if(status)status.textContent="WAV and spectrogram generated successfully. Download the WAV and open it in a spectrogram visualizer.";
     } catch(err){if(status)status.textContent=err.message||"Could not create the WAV.";}
   });
 
