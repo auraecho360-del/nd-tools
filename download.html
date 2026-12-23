@@ -6,7 +6,7 @@
   <meta name="description" content="Download ND TOOLS and ND AI for Windows and Android.">
   <meta name="theme-color" content="#0b1020">
   <title>Official Downloads | ND TOOLS &amp; ND AI</title>
-  <link rel="icon" href="/nd-tools/favicon.ico">
+  <link rel="icon" href="/nd-tools/favicon.ico"><link rel="apple-touch-icon" href="/nd-tools/nd-tools-favicon-512.png">
   <style>
     :root{color-scheme:dark;--bg:#0b1020;--panel:#141d33;--line:#293653;--text:#f4f7ff;--muted:#aab6ce;--accent:#6c8cff;--ai:#8b6cff}
     *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#1a2b50 0,var(--bg) 58%);color:var(--text);font:16px/1.6 system-ui,Segoe UI,Arial,sans-serif}
@@ -37,11 +37,50 @@
     footer{text-align:center;color:var(--muted);padding:34px 0 8px;font-size:.9rem}
 
 
-  </style>
+  
+/* ND premium launch experience */
+.nd-launch{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 45%,#172d58 0,#0b1020 48%,#050914 100%);color:#f7f9ff;transition:opacity .65s ease,visibility .65s ease}
+.nd-launch.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.nd-launch-grid{position:absolute;inset:-30%;opacity:.18;background-image:linear-gradient(#779bff33 1px,transparent 1px),linear-gradient(90deg,#779bff33 1px,transparent 1px);background-size:48px 48px;transform:perspective(500px) rotateX(58deg) scale(1.5);animation:ndGridMove 5s linear infinite}
+.nd-launch-core{position:relative;display:flex;align-items:center;flex-direction:column;text-align:center;padding:28px;animation:ndLaunchIn .9s cubic-bezier(.2,.8,.2,1) both}
+.nd-launch-core img{position:relative;z-index:2;width:112px;height:112px;object-fit:cover;border-radius:27px;box-shadow:0 0 28px #6385ff99,0 0 90px #8b6cff66;animation:ndLogoFloat 2.6s ease-in-out infinite}
+.nd-launch-ring{position:absolute;top:0;left:50%;width:142px;height:142px;border:1px solid #83a5ff88;border-radius:32px;transform:translateX(-50%) rotate(0);box-shadow:0 0 30px #6385ff33}
+.ring-one{animation:ndRingSpin 5s linear infinite}.ring-two{width:166px;height:166px;top:-12px;border-color:#a98aff66;border-style:dashed;animation:ndRingSpin 9s linear infinite reverse}
+.nd-launch-name{margin-top:25px;font-size:clamp(2rem,7vw,3.3rem);font-weight:950;letter-spacing:.12em;text-shadow:0 0 25px #6385ff77}.nd-launch-name span{background:linear-gradient(90deg,#80a4ff,#c49aff,#75e3ff);background-clip:text;-webkit-background-clip:text;color:transparent}
+.nd-launch-tag{margin-top:7px;color:#b8c9ed;font-size:clamp(.58rem,2vw,.78rem);font-weight:800;letter-spacing:.2em}
+.nd-launch-progress{width:min(250px,65vw);height:4px;margin-top:30px;overflow:hidden;border-radius:9px;background:#253858}
+.nd-launch-progress i{display:block;width:40%;height:100%;border-radius:9px;background:linear-gradient(90deg,#6385ff,#c49aff,#6ce5ff);box-shadow:0 0 14px #8baaff;animation:ndProgress 1.8s ease-in-out infinite}
+.nd-launch-status{margin-top:12px;color:#8197bd;font-size:.62rem;font-weight:800;letter-spacing:.18em}
+@keyframes ndLaunchIn{from{opacity:0;transform:translateY(20px) scale(.92);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes ndLogoFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px) scale(1.035)}}
+@keyframes ndRingSpin{to{transform:translateX(-50%) rotate(360deg)}}
+@keyframes ndGridMove{to{background-position:0 48px,48px 0}}
+@keyframes ndProgress{0%{transform:translateX(-110%)}100%{transform:translateX(360%)}}
+@media(prefers-reduced-motion:reduce){.nd-launch-grid,.nd-launch-core,.nd-launch-core img,.nd-launch-ring,.nd-launch-progress i{animation:none!important}.nd-launch{transition:none}}
+
+/* Next-generation download cards and actions */
+.brand{display:inline-flex;align-items:center;gap:12px}
+.brand img{width:42px;height:42px;border-radius:12px;box-shadow:0 0 22px #6385ff66}
+.card{position:relative;overflow:hidden;isolation:isolate;animation:ndCardRise .7s both}
+.card:before{content:"";position:absolute;inset:-1px;z-index:-1;opacity:0;background:linear-gradient(115deg,#6385ff18,#b18aff22,#4ce1ff18);transition:opacity .3s}
+.card:hover:before{opacity:1}
+.card:hover{transform:translateY(-7px) scale(1.012);border-color:#8aa8ff;box-shadow:0 24px 60px #0007,0 0 30px #6385ff30}
+.card:nth-child(2){animation-delay:.12s}
+.icon{transition:transform .3s,box-shadow .3s}
+.card:hover .icon{transform:rotate(-5deg) scale(1.08);box-shadow:0 0 28px #6385ff55}
+.button{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(110deg,#4d79ff,#7959ee 55%,#32b4d8);border:1px solid #a8bdff55;box-shadow:0 8px 24px #526fff38,inset 0 1px #ffffff40;transition:transform .2s,box-shadow .2s,filter .2s}
+.ai .button{background:linear-gradient(110deg,#7859ee,#a35fe8 55%,#4879ef)}
+.button:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 20%,#ffffff55 48%,transparent 72%);transform:translateX(-130%);transition:transform .65s}
+.button:hover{transform:translateY(-2px);filter:brightness(1.1);box-shadow:0 12px 32px #6385ff66}
+.button:hover:before{transform:translateX(130%)}
+@keyframes ndCardRise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.card,.icon,.button,.button:before{animation:none;transition:none}}
+</style>
 </head>
 <body>
+<div class="nd-launch" id="ndLaunch" aria-label="ND TOOLS loading"><div class="nd-launch-grid"></div><div class="nd-launch-core"><div class="nd-launch-ring ring-one"></div><div class="nd-launch-ring ring-two"></div><img src="https://auraecho360-del.github.io/nd-tools/nd-tools-favicon-512.png" alt="ND TOOLS logo"><div class="nd-launch-name">ND <span>TOOLS</span></div><div class="nd-launch-tag">ONE PLATFORM. ENDLESS POSSIBILITIES.</div><div class="nd-launch-progress"><i></i></div><div class="nd-launch-status">INITIALIZING DIGITAL EXPERIENCE</div></div></div>
   <div class="wrap">
-    <div class="top"><a class="brand" href="/nd-tools/">ND TOOLS</a><a class="back" href="/nd-tools/"><span aria-hidden="true">←</span><span>Back to website</span></a></div>
+    <div class="top"><a class="brand" href="/nd-tools/"><img src="/nd-tools/nd-tools-favicon-512.png" alt="">ND TOOLS</a><a class="back" href="/nd-tools/"><span aria-hidden="true">←</span><span>Back to website</span></a></div>
     <header><div class="tag">OFFICIAL DOWNLOADS</div><h1>ND Downloads</h1><p>Download the official ND TOOLS and ND AI apps for your devices. Choose the app and platform below.</p></header>
 
     <div class="scroll-cue" aria-label="Scroll down to download ND AI">
@@ -154,5 +193,6 @@
 
 
   </script>
+<script>(function(){var s=document.getElementById("ndLaunch");if(!s)return;var d=matchMedia("(prefers-reduced-motion: reduce)").matches?350:2300;setTimeout(function(){s.classList.add("is-leaving");setTimeout(function(){s.remove()},700)},d)})();</script>
 </body>
 </html>
