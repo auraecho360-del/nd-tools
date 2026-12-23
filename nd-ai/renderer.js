@@ -498,13 +498,4 @@ if (updateButton) {
 }
 
 
-/* Cinematic ND AI brand reveal — short intro, never a fake loading state. */
-(function(){
-  const intro = document.getElementById("ndCinematic");
-  if (!intro) return;
-  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.setTimeout(() => {
-    intro.classList.add("is-exiting");
-    window.setTimeout(() => intro.remove(), 900);
-  }, reduced ? 650 : 2850);
-})();
+(function(){var el=document.getElementById("ndCinematic");if(!el)return;var nav=navigator||{};var conn=nav.connection||nav.mozConnection||nav.webkitConnection;var type=conn&&conn.effectiveType||"";var low=!!(conn&&conn.saveData)||/^(slow-2g|2g)$/.test(type)||!!(nav.deviceMemory&&nav.deviceMemory<=2)||!!(nav.hardwareConcurrency&&nav.hardwareConcurrency<=2);if(low)el.classList.add("nd-lite");var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;var duration=reduced?450:(low?1250:2450);window.setTimeout(function(){el.classList.add("is-exiting");window.setTimeout(function(){el.remove()},680)},duration)})();
