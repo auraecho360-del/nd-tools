@@ -1532,7 +1532,7 @@ clearCalculator();
             <div class="nd-scanner-editor">
 
                 <div class="nd-scanner-image-area">
-                    <img id="ndScannerEditImage" alt="Document image being cropped">
+                    <img id="ndScannerEditImage" alt="Document image being cropped" width="1200" height="900">
                 </div>
 
                 <div class="nd-scanner-controls">
