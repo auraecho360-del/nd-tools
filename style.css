@@ -1159,3 +1159,27 @@ input *, textarea *, [contenteditable="true"] * {
 .nd-code-secondary{border:1px solid var(--border);background:var(--surface);color:var(--text)}
 .nd-code-note{margin:18px 0 0;color:var(--muted);font-size:12px;line-height:1.65}
 @media(max-width:540px){.nd-code-selectors{grid-template-columns:1fr 42px 1fr;gap:7px}.nd-code-selectors label{font-size:12px}.nd-code-selectors select{padding:9px 5px;font-size:12px}.nd-code-dialog-inner{padding:17px}.nd-code-actions button{flex:1}}
+
+/* Keep the ICT converter popup precisely centered in the viewport. */
+dialog.nd-code-dialog{
+  position:fixed!important;
+  inset:0!important;
+  margin:auto!important;
+  left:0!important;
+  top:0!important;
+  transform:none!important;
+  width:min(760px,calc(100vw - 28px));
+  max-height:calc(100dvh - 32px);
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+dialog.nd-code-dialog[open]{
+  display:block;
+}
+@media(max-width:540px){
+  dialog.nd-code-dialog{
+    width:calc(100vw - 20px);
+    max-height:calc(100dvh - 20px);
+    border-radius:18px;
+  }
+}
