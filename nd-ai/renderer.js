@@ -496,3 +496,15 @@ if (updateButton) {
     }
   });
 }
+
+
+/* Dismiss the branded launch screen after the ND AI workspace is ready. */
+(function(){
+  const splash = document.getElementById("ndLaunch");
+  if (!splash) return;
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.setTimeout(() => {
+    splash.classList.add("is-leaving");
+    window.setTimeout(() => splash.remove(), 700);
+  }, reduced ? 350 : 2300);
+})();
