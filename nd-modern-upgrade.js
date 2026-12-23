@@ -459,6 +459,19 @@
     } catch (error) { if (status) status.textContent = error.message || "Could not decode this image."; }
   });
 
+  // Mind-reading-style maths trick and static optical illusions (no flashing or afterimage effects).
+  const mindIllusionDialog = $("#mindIllusionDialog");
+  $("#openMindIllusion")?.addEventListener("click", event => {
+    event.preventDefault();
+    if (mindIllusionDialog?.showModal) mindIllusionDialog.showModal();
+    else toast("This browser does not support the tool window.");
+  });
+  $("#closeMindIllusion")?.addEventListener("click", () => mindIllusionDialog?.close());
+  $("#revealMindNumber")?.addEventListener("click", () => {
+    const reveal = $("#mindNumberReveal");
+    if (reveal) reveal.hidden = false;
+  });
+
   // Open the existing browser-only image editor from its searchable tool card.
   const imageToolsLink = $("#openImageTools");
   if (imageToolsLink) imageToolsLink.addEventListener("click", event => {
