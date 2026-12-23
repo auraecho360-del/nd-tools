@@ -124,10 +124,73 @@
 @keyframes ndCardRise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.card,.icon,.button,.button:before{animation:none;transition:none}}
 
+
+/* ND FULL-SCREEN NEON CINEMATIC — GPU-friendly and offline-first */
+.nd-cinematic{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;isolation:isolate;pointer-events:none;color:#f7fbff;background:#030611;opacity:1;visibility:visible;contain:layout paint style;transition:opacity .65s ease,visibility .65s ease}
+.nd-cinematic.is-exiting{opacity:0;visibility:hidden}
+.nd-cinematic:before,.nd-cinematic:after{content:"";position:absolute;pointer-events:none}
+.nd-cinematic:before{inset:-2%;z-index:-2;background:radial-gradient(ellipse at 50% 48%,#132e61 0,transparent 43%),radial-gradient(ellipse at 0% 0%,#123fc755 0,transparent 42%),radial-gradient(ellipse at 100% 100%,#7a2cba55 0,transparent 44%),linear-gradient(125deg,#030611 8%,#09152b 48%,#08091a 72%,#030611);background-size:140% 140%;animation:ndNeonBack 7s ease-in-out both}
+.nd-cinematic:after{inset:11px;border:1px solid #8bdcff55;box-shadow:inset 0 0 24px #287dff35,0 0 22px #3e8bff55,0 0 70px #713dff22;border-radius:18px;animation:ndEdgePulse 2.8s ease-in-out both}
+.nd-cine-aurora{position:absolute;width:min(76vw,850px);aspect-ratio:1;border-radius:50%;opacity:.38;background:radial-gradient(circle,#3e83ff55 0, #3e83ff20 34%,transparent 69%);mix-blend-mode:screen}
+.aurora-a{left:-28%;top:-48%;animation:ndAuroraA 5s ease-in-out both}
+.aurora-b{right:-30%;bottom:-52%;background:radial-gradient(circle,#b04dff55 0,#a34dff18 36%,transparent 70%);animation:ndAuroraB 5.5s ease-in-out both}
+.nd-cine-grid{position:absolute;inset:-20%;opacity:.12;background-image:linear-gradient(#8db1ff22 1px,transparent 1px),linear-gradient(90deg,#8db1ff22 1px,transparent 1px);background-size:64px 64px;transform:perspective(850px) rotateX(62deg) scale(1.6);transform-origin:50% 60%;animation:ndCineGrid 9s linear both}
+.nd-cine-grain{position:absolute;inset:0;opacity:.025;background-image:radial-gradient(#fff 0.55px,transparent .7px);background-size:5px 5px}
+.nd-cine-stage{position:relative;display:flex;align-items:center;flex-direction:column;text-align:center;width:min(92vw,620px);padding:32px 18px;animation:ndStageReveal .9s cubic-bezier(.16,1,.3,1) both}
+.nd-cine-stage:before{content:"";position:absolute;z-index:-1;left:-75vw;top:46%;width:250vw;height:2px;background:linear-gradient(90deg,transparent,#3adfff88 35%,#fff 50%,#b27bff99 65%,transparent);box-shadow:0 0 12px #38cfff,0 0 34px #526dff;transform:rotate(-17deg) translateX(-35%);animation:ndScreenSweep 2.2s .15s ease-out both}
+.nd-cine-stage:after{content:"";position:absolute;z-index:-1;inset:-48vh -48vw;background:radial-gradient(circle at 50% 50%,transparent 0 25%,#56aaff0b 26%,transparent 53%);animation:ndPulseRing 3s ease-out both}
+.nd-cine-emblem{position:relative;z-index:2;width:clamp(92px,17vw,136px);aspect-ratio:1;border-radius:29%;padding:5px;background:linear-gradient(145deg,#fff,#70dfff 35%,#9c65ff 72%,#fff);box-shadow:0 0 0 1px #c4eaff88,0 14px 45px #0009,0 0 35px #39aaff99,0 0 95px #7958e977;transform:perspective(700px) rotateX(12deg) scale(.8);opacity:0;animation:ndEmblemReveal .95s .12s cubic-bezier(.16,1,.3,1) forwards}
+.nd-cine-emblem:before{content:"";position:absolute;inset:-14px;border:1px solid #85dfff88;border-radius:32%;box-shadow:0 0 24px #39baff66,0 0 55px #895eff44;animation:ndEmblemHalo 2.4s .6s ease-out both}
+.nd-cine-emblem img{display:block;width:100%;height:100%;object-fit:cover;border-radius:25%;box-shadow:inset 0 0 20px #fff4}
+.nd-cine-emblem-glint{position:absolute;z-index:3;inset:-5px;border-radius:30%;overflow:hidden;pointer-events:none}
+.nd-cine-emblem-glint:after{content:"";position:absolute;top:-50%;bottom:-50%;left:-75%;width:48%;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,#ffffffd9,transparent);animation:ndLogoSweep 1.05s .55s ease-in-out both}
+.nd-cine-orbit{position:absolute;top:32px;left:50%;width:clamp(150px,26vw,205px);height:clamp(150px,26vw,205px);border:1px solid #70dfff88;border-radius:50%;transform:translateX(-50%) rotateX(68deg);opacity:0;animation:ndOrbitIn .7s .25s ease-out forwards,ndOrbitSpin 8s .8s linear infinite}
+.nd-cine-orbit i{position:absolute;top:50%;left:-4px;width:7px;height:7px;border-radius:50%;background:#c9f7ff;box-shadow:0 0 12px 4px #35dfff}
+.orbit-b{width:clamp(190px,32vw,260px);height:clamp(190px,32vw,260px);border-color:#c58cff77;animation:ndOrbitIn .7s .35s ease-out forwards,ndOrbitSpin 11s .8s linear infinite reverse}
+.orbit-b i{background:#e7caff;box-shadow:0 0 12px 4px #a16bff}
+.orbit-c{width:clamp(220px,38vw,310px);height:clamp(220px,38vw,310px);border-style:dashed;border-color:#80d9ff44;animation:ndOrbitIn .7s .45s ease-out forwards,ndOrbitSpin 16s .8s linear infinite}
+.orbit-c i{width:4px;height:4px;background:#8deaff;box-shadow:0 0 10px 3px #43caff}
+.nd-cine-wordmark{display:flex;align-items:baseline;gap:.24em;margin-top:35px;font-size:clamp(2.35rem,8vw,4.8rem);line-height:1;font-weight:950;letter-spacing:.13em;text-shadow:0 4px 30px #5687ff88,0 0 24px #3ddfff55;opacity:0;transform:translateY(17px);animation:ndWordReveal .75s .52s cubic-bezier(.16,1,.3,1) forwards}
+.word-nd{color:#f8faff}.word-brand{background:linear-gradient(100deg,#83caff 0%,#d0a4ff 48%,#75f4ff 100%);background-clip:text;-webkit-background-clip:text;color:transparent}
+.nd-cine-rule{width:min(250px,58vw);height:2px;margin-top:22px;background:#a5bcff28;overflow:hidden;transform:scaleX(.3);animation:ndRuleIn .65s .85s ease forwards}
+.nd-cine-rule i{display:block;width:100%;height:100%;background:linear-gradient(90deg,transparent,#42eaff,#d4b4ff,#78eaff,transparent);box-shadow:0 0 15px #82dfff;transform:translateX(-100%);animation:ndRuleSweep 1s 1s ease-in-out both}
+.nd-cine-tagline{margin-top:17px;color:#d5e8ff;font-size:clamp(.62rem,2.2vw,.82rem);font-weight:750;letter-spacing:.23em;opacity:0;animation:ndTagReveal .7s .9s ease forwards}
+.nd-cine-footer{margin-top:35px;color:#8da9d2;font-size:.57rem;font-weight:800;letter-spacing:.28em;opacity:0;animation:ndFooterIn .6s 1.25s ease forwards}
+@keyframes ndStageReveal{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes ndEmblemReveal{0%{opacity:0;transform:perspective(700px) rotateX(28deg) rotateY(-15deg) scale(.65)}70%{opacity:1;transform:perspective(700px) rotateX(-4deg) rotateY(4deg) scale(1.045)}100%{opacity:1;transform:perspective(700px) rotateX(0) rotateY(0) scale(1)}}
+@keyframes ndLogoSweep{0%{left:-75%;opacity:0}20%{opacity:1}100%{left:135%;opacity:0}}
+@keyframes ndEmblemHalo{0%{transform:scale(.82);opacity:0}45%{opacity:1}100%{transform:scale(1.18);opacity:0}}
+@keyframes ndOrbitIn{to{opacity:.8}}
+@keyframes ndOrbitSpin{to{transform:translateX(-50%) rotateX(68deg) rotateZ(360deg)}}
+@keyframes ndWordReveal{to{opacity:1;transform:translateY(0)}}
+@keyframes ndRuleIn{to{transform:scaleX(1)}}
+@keyframes ndRuleSweep{to{transform:translateX(100%)}}
+@keyframes ndTagReveal{to{opacity:1}}
+@keyframes ndFooterIn{to{opacity:.8}}
+@keyframes ndNeonBack{0%{background-position:0 50%}100%{background-position:100% 50%}}
+@keyframes ndEdgePulse{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes ndScreenSweep{0%{transform:rotate(-17deg) translateX(-55%);opacity:0}20%{opacity:1}100%{transform:rotate(-17deg) translateX(55%);opacity:0}}
+@keyframes ndPulseRing{0%{transform:scale(.55);opacity:0}45%{opacity:.6}100%{transform:scale(1.15);opacity:0}}
+@keyframes ndAuroraA{from{transform:translate(-5%,5%) scale(.8);opacity:0}to{transform:translate(0,0) scale(1.1);opacity:.38}}
+@keyframes ndAuroraB{from{transform:translate(5%,-5%) scale(.8);opacity:0}to{transform:translate(0,0) scale(1.1);opacity:.35}}
+@keyframes ndCineGrid{from{background-position:0 0,0 0}to{background-position:0 128px,128px 0}}
+@media(max-width:480px){.nd-cine-stage{padding:24px 10px}.nd-cine-wordmark{margin-top:31px;letter-spacing:.1em}.nd-cine-footer{margin-top:27px}.nd-cine-orbit{top:24px}.nd-cinematic:after{inset:6px;border-radius:12px}}
+/* Slow-network / low-power mode: no remote assets, no blur, fewer moving layers. */
+.nd-cinematic.nd-lite:before{animation:none;background:radial-gradient(ellipse at 50% 45%,#122c55 0,transparent 48%),linear-gradient(130deg,#030611,#08162b 52%,#09091a)}
+.nd-cinematic.nd-lite:after{animation:none;box-shadow:inset 0 0 14px #287dff22,0 0 15px #3e8bff33}
+.nd-cinematic.nd-lite .nd-cine-aurora,.nd-cinematic.nd-lite .nd-cine-grid,.nd-cinematic.nd-lite .nd-cine-grain,.nd-cinematic.nd-lite .nd-cine-orbit,.nd-cinematic.nd-lite .nd-cine-stage:after{display:none}
+.nd-cinematic.nd-lite .nd-cine-stage:before{animation:none;opacity:.45;transform:rotate(-17deg)}
+.nd-cinematic.nd-lite .nd-cine-emblem{animation:ndLitePop .55s ease-out both;box-shadow:0 0 0 1px #c4eaff88,0 8px 25px #0008,0 0 35px #39aaff66}
+.nd-cinematic.nd-lite .nd-cine-emblem:before,.nd-cinematic.nd-lite .nd-cine-emblem-glint:after{display:none}
+.nd-cinematic.nd-lite .nd-cine-wordmark,.nd-cinematic.nd-lite .nd-cine-tagline,.nd-cinematic.nd-lite .nd-cine-footer{animation:ndLiteFade .4s ease-out both}
+@keyframes ndLitePop{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
+@keyframes ndLiteFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.nd-cinematic,.nd-cinematic *{animation:none!important;transition:none!important}.nd-cine-emblem,.nd-cine-wordmark,.nd-cine-tagline,.nd-cine-footer{opacity:1;transform:none}}
+
 </style>
 </head>
 <body>
-<div class="nd-cinematic" id="ndCinematic" aria-hidden="true"><div class="nd-cine-aurora aurora-a"></div><div class="nd-cine-aurora aurora-b"></div><div class="nd-cine-grid"></div><div class="nd-cine-grain"></div><div class="nd-cine-stage"><div class="nd-cine-orbit orbit-a"><i></i></div><div class="nd-cine-orbit orbit-b"><i></i></div><div class="nd-cine-orbit orbit-c"><i></i></div><div class="nd-cine-emblem"><div class="nd-cine-emblem-glint"></div><img src="https://auraecho360-del.github.io/nd-tools/nd-tools-favicon-512.png" alt=""></div><div class="nd-cine-wordmark"><span class="word-nd">ND</span><span class="word-brand">TOOLS</span></div><div class="nd-cine-rule"><i></i></div><div class="nd-cine-tagline">ONE PLATFORM. ENDLESS POSSIBILITIES.</div><div class="nd-cine-footer">A NEW DIGITAL EXPERIENCE</div></div></div>
+<div class="nd-cinematic" id="ndCinematic" aria-hidden="true"><div class="nd-cine-aurora aurora-a"></div><div class="nd-cine-aurora aurora-b"></div><div class="nd-cine-grid"></div><div class="nd-cine-grain"></div><div class="nd-cine-stage"><div class="nd-cine-orbit orbit-a"><i></i></div><div class="nd-cine-orbit orbit-b"><i></i></div><div class="nd-cine-orbit orbit-c"><i></i></div><div class="nd-cine-emblem"><div class="nd-cine-emblem-glint"></div><img src="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"%3E%3Cdefs%3E%3ClinearGradient id="g" x1="0" y1="0" x2="1" y2="1"%3E%3Cstop stop-color="%231a7dff"/%3E%3Cstop offset="1" stop-color="%239b4dff"/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width="128" height="128" rx="30" fill="url(%23g)"/%3E%3Cpath d="M24 94V34h18l28 35V34h17v60H70L41 59v35z" fill="white"/%3E%3Cpath d="M96 34h12v60H96z" fill="%237af2ff"/%3E%3C/svg%3E" alt=""></div><div class="nd-cine-wordmark"><span class="word-nd">ND</span><span class="word-brand">TOOLS</span></div><div class="nd-cine-rule"><i></i></div><div class="nd-cine-tagline">ONE PLATFORM. ENDLESS POSSIBILITIES.</div><div class="nd-cine-footer">A NEW DIGITAL EXPERIENCE</div></div></div>
   <div class="wrap">
     <div class="top"><a class="brand" href="/nd-tools/"><img src="/nd-tools/nd-tools-favicon-512.png" alt="">ND TOOLS</a><a class="back" href="/nd-tools/"><span aria-hidden="true">←</span><span>Back to website</span></a></div>
     <header><div class="tag">OFFICIAL DOWNLOADS</div><h1>ND Downloads</h1><p>Download the official ND TOOLS and ND AI apps for your devices. Choose the app and platform below.</p></header>
@@ -242,6 +305,6 @@
 
 
   </script>
-<script>(function(){var el=document.getElementById("ndCinematic");if(!el)return;var reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;setTimeout(function(){el.classList.add("is-exiting");setTimeout(function(){el.remove()},900)},reduced?650:2850)})();</script>
+<script>(function(){var el=document.getElementById("ndCinematic");if(!el)return;var nav=navigator||{};var conn=nav.connection||nav.mozConnection||nav.webkitConnection;var type=conn&&conn.effectiveType||"";var low=!!(conn&&conn.saveData)||/^(slow-2g|2g)$/.test(type)||!!(nav.deviceMemory&&nav.deviceMemory<=2)||!!(nav.hardwareConcurrency&&nav.hardwareConcurrency<=2);if(low)el.classList.add("nd-lite");var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;var duration=reduced?450:(low?1250:2450);window.setTimeout(function(){el.classList.add("is-exiting");window.setTimeout(function(){el.remove()},680)},duration)})();</script>
 </body>
 </html>
