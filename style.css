@@ -1272,3 +1272,10 @@ dialog.nd-code-dialog[open]{
 #sstvImageDownload{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 @media(max-width:600px){.tools-grid .tool-card{padding-right:100px;min-height:190px}.tools-grid .tool-card:after{right:3px;width:100px;height:100px}.tools-grid .tool-card:before{right:10px;width:82px;height:82px}.nd-audio-word-flow{gap:6px;padding:14px 8px}}
 @media(prefers-reduced-motion:reduce){.nd-audio-word{transition:none}}
+
+/* Voice Pitch & Speed Controller */
+.nd-pitch-presets{display:flex;flex-wrap:wrap;gap:10px}
+.nd-pitch-presets button{flex:1 1 160px}
+#voicePitchSpeed,#voicePitchReverb{width:100%;accent-color:#64dfff}
+#voicePitchOriginal,#voicePitchPreview{display:block;width:100%;margin:12px 0;border-radius:14px}
+#voicePitchDownload{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
