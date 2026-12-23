@@ -1190,3 +1190,9 @@ dialog.nd-code-dialog[open]{
 .nd-stego-section .nd-code-field input[type=file]{width:100%;max-width:100%;color:var(--muted);font:inherit}
 .nd-stego-section .nd-code-primary{padding:11px 16px;border-radius:11px;cursor:pointer;font:inherit;font-weight:700}
 #stegoDownload{display:inline-block;margin-top:12px}
+
+/* Dog hearing frequency explorer: visual only, no sound controls. */
+.nd-frequency-slider{width:100%;accent-color:#7b8cff;cursor:pointer}
+.nd-frequency-readout{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;color:var(--muted);font-size:13px}
+.nd-frequency-readout strong{font-size:24px;color:var(--text);font-variant-numeric:tabular-nums}
+.nd-frequency-track{height:9px;margin-top:14px;border-radius:99px;background:linear-gradient(90deg,#60d6a5 0%,#60b9ed 55%,#9b76ef 100%);opacity:.85}
