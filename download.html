@@ -143,6 +143,7 @@
             link.href = apk.browser_download_url;
             link.hidden = false;
             document.getElementById("ndai-apk-coming").hidden = true;
+            document.getElementById("ndai-apk-version").textContent = "Latest · " + androidAI.name;
           }
         }
       } catch (_) {
