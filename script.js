@@ -43,10 +43,14 @@ themeToggle.addEventListener("click", function () {
 
     const isLight = document.body.classList.contains("light-mode");
 
-    localStorage.setItem(
-        "nd-tools-theme",
-        isLight ? "light" : "dark"
-    );
+    try {
+        window.localStorage.setItem(
+            "nd-tools-theme",
+            isLight ? "light" : "dark"
+        );
+    } catch (error) {
+        // Theme still changes for this page view when storage is unavailable.
+    }
 
     updateThemeButton();
 });
