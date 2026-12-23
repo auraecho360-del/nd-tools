@@ -194,6 +194,116 @@
     };
   }
 
+  // Morse / Binary / Hex / Text converter for ICT learning.
+  const converterDialog = $("#codeConverterDialog");
+  const converterInput = $("#codeInput");
+  const converterOutput = $("#codeOutput");
+  const converterFrom = $("#codeFrom");
+  const converterTo = $("#codeTo");
+  const converterStatus = $("#codeStatus");
+  const morseMap = {
+    A:".-",B:"-...",C:"-.-.",D:"-..",E:".",F:"..-.",G:"--.",H:"....",I:"..",J:".---",
+    K:"-.-",L:".-..",M:"--",N:"-.",O:"---",P:".--.",Q:"--.-",R:".-.",S:"...",T:"-",
+    U:"..-",V:"...-",W:".--",X:"-..-",Y:"-.--",Z:"--..",
+    "0":"-----","1":".----","2":"..---","3":"...--","4":"....-","5":".....",
+    "6":"-....","7":"--...","8":"---..","9":"----.",
+    ".":".-.-.-",",":"--..--","?":"..--..","'":".----.","!":"-.-.--",
+    "/":"-..-.","(":"-.--.",")":"-.--.-","&":".-...",
+    ":":"---...",";":"-.-.-.","=":"-...-","+":".-.-.",
+    "-":"-....-","_":"..--.-",'"':".-..-.","$":"...-..-","@":".--.-."
+  };
+  const reverseMorse = Object.fromEntries(Object.entries(morseMap).map(([character, code]) => [code, character]));
+  const utf8Encoder = new TextEncoder();
+  const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
+  const encodeBytes = text => Array.from(utf8Encoder.encode(text));
+  const decodeBytes = bytes => utf8Decoder.decode(new Uint8Array(bytes));
+  const encodeMorse = text => {
+    const words = text.toUpperCase().trim().split(/\s+/);
+    return words.map(word => Array.from(word).map(character => {
+      if (!morseMap[character]) throw new Error("Morse supports A–Z, 0–9 and common punctuation only.");
+      return morseMap[character];
+    }).join(" ")).join(" / ");
+  };
+  const decodeMorse = value => {
+    const normalized = value.trim();
+    if (!normalized) return "";
+    return normalized.split(/\s*\/\s*/).map(word => word.trim().split(/\s+/).map(code => {
+      if (!reverseMorse[code]) throw new Error("Unknown Morse group: " + code);
+      return reverseMorse[code];
+    }).join("")).join(" ");
+  };
+  const decodeInput = (value, format) => {
+    if (format === "text") return value;
+    if (format === "morse") return decodeMorse(value);
+    if (format === "binary") {
+      const compact = value.replace(/\s+/g, "");
+      if (!/^[01]*$/.test(compact) || compact.length % 8 !== 0) throw new Error("Binary must contain complete 8-bit groups (for example: 01001000).");
+      const bytes = compact.match(/.{8}/g)?.map(group => parseInt(group, 2)) || [];
+      return decodeBytes(bytes);
+    }
+    if (format === "hex") {
+      const compact = value.replace(/0x/gi, "").replace(/[\s,:-]/g, "");
+      if (!/^[0-9a-f]*$/i.test(compact) || compact.length % 2 !== 0) throw new Error("Hexadecimal must contain complete byte pairs (for example: 48 65 6C 6C 6F).");
+      const bytes = compact.match(/.{2}/g)?.map(pair => parseInt(pair, 16)) || [];
+      return decodeBytes(bytes);
+    }
+    throw new Error("Choose a supported input format.");
+  };
+  const encodeOutput = (value, format) => {
+    if (format === "text") return value;
+    if (format === "morse") return encodeMorse(value);
+    const bytes = encodeBytes(value);
+    if (format === "binary") return bytes.map(byte => byte.toString(2).padStart(8, "0")).join(" ");
+    if (format === "hex") return bytes.map(byte => byte.toString(16).padStart(2, "0").toUpperCase()).join(" ");
+    throw new Error("Choose a supported output format.");
+  };
+  const convertCode = () => {
+    if (!converterInput || !converterOutput) return;
+    const value = converterInput.value;
+    if (!value) {
+      converterOutput.value = "";
+      if (converterStatus) converterStatus.textContent = "Ready";
+      return;
+    }
+    try {
+      const decoded = decodeInput(value, converterFrom.value);
+      converterOutput.value = encodeOutput(decoded, converterTo.value);
+      if (converterStatus) converterStatus.textContent = "Converted successfully";
+    } catch (error) {
+      converterOutput.value = "";
+      if (converterStatus) converterStatus.textContent = error.message;
+    }
+  };
+  const openConverter = $("#openCodeConverter");
+  openConverter?.addEventListener("click", event => {
+    event.preventDefault();
+    if (converterDialog?.showModal) converterDialog.showModal();
+    else toast("Your browser does not support this converter window.");
+  });
+  $("#closeCodeConverter")?.addEventListener("click", () => converterDialog?.close());
+  converterDialog?.addEventListener("click", event => {
+    if (event.target === converterDialog) converterDialog.close();
+  });
+  converterInput?.addEventListener("input", convertCode);
+  converterFrom?.addEventListener("change", convertCode);
+  converterTo?.addEventListener("change", convertCode);
+  $("#swapCodeFormats")?.addEventListener("click", () => {
+    const previous = converterFrom.value;
+    converterFrom.value = converterTo.value;
+    converterTo.value = previous;
+    convertCode();
+  });
+  $("#clearCodeConverter")?.addEventListener("click", () => {
+    converterInput.value = "";
+    converterOutput.value = "";
+    converterStatus.textContent = "Ready";
+    converterInput.focus();
+  });
+  $("#copyCodeOutput")?.addEventListener("click", () => {
+    if (converterOutput?.value) copyText(converterOutput.value);
+    else toast("There is no converted result to copy.");
+  });
+
   // Open the existing browser-only image editor from its searchable tool card.
   const imageToolsLink = $("#openImageTools");
   if (imageToolsLink) imageToolsLink.addEventListener("click", event => {
