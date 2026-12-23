@@ -1196,3 +1196,21 @@ dialog.nd-code-dialog[open]{
 .nd-frequency-readout{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;color:var(--muted);font-size:13px}
 .nd-frequency-readout strong{font-size:24px;color:var(--text);font-variant-numeric:tabular-nums}
 .nd-frequency-track{height:9px;margin-top:14px;border-radius:99px;background:linear-gradient(90deg,#60d6a5 0%,#60b9ed 55%,#9b76ef 100%);opacity:.85}
+
+
+/* Mind-reading and optical illusion lab: static, low-stimulation visuals. */
+.nd-illusion-steps{margin:12px 0 18px;padding-left:22px;color:var(--text);line-height:1.9}
+.nd-illusion-reveal{margin:14px 0 0;padding:13px;border:1px solid rgba(102,139,255,.4);border-radius:12px;background:var(--surface);color:var(--text);font-weight:700}
+.nd-illusion-lines{display:grid;gap:28px;justify-items:center;padding:20px 10px}
+.nd-illusion-line{position:relative;width:150px;height:16px;display:flex;align-items:center;justify-content:center}
+.nd-illusion-line span{display:block;width:100px;height:3px;background:var(--text);border-radius:3px}
+.nd-illusion-line:before,.nd-illusion-line:after{content:"";position:absolute;top:50%;width:18px;height:18px;border-color:var(--text);border-style:solid}
+.nd-arrows-out:before{left:0;border-width:2px 0 0 2px;transform:translateY(-50%) rotate(-45deg)}
+.nd-arrows-out:after{right:0;border-width:0 2px 2px 0;transform:translateY(-50%) rotate(-45deg)}
+.nd-arrows-in:before{left:0;border-width:0 2px 2px 0;transform:translateY(-50%) rotate(-45deg)}
+.nd-arrows-in:after{right:0;border-width:2px 0 0 2px;transform:translateY(-50%) rotate(-45deg)}
+.nd-illusion-tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:0;overflow:hidden;border-radius:8px;margin:14px 0;background:#222}
+.nd-illusion-tiles span{height:28px;background:#f3f0e8}
+.nd-illusion-tiles span:nth-child(12n+1),.nd-illusion-tiles span:nth-child(12n+3),.nd-illusion-tiles span:nth-child(12n+5),.nd-illusion-tiles span:nth-child(12n+8),.nd-illusion-tiles span:nth-child(12n+10),.nd-illusion-tiles span:nth-child(12n+12){background:#343b4d}
+.nd-illusion-tiles span:nth-child(n+7){transform:translateX(5px)}
+@media(prefers-reduced-motion:reduce){.nd-illusion-tiles span{transform:none!important}}
