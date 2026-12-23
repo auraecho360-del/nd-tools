@@ -760,8 +760,15 @@
                     <article class="tool-card" data-name="secret audio in image sound painting spectrogram art text drawing wav audio hidden message">
                         <div class="tool-icon" aria-hidden="true">🎼</div>
                         <h3>Secret Audio-in-Image / Sound Painting</h3>
-                        <p>Turn typed words or a small drawing into a WAV whose spectrogram reveals the artwork.</p>
+                        <p>Encode typed words into a WAV sound file and reveal them visually with the Audio Word Spectrogram Viewer.</p>
                         <a href="#soundPaintingDialog" class="tool-link" id="openSoundPainting">Create Sound Art →</a>
+                    </article>
+
+                    <article class="tool-card" data-name="audio word spectrogram viewer wav mp3 sound frequency hidden text audio visualizer">
+                        <div class="tool-icon" aria-hidden="true">🎧</div>
+                        <h3>Audio Word Spectrogram Viewer</h3>
+                        <p>Upload a WAV or supported audio file and reveal hidden words, patterns and frequency artwork in its spectrogram.</p>
+                        <a href="#audioSpectrogramDialog" class="tool-link" id="openAudioSpectrogram">Open Audio Viewer →</a>
                     </article>
 
                     <article class="tool-card" data-name="kaleidoscope mirror mandala drawer neon drawing symmetry art">
@@ -1355,8 +1362,8 @@
           <button type="button" class="nd-code-close" id="closeSoundPainting" aria-label="Close tool">×</button>
         </div>
         <section class="nd-stego-section">
-          <label class="nd-code-field" for="soundPaintingText">Type a short word or phrase
-            <input id="soundPaintingText" type="text" maxlength="24" placeholder="Write your secret word…" />
+          <label class="nd-code-field" for="soundPaintingText">Type your hidden word or message (no fixed character limit)
+            <textarea id="soundPaintingText" rows="3" placeholder="Write any word, sentence or longer message…"></textarea>
           </label>
           <div class="nd-code-actions">
             <button type="button" class="nd-code-primary" id="makeSoundPainting">Generate WAV + Spectrogram</button>
@@ -1365,8 +1372,30 @@
           <canvas id="soundPaintingSpectrogram" width="720" height="270" role="img" aria-label="Spectrogram preview of the generated text audio"></canvas>
           <p class="nd-code-note">This spectrogram is calculated from the generated WAV audio samples. Time runs left to right; frequency runs bottom to top.</p>
           <a id="soundPaintingDownload" class="tool-link" hidden download="nd-sound-painting.wav">Download WAV file</a>
-          <p id="soundPaintingStatus" class="nd-code-note" role="status">Type a word, then generate the WAV to see its spectrogram here.</p>
+          <p id="soundPaintingStatus" class="nd-code-note" role="status">Type any length of text, then generate the WAV. Longer messages create longer audio files.</p>
           <p class="nd-code-note"><strong>Note:</strong> The WAV contains both the sound and the hidden visual word pattern. Play or import it into a spectrogram viewer (frequency range 300–8,000 Hz) to reveal the word. It is not speech.</p>
+        </section>
+      </div>
+    </dialog>
+
+    <dialog class="nd-code-dialog" id="audioSpectrogramDialog" aria-labelledby="audioSpectrogramTitle">
+      <div class="nd-code-dialog-inner">
+        <div class="nd-code-dialog-heading">
+          <div><span class="section-label">AUDIO LAB • FREQUENCY ANALYSIS</span><h2 id="audioSpectrogramTitle">Audio Word Spectrogram Viewer</h2><p>Upload the WAV you created, or another supported audio file, to inspect its hidden visual patterns.</p></div>
+          <button type="button" class="nd-code-close" id="closeAudioSpectrogram" aria-label="Close tool">×</button>
+        </div>
+        <section class="nd-stego-section">
+          <label class="nd-code-field" for="audioSpectrogramFile">Choose an audio file
+            <input id="audioSpectrogramFile" type="file" accept="audio/*,.wav,.wave" />
+          </label>
+          <audio id="audioSpectrogramPlayer" controls preload="metadata" hidden></audio>
+          <div class="nd-code-actions">
+            <button type="button" class="nd-code-primary" id="analyzeAudioSpectrogram" disabled>Analyze Audio &amp; Reveal Spectrogram</button>
+          </div>
+          <p id="audioSpectrogramStatus" class="nd-code-note" role="status">Choose a WAV or supported audio file to begin.</p>
+          <h3 class="nd-spectrogram-heading">Audio Spectrogram</h3>
+          <canvas id="audioSpectrogramCanvas" width="960" height="420" role="img" aria-label="Frequency spectrogram calculated from the selected audio file"></canvas>
+          <p class="nd-code-note">Time runs left to right. Frequency runs bottom to top. Bright bands show the sound energy at each frequency. The viewer analyzes the audio itself; it does not rely on the original typed text.</p>
         </section>
       </div>
     </dialog>
