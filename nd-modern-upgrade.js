@@ -649,7 +649,31 @@
   const audioStatus = $("#audioSpectrogramStatus");
   const audioPlayer = $("#audioSpectrogramPlayer");
   const audioCanvas = $("#audioSpectrogramCanvas");
+  const audioWordsInput = $("#audioSpectrogramWords");
+  const audioWordFlow = $("#audioWordFlow");
   let selectedAudioFile = null, audioObjectUrl = null;
+  let audioWordTokens = [];
+  const renderAudioWordFlow = activeIndex => {
+    if (!audioWordFlow) return;
+    if (!audioWordTokens.length) {
+      audioWordFlow.innerHTML = '<span class="nd-word-flow-empty">Add the matching words above to follow them with the audio.</span>';
+      return;
+    }
+    audioWordFlow.innerHTML = audioWordTokens.map((word, index) =>
+      '<span class="nd-audio-word' + (index === activeIndex ? ' is-current' : index < activeIndex ? ' is-past' : '') + '" aria-current="' + (index === activeIndex ? 'true' : 'false') + '">' + word.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])) + '</span>'
+    ).join("");
+  };
+  const refreshAudioWords = () => {
+    audioWordTokens = (audioWordsInput?.value || "").trim().split(/\s+/).filter(Boolean);
+    renderAudioWordFlow(0);
+  };
+  audioWordsInput?.addEventListener("input", refreshAudioWords);
+  audioPlayer?.addEventListener("timeupdate", () => {
+    if (!audioWordTokens.length || !Number.isFinite(audioPlayer.duration) || audioPlayer.duration <= 0) return;
+    const index = Math.min(audioWordTokens.length - 1, Math.floor(audioPlayer.currentTime / audioPlayer.duration * audioWordTokens.length));
+    renderAudioWordFlow(index);
+  });
+  audioPlayer?.addEventListener("ended", () => renderAudioWordFlow(Math.max(0, audioWordTokens.length - 1)));
   $("#openAudioSpectrogram")?.addEventListener("click", event => { event.preventDefault(); audioDialog?.showModal?.(); });
   $("#closeAudioSpectrogram")?.addEventListener("click", () => audioDialog?.close());
   audioInput?.addEventListener("change", () => {
@@ -708,7 +732,7 @@
   const sstvResult = $("#sstvResultCanvas");
   const sstvEncodeStatus = $("#sstvEncodeStatus");
   const sstvDecodeStatus = $("#sstvDecodeStatus");
-  const sstvRate = 22050, sstvWidth = 64, sstvHeight = 48;
+  const sstvRate = 22050, sstvWidth = 96, sstvHeight = 72;
   const sstvToneMs = 20, sstvToneSamples = Math.round(sstvRate * sstvToneMs / 1000);
   const sstvBaseHz = 900, sstvStepHz = 100;
   let sstvImage = null, sstvAudioUrl = null, sstvDecodeUrl = null;
@@ -742,13 +766,13 @@
     const url = URL.createObjectURL(file);
     image.onload = () => {
       const ctx = sstvSource.getContext("2d");
-      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, sstvWidth, sstvHeight);
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, sstvWidth, sstvHeight); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
       const scale = Math.min(sstvWidth / image.width, sstvHeight / image.height);
       const w = image.width * scale, h = image.height * scale;
       ctx.drawImage(image, (sstvWidth - w) / 2, (sstvHeight - h) / 2, w, h);
       sstvImage = ctx.getImageData(0, 0, sstvWidth, sstvHeight).data;
       sstvEncode.disabled = false;
-      sstvEncodeStatus.textContent = "Image ready. Encoding creates about 110 seconds of slow-scan audio.";
+      sstvEncodeStatus.textContent = "Image ready at 96 × 72 detail. Encoding creates a longer, clearer slow-scan WAV.";
       URL.revokeObjectURL(url);
     };
     image.onerror = () => { sstvEncodeStatus.textContent = "That image could not be opened."; URL.revokeObjectURL(url); };
@@ -874,9 +898,19 @@
       const ctx = sstvResult.getContext("2d");
       const temp = document.createElement("canvas"); temp.width = width; temp.height = height;
       temp.getContext("2d").putImageData(new ImageData(pixels, width, height), 0, 0);
-      ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, sstvResult.width, sstvResult.height);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.clearRect(0, 0, sstvResult.width, sstvResult.height);
       ctx.drawImage(temp, 0, 0, sstvResult.width, sstvResult.height);
-      sstvDecodeStatus.textContent = "Image reconstructed from ND-SSTV audio (" + width + " × " + height + ").";
+      const imageDownload = $("#sstvImageDownload");
+      if (imageDownload) {
+        sstvResult.toBlob(blob => {
+          if (!blob) return;
+          if (imageDownload.dataset.url) URL.revokeObjectURL(imageDownload.dataset.url);
+          imageDownload.dataset.url = URL.createObjectURL(blob);
+          imageDownload.href = imageDownload.dataset.url;
+          imageDownload.hidden = false;
+        }, "image/png");
+      }
+      sstvDecodeStatus.textContent = "Clearer image reconstructed from ND-SSTV audio (" + width + " × " + height + "). You can now download it as PNG.";
     } catch (error) {
       sstvDecodeStatus.textContent = error.message || "Could not decode this audio.";
     } finally { sstvDecode.disabled = !sstvAudioInput.files?.[0]; }
@@ -937,4 +971,31 @@
       if (value) copyText(value);
     }, { once: true });
   }
+
+  // Preserve the user's reading position after file-picker changes and downloads.
+  const rememberScroll = () => {
+    const dialog = document.querySelector("dialog[open] .nd-code-dialog-inner");
+    return { x: window.scrollX, y: window.scrollY, dialog, dialogTop: dialog?.scrollTop || 0 };
+  };
+  const restoreScroll = snapshot => {
+    requestAnimationFrame(() => {
+      window.scrollTo({ left: snapshot.x, top: snapshot.y, behavior: "instant" });
+      if (snapshot.dialog?.isConnected) snapshot.dialog.scrollTop = snapshot.dialogTop;
+    });
+  };
+  document.addEventListener("change", event => {
+    if (event.target instanceof HTMLInputElement && event.target.type === "file") {
+      const snapshot = rememberScroll();
+      restoreScroll(snapshot);
+      setTimeout(() => restoreScroll(snapshot), 80);
+    }
+  }, true);
+  document.addEventListener("click", event => {
+    const download = event.target.closest?.("a[download]");
+    if (download) {
+      const snapshot = rememberScroll();
+      restoreScroll(snapshot);
+      setTimeout(() => restoreScroll(snapshot), 80);
+    }
+  }, true);
 })();
