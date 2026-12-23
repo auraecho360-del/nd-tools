@@ -15,7 +15,12 @@
 // =====================================
 
 const themeToggle = document.getElementById("themeToggle");
-const savedTheme = localStorage.getItem("nd-tools-theme");
+let savedTheme = null;
+try {
+    savedTheme = window.localStorage.getItem("nd-tools-theme");
+} catch (error) {
+    // Private browsing or browser policy may disable storage; use the default theme.
+}
 
 if (savedTheme === "light") {
     document.body.classList.add("light-mode");
@@ -541,7 +546,7 @@ copyScanResult.addEventListener("click", async function () {
     }
 
     try {
-        await navigator.clipboard.writeText(lastScannedText);
+        if (!(await window.ndCopyText(lastScannedText))) throw new Error("Clipboard unavailable");
 
         scannerStatus.textContent =
             "Scan result copied to clipboard.";
