@@ -88,7 +88,7 @@
     <link rel="stylesheet" href="style.css">
 
     <!-- QR LIBRARIES -->
-    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <style>
@@ -957,6 +957,10 @@
                 <div id="qrReader"></div>
             </div>
 
+            <label for="qrCameraSelect" class="qr-label">Camera</label>
+            <select id="qrCameraSelect" class="qr-input" aria-label="Choose camera">
+                <option value="">Automatic (recommended)</option>
+            </select>
             <div class="qr-scanner-actions">
                 <button type="button" class="qr-button" id="startQRScanner">Start Camera</button>
                 <button type="button" class="qr-button" id="stopQRScanner">Stop Camera</button>
