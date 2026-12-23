@@ -698,6 +698,185 @@
     }
   });
 
+  // ND-SSTV: compact colour image/audio encoder and decoder using a documented 16-tone scan format.
+  const sstvDialog = $("#sstvDialog");
+  const sstvImageInput = $("#sstvImageInput");
+  const sstvAudioInput = $("#sstvAudioInput");
+  const sstvEncode = $("#sstvEncode");
+  const sstvDecode = $("#sstvDecode");
+  const sstvSource = $("#sstvSourceCanvas");
+  const sstvResult = $("#sstvResultCanvas");
+  const sstvEncodeStatus = $("#sstvEncodeStatus");
+  const sstvDecodeStatus = $("#sstvDecodeStatus");
+  const sstvRate = 22050, sstvWidth = 64, sstvHeight = 48;
+  const sstvToneMs = 12, sstvToneSamples = Math.round(sstvRate * sstvToneMs / 1000);
+  const sstvBaseHz = 1050, sstvStepHz = 88;
+  let sstvImage = null, sstvAudioUrl = null, sstvDecodeUrl = null;
+  $("#openSSTV")?.addEventListener("click", event => { event.preventDefault(); sstvDialog?.showModal?.(); });
+  $("#closeSSTV")?.addEventListener("click", () => sstvDialog?.close());
+
+  const sstvWavBlob = (pcm, width, height) => {
+    const meta = new ArrayBuffer(12), mv = new DataView(meta);
+    mv.setUint8(0, 78); mv.setUint8(1, 68); mv.setUint8(2, 83); mv.setUint8(3, 84);
+    mv.setUint16(4, width, true); mv.setUint16(6, height, true);
+    mv.setUint16(8, sstvToneSamples, true); mv.setUint16(10, 1, true);
+    const pad = meta.byteLength % 2;
+    const dataBytes = pcm.length * 2;
+    const buffer = new ArrayBuffer(12 + 8 + 16 + 8 + meta.byteLength + pad + 8 + dataBytes);
+    const v = new DataView(buffer);
+    const write = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+    write(0, "RIFF"); v.setUint32(4, buffer.byteLength - 8, true); write(8, "WAVE");
+    write(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sstvRate, true); v.setUint32(28, sstvRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    let o = 36; write(o, "ndst"); v.setUint32(o + 4, meta.byteLength, true); o += 8;
+    new Uint8Array(buffer, o, meta.byteLength).set(new Uint8Array(meta)); o += meta.byteLength + pad;
+    write(o, "data"); v.setUint32(o + 4, dataBytes, true); o += 8;
+    for (let i = 0; i < pcm.length; i++) v.setInt16(o + i * 2, pcm[i], true);
+    return new Blob([buffer], { type: "audio/wav" });
+  };
+
+  sstvImageInput?.addEventListener("change", () => {
+    const file = sstvImageInput.files?.[0];
+    if (!file) { sstvImage = null; sstvEncode.disabled = true; return; }
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    image.onload = () => {
+      const ctx = sstvSource.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, sstvWidth, sstvHeight);
+      const scale = Math.min(sstvWidth / image.width, sstvHeight / image.height);
+      const w = image.width * scale, h = image.height * scale;
+      ctx.drawImage(image, (sstvWidth - w) / 2, (sstvHeight - h) / 2, w, h);
+      sstvImage = ctx.getImageData(0, 0, sstvWidth, sstvHeight).data;
+      sstvEncode.disabled = false;
+      sstvEncodeStatus.textContent = "Image ready. Encoding creates about 110 seconds of slow-scan audio.";
+      URL.revokeObjectURL(url);
+    };
+    image.onerror = () => { sstvEncodeStatus.textContent = "That image could not be opened."; URL.revokeObjectURL(url); };
+    image.src = url;
+  });
+
+  sstvEncode?.addEventListener("click", async () => {
+    if (!sstvImage) return;
+    sstvEncode.disabled = true;
+    sstvEncodeStatus.textContent = "Encoding image scan lines into audio tones…";
+    await new Promise(resolve => setTimeout(resolve, 30));
+    try {
+      const components = sstvWidth * sstvHeight * 3;
+      const pcm = new Int16Array(components * sstvToneSamples);
+      let cursor = 0;
+      for (let y = 0; y < sstvHeight; y++) {
+        for (let x = 0; x < sstvWidth; x++) {
+          const p = (y * sstvWidth + x) * 4;
+          for (let channel = 0; channel < 3; channel++) {
+            const level = Math.round(sstvImage[p + channel] / 255 * 15);
+            const frequency = sstvBaseHz + level * sstvStepHz;
+            const omega = 2 * Math.PI * frequency / sstvRate;
+            for (let n = 0; n < sstvToneSamples; n++) {
+              const fade = Math.min(1, n / 12, (sstvToneSamples - 1 - n) / 12);
+              pcm[cursor++] = Math.round(Math.sin(omega * n) * fade * 14500);
+            }
+          }
+        }
+        if (y % 4 === 0) {
+          sstvEncodeStatus.textContent = "Encoding scan line " + (y + 1) + " / " + sstvHeight + "…";
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
+      }
+      const blob = sstvWavBlob(pcm, sstvWidth, sstvHeight);
+      if (sstvAudioUrl) URL.revokeObjectURL(sstvAudioUrl);
+      sstvAudioUrl = URL.createObjectURL(blob);
+      const link = $("#sstvDownload");
+      link.href = sstvAudioUrl; link.hidden = false;
+      const player = $("#sstvEncodedPlayer"); player.src = sstvAudioUrl; player.hidden = false;
+      sstvEncodeStatus.textContent = "ND-SSTV WAV ready. Download it, send it, or load it in the decoder below.";
+    } catch (error) {
+      sstvEncodeStatus.textContent = error.message || "Could not encode this image.";
+    } finally { sstvEncode.disabled = false; }
+  });
+
+  sstvAudioInput?.addEventListener("change", () => {
+    const file = sstvAudioInput.files?.[0];
+    sstvDecode.disabled = !file;
+    if (sstvDecodeUrl) URL.revokeObjectURL(sstvDecodeUrl);
+    sstvDecodeUrl = file ? URL.createObjectURL(file) : null;
+    const player = $("#sstvDecodePlayer");
+    player.hidden = !file;
+    if (file) player.src = sstvDecodeUrl;
+  });
+
+  sstvDecode?.addEventListener("click", async () => {
+    const file = sstvAudioInput.files?.[0];
+    if (!file) return;
+    sstvDecode.disabled = true;
+    sstvDecodeStatus.textContent = "Reading WAV and detecting the ND-SSTV scan format…";
+    await new Promise(resolve => setTimeout(resolve, 20));
+    try {
+      const buffer = await file.arrayBuffer(), v = new DataView(buffer);
+      const read = (o, n) => String.fromCharCode(...new Uint8Array(buffer, o, n));
+      if (read(0, 4) !== "RIFF" || read(8, 4) !== "WAVE") throw new Error("Please choose a valid WAV file.");
+      let offset = 12, dataOffset = -1, dataSize = 0, width = 0, height = 0, toneSamples = 0, format = 0, channels = 0, rate = 0, bits = 0;
+      while (offset + 8 <= buffer.byteLength) {
+        const id = read(offset, 4), size = v.getUint32(offset + 4, true), start = offset + 8;
+        if (start + size > buffer.byteLength) throw new Error("The WAV file is incomplete or damaged.");
+        if (id === "fmt ") { format = v.getUint16(start, true); channels = v.getUint16(start + 2, true); rate = v.getUint32(start + 4, true); bits = v.getUint16(start + 14, true); }
+        if (id === "ndst" && size >= 12 && read(start, 4) === "NDST") {
+          width = v.getUint16(start + 4, true); height = v.getUint16(start + 6, true);
+          toneSamples = v.getUint16(start + 8, true);
+        }
+        if (id === "data") { dataOffset = start; dataSize = size; }
+        offset = start + size + (size % 2);
+      }
+      if (!width || !height || !toneSamples || dataOffset < 0) throw new Error("This WAV does not contain ND-SSTV image data. Decode works with WAV files created by this ND TOOLS SSTV encoder.");
+      if (format !== 1 || channels !== 1 || bits !== 16 || rate !== sstvRate) throw new Error("Unsupported ND-SSTV WAV audio format.");
+      const expected = width * height * 3 * toneSamples;
+      if (dataSize < expected * 2) throw new Error("The WAV audio is too short or incomplete for its image data.");
+      const pixels = new Uint8ClampedArray(width * height * 4);
+      const sampleAt = (index) => v.getInt16(dataOffset + index * 2, true) / 32768;
+      const windowSize = toneSamples - 24;
+      const startSample = 12;
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const pixel = (y * width + x) * 4;
+          for (let channel = 0; channel < 3; channel++) {
+            const component = (y * width * 3 + x * 3 + channel);
+            const base = component * toneSamples + startSample;
+            let bestLevel = 0, bestPower = -1;
+            for (let level = 0; level < 16; level++) {
+              const omega = 2 * Math.PI * (sstvBaseHz + level * sstvStepHz) / rate;
+              const coeff = 2 * Math.cos(omega);
+              let q0 = 0, q1 = 0, q2 = 0;
+              for (let n = 0; n < windowSize; n++) {
+                q0 = sampleAt(base + n) + coeff * q1 - q2;
+                q2 = q1; q1 = q0;
+              }
+              const power = q1 * q1 + q2 * q2 - coeff * q1 * q2;
+              if (power > bestPower) { bestPower = power; bestLevel = level; }
+            }
+            pixels[pixel + channel] = Math.round(bestLevel / 15 * 255);
+          }
+          pixels[pixel + 3] = 255;
+        }
+        if (y % 2 === 0) {
+          const ctx = sstvResult.getContext("2d");
+          const row = ctx.createImageData(width, 1);
+          row.data.set(pixels.subarray(y * width * 4, (y + 1) * width * 4));
+          ctx.putImageData(row, 0, Math.floor(y * sstvResult.height / height));
+          ctx.drawImage(sstvResult, 0, 0, width, sstvResult.height, 0, 0, sstvResult.width, sstvResult.height);
+          sstvDecodeStatus.textContent = "Rebuilding picture… scan line " + (y + 1) + " / " + height;
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
+      }
+      const ctx = sstvResult.getContext("2d");
+      const temp = document.createElement("canvas"); temp.width = width; temp.height = height;
+      temp.getContext("2d").putImageData(new ImageData(pixels, width, height), 0, 0);
+      ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, sstvResult.width, sstvResult.height);
+      ctx.drawImage(temp, 0, 0, sstvResult.width, sstvResult.height);
+      sstvDecodeStatus.textContent = "Image reconstructed from ND-SSTV audio (" + width + " × " + height + ").";
+    } catch (error) {
+      sstvDecodeStatus.textContent = error.message || "Could not decode this audio.";
+    } finally { sstvDecode.disabled = !sstvAudioInput.files?.[0]; }
+  });
+
   // Kaleidoscope: mirror each pointer stroke across 8 or 12 radial segments.
   const kaleidoDialog=$("#kaleidoscopeDialog"), kaleido=$("#kaleidoscopeCanvas"), kctx=kaleido?.getContext("2d");
   $("#openKaleidoscope")?.addEventListener("click",e=>{e.preventDefault();kaleidoDialog?.showModal?.();});
