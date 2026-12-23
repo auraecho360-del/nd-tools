@@ -734,6 +734,13 @@
                         <a href="pdf-tools.html" class="tool-link">Open PDF Tools →</a>
                     </article>
 
+                    <article class="tool-card" data-name="morse binary hexadecimal hex text converter encoding decoding ict computer science">
+                        <div class="tool-icon" aria-hidden="true">🔣</div>
+                        <h3>Morse / Binary / Hex / Text Converter</h3>
+                        <p>Convert text between Morse code, 8-bit Binary and Hexadecimal. A handy ICT learning tool.</p>
+                        <a href="#nd-code-converter" class="tool-link" id="openCodeConverter">Open Converter →</a>
+                    </article>
+
                     <article class="tool-card" data-name="image tools image compressor resizer cropper converter">
                         <div class="tool-icon" aria-hidden="true">🖼️</div>
                         <h3>Image Tools</h3>
@@ -1180,7 +1187,50 @@
         </div>
     </footer>
 
-     <!-- JAVASCRIPT FILES -->
+     
+    <dialog class="nd-code-dialog" id="codeConverterDialog" aria-labelledby="codeConverterTitle">
+        <div class="nd-code-dialog-inner">
+            <div class="nd-code-dialog-heading">
+                <div>
+                    <span class="section-label">ICT • COMPUTER SCIENCE</span>
+                    <h2 id="codeConverterTitle">Morse / Binary / Hex / Text Converter</h2>
+                    <p>Convert between readable text and common character encodings.</p>
+                </div>
+                <button type="button" class="nd-code-close" id="closeCodeConverter" aria-label="Close converter">×</button>
+            </div>
+            <div class="nd-code-selectors">
+                <label for="codeFrom">Convert from
+                    <select id="codeFrom">
+                        <option value="text">Text (UTF-8)</option>
+                        <option value="binary">Binary (8-bit)</option>
+                        <option value="hex">Hexadecimal</option>
+                        <option value="morse">Morse Code</option>
+                    </select>
+                </label>
+                <button type="button" id="swapCodeFormats" class="nd-code-swap" aria-label="Swap formats">⇄</button>
+                <label for="codeTo">Convert to
+                    <select id="codeTo">
+                        <option value="binary" selected>Binary (8-bit)</option>
+                        <option value="text">Text (UTF-8)</option>
+                        <option value="hex">Hexadecimal</option>
+                        <option value="morse">Morse Code</option>
+                    </select>
+                </label>
+            </div>
+            <label class="nd-code-field" for="codeInput">Input
+                <textarea id="codeInput" rows="5" spellcheck="false" placeholder="Type or paste text / code here…"></textarea>
+            </label>
+            <div class="nd-code-output-heading"><strong>Converted result</strong><span id="codeStatus" role="status">Ready</span></div>
+            <textarea id="codeOutput" class="nd-code-output" rows="5" readonly spellcheck="false" aria-label="Converted result" placeholder="Your converted result appears here…"></textarea>
+            <div class="nd-code-actions">
+                <button type="button" id="copyCodeOutput" class="nd-code-primary">Copy Result</button>
+                <button type="button" id="clearCodeConverter" class="nd-code-secondary">Clear</button>
+            </div>
+            <p class="nd-code-note"><strong>ICT note:</strong> Text is converted to UTF-8 bytes before Binary or Hex encoding. Binary is shown in 8-bit groups. Morse uses the International Morse alphabet (A–Z, 0–9 and common punctuation); a slash <code>/</code> separates words.</p>
+        </div>
+    </dialog>
+
+    <!-- JAVASCRIPT FILES -->
     <script src="compatibility.js"></script>
     <script src="category.js"></script>
     <script src="ai-tools.js"></script>
