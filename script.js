@@ -282,6 +282,49 @@ const qrResult = document.getElementById("qrResult");
 const qrCodeOutput = document.getElementById("qrCodeOutput");
 const downloadQR = document.getElementById("downloadQR");
 const generatorStatus = document.getElementById("generatorStatus");
+const qrForeground = document.getElementById("qrForeground");
+const qrBackground = document.getElementById("qrBackground");
+const qrLogoFile = document.getElementById("qrLogoFile");
+const qrLogoName = document.getElementById("qrLogoName");
+const qrRemoveLogo = document.getElementById("qrRemoveLogo");
+let qrLogoImage = null;
+let qrDownloadCanvas = null;
+
+qrLogoFile.addEventListener("change", function () {
+    const file = qrLogoFile.files && qrLogoFile.files[0];
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type)) {
+        generatorStatus.textContent = "Choose a PNG, JPG, WEBP or SVG image.";
+        qrLogoFile.value = "";
+        return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+        generatorStatus.textContent = "Please choose a logo smaller than 2 MB.";
+        qrLogoFile.value = "";
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = function () {
+        const image = new Image();
+        image.onload = function () {
+            qrLogoImage = image;
+            qrLogoName.textContent = file.name;
+            qrRemoveLogo.hidden = false;
+            generatorStatus.textContent = "Logo ready. Generate your QR code to apply it.";
+        };
+        image.onerror = function () { generatorStatus.textContent = "Could not read that logo. Try another image."; };
+        image.src = reader.result;
+    };
+    reader.onerror = function () { generatorStatus.textContent = "Could not read the selected logo."; };
+    reader.readAsDataURL(file);
+});
+qrRemoveLogo.addEventListener("click", function () {
+    qrLogoImage = null;
+    qrLogoFile.value = "";
+    qrLogoName.textContent = "No logo selected";
+    qrRemoveLogo.hidden = true;
+    generatorStatus.textContent = "Logo removed. Generate the QR code again to update it.";
+});
 
 const startQRScanner = document.getElementById("startQRScanner");
 const stopQRScanner = document.getElementById("stopQRScanner");
@@ -339,73 +382,100 @@ scannerTab.addEventListener("click", function () {
     showQRTab("scanner");
 });
 
-generateQR.addEventListener("click", function () {
+async function buildCustomizedQR() {
     const text = qrText.value.trim();
-
     if (!text) {
-        generatorStatus.textContent =
-            "Please enter text or a website URL first.";
+        generatorStatus.textContent = "Please enter text or a website URL first.";
         qrResult.hidden = true;
         return;
     }
-
     if (typeof QRCode === "undefined") {
-        generatorStatus.textContent =
-            "QR Generator library could not load. Check your internet connection.";
+        generatorStatus.textContent = "QR Generator library could not load. Check your internet connection.";
         return;
     }
-
     qrCodeOutput.innerHTML = "";
-
+    qrDownloadCanvas = null;
     try {
         new QRCode(qrCodeOutput, {
-            text: text,
-            width: 256,
-            height: 256,
-            colorDark: "#000000",
-            colorLight: "#ffffff",
+            text: text, width: 320, height: 320,
+            colorDark: qrForeground.value, colorLight: qrBackground.value,
             correctLevel: QRCode.CorrectLevel.H
         });
-
+        const generatedCanvas = await new Promise(function (resolve, reject) {
+            const started = Date.now();
+            function findCanvas() {
+                const canvas = qrCodeOutput.querySelector("canvas");
+                if (canvas) return resolve(canvas);
+                const image = qrCodeOutput.querySelector("img");
+                if (image && image.complete && image.naturalWidth) {
+                    const temp = document.createElement("canvas");
+                    temp.width = 320; temp.height = 320;
+                    temp.getContext("2d").drawImage(image, 0, 0, 320, 320);
+                    return resolve(temp);
+                }
+                if (Date.now() - started > 3000) return reject(new Error("QR render timeout"));
+                requestAnimationFrame(findCanvas);
+            }
+            findCanvas();
+        });
+        const finalCanvas = document.createElement("canvas");
+        const padding = 16;
+        finalCanvas.width = generatedCanvas.width + padding * 2;
+        finalCanvas.height = generatedCanvas.height + padding * 2;
+        const context = finalCanvas.getContext("2d");
+        context.fillStyle = qrBackground.value;
+        context.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+        context.drawImage(generatedCanvas, padding, padding);
+        if (qrLogoImage) {
+            const logoSize = Math.round(generatedCanvas.width * 0.16);
+            const centerX = finalCanvas.width / 2, centerY = finalCanvas.height / 2;
+            const boxSize = logoSize + 18;
+            context.save();
+            context.fillStyle = "#ffffff";
+            context.shadowColor = "rgba(0,0,0,.2)";
+            context.shadowBlur = 8;
+            context.beginPath();
+            context.roundRect(centerX - boxSize / 2, centerY - boxSize / 2, boxSize, boxSize, 10);
+            context.fill();
+            context.shadowColor = "transparent";
+            context.strokeStyle = "#e5e7eb";
+            context.lineWidth = 1;
+            context.stroke();
+            const ratio = Math.min(logoSize / qrLogoImage.naturalWidth, logoSize / qrLogoImage.naturalHeight);
+            const width = qrLogoImage.naturalWidth * ratio, height = qrLogoImage.naturalHeight * ratio;
+            context.drawImage(qrLogoImage, centerX - width / 2, centerY - height / 2, width, height);
+            context.restore();
+        }
+        qrDownloadCanvas = finalCanvas;
+        qrCodeOutput.innerHTML = "";
+        finalCanvas.style.width = "min(320px, 100%)";
+        finalCanvas.style.height = "auto";
+        finalCanvas.style.display = "block";
+        finalCanvas.setAttribute("role", "img");
+        finalCanvas.setAttribute("aria-label", "Customized QR code");
+        qrCodeOutput.appendChild(finalCanvas);
         qrResult.hidden = false;
-        generatorStatus.textContent = "QR Code generated successfully!";
-
+        generatorStatus.textContent = "Customized QR Code generated successfully!";
     } catch (error) {
         qrResult.hidden = true;
-        generatorStatus.textContent =
-            "Could not generate QR Code. Please check your input.";
+        generatorStatus.textContent = "Could not generate QR Code. Please try again.";
         console.error("QR generation error:", error);
     }
-});
+}
+generateQR.addEventListener("click", buildCustomizedQR);
 
 downloadQR.addEventListener("click", function () {
-    const canvas = qrCodeOutput.querySelector("canvas");
-    const image = qrCodeOutput.querySelector("img");
-
-    let imageURL = "";
-
-    if (canvas) {
-        imageURL = canvas.toDataURL("image/png");
-    } else if (image && image.src) {
-        imageURL = image.src;
-    }
-
-    if (!imageURL) {
-        generatorStatus.textContent =
-            "Generate a QR Code before downloading.";
+    if (!qrDownloadCanvas) {
+        generatorStatus.textContent = "Generate a QR Code before downloading.";
         return;
     }
-
     const downloadLink = document.createElement("a");
-
-    downloadLink.href = imageURL;
-    downloadLink.download = "ND-TOOLS-QR-Code.png";
-
+    downloadLink.href = qrDownloadCanvas.toDataURL("image/png");
+    downloadLink.download = "ND-TOOLS-Custom-QR-Code.png";
     document.body.appendChild(downloadLink);
     downloadLink.click();
     downloadLink.remove();
-
-    generatorStatus.textContent = "QR Code download started.";
+    generatorStatus.textContent = "Customized QR Code download started.";
 });
 
 function displayScanResult(decodedText) {
