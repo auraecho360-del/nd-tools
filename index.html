@@ -1396,6 +1396,11 @@
             <input id="audioSpectrogramFile" type="file" accept="audio/*,.wav,.wave" />
           </label>
           <audio id="audioSpectrogramPlayer" controls preload="metadata" hidden></audio>
+          <label class="nd-code-field" for="audioSpectrogramWords">Words / transcript that match this audio
+            <textarea id="audioSpectrogramWords" rows="2" placeholder="Type or paste the spoken words in the same order…"></textarea>
+          </label>
+          <div id="audioWordFlow" class="nd-audio-word-flow" aria-live="polite" aria-label="Words following the audio timeline"><span class="nd-word-flow-empty">Your words will move forward as the audio plays.</span></div>
+          <p class="nd-code-note">Add the matching transcript. As the audio plays, the current word moves to the front while the other words trail behind it.</p>
           <div class="nd-code-actions">
             <button type="button" class="nd-code-primary" id="analyzeAudioSpectrogram" disabled>Analyze Audio &amp; Reveal Spectrogram</button>
           </div>
@@ -1418,14 +1423,14 @@
           <label class="nd-code-field" for="sstvImageInput">Choose a picture (PNG, JPG or WebP)
             <input id="sstvImageInput" type="file" accept="image/png,image/jpeg,image/webp" />
           </label>
-          <canvas id="sstvSourceCanvas" width="64" height="48" role="img" aria-label="Small image prepared for SSTV encoding"></canvas>
+          <canvas id="sstvSourceCanvas" width="96" height="72" role="img" aria-label="Small image prepared for SSTV encoding"></canvas>
           <div class="nd-code-actions">
             <button type="button" class="nd-code-primary" id="sstvEncode" disabled>Encode Image to WAV</button>
             <a id="sstvDownload" class="tool-link" hidden download="nd-sstv-image.wav">Download SSTV WAV</a>
           </div>
           <p id="sstvEncodeStatus" class="nd-code-note" role="status">Choose an image to prepare the slow-scan audio.</p>
           <audio id="sstvEncodedPlayer" controls hidden></audio>
-          <p class="nd-code-note">Small 64 × 48 colour images are used to keep transmission time manageable. The generated WAV uses the ND-SSTV audio format.</p>
+          <p class="nd-code-note">Higher-detail 96 × 72 colour images are used for a clearer reconstructed picture. Encoding takes a little longer. The generated WAV uses the ND-SSTV audio format.</p>
           <h3 class="nd-spectrogram-heading">02 · Audio → Image</h3>
           <label class="nd-code-field" for="sstvAudioInput">Choose an ND-SSTV WAV file
             <input id="sstvAudioInput" type="file" accept=".wav,.wave,audio/wav" />
@@ -1436,6 +1441,7 @@
           </div>
           <p id="sstvDecodeStatus" class="nd-code-note" role="status">Upload an ND-SSTV WAV to reconstruct its image.</p>
           <canvas id="sstvResultCanvas" width="640" height="480" role="img" aria-label="Reconstructed image from SSTV audio"></canvas>
+          <div class="nd-code-actions"><a id="sstvImageDownload" class="nd-code-primary" hidden download="nd-sstv-reconstructed.png">Download Reconstructed PNG</a></div>
           <p class="nd-code-note">The image is reconstructed from the WAV tone sequence. This first version uses ND-SSTV's own slow-scan format; it is not yet interoperable with standard Martin/Robot SSTV transmitters or decoders.</p>
         </section>
       </div>
