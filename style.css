@@ -1258,3 +1258,23 @@ dialog.nd-code-dialog[open]{
 #voicePitchSpeed,#voicePitchReverb{width:100%;accent-color:#64dfff}
 #voicePitchOriginal,#voicePitchPreview{display:block;width:100%;margin:12px 0;border-radius:14px}
 #voicePitchDownload{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+
+
+/* Voice remix generation progress popup */
+.nd-pitch-progress-overlay{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:18px;background:rgba(2,7,20,.82);backdrop-filter:blur(12px)}
+.nd-pitch-progress-overlay[hidden]{display:none}
+.nd-pitch-progress-card{width:min(100%,430px);padding:28px;border:1px solid rgba(92,220,167,.38);border-radius:24px;background:linear-gradient(145deg,#101d2b,#090f20 72%);box-shadow:0 24px 90px #0009,0 0 42px #35d69a20;color:#f4fbff;text-align:center}
+.nd-pitch-progress-mark{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 14px;border:1px solid #45dfa477;border-radius:19px;background:linear-gradient(145deg,#123c36,#152c42);color:#66f0b4;font-size:30px;box-shadow:0 0 28px #31d99a33}
+.nd-pitch-progress-card h3{margin:0 0 8px;font-size:21px}
+.nd-pitch-progress-card>p{color:#aabbd0;font-size:13px}
+.nd-pitch-progress-track{height:13px;margin:23px 0 10px;overflow:hidden;border:1px solid #6ce9b044;border-radius:99px;background:#071b1a;box-shadow:inset 0 2px 6px #0008}
+.nd-pitch-progress-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#13a86e,#42e68e,#b5ff8a);box-shadow:0 0 18px #38e98c99;transition:width .25s ease}
+.nd-pitch-progress-percent{display:flex;align-items:baseline;justify-content:space-between;color:#91a8b8;font-size:12px}
+.nd-pitch-progress-percent strong{color:#70f2a8;font-size:25px;font-variant-numeric:tabular-nums}
+.nd-pitch-progress-times{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.nd-pitch-progress-times div{padding:13px;border:1px solid #ffffff12;border-radius:14px;background:#ffffff08}
+.nd-pitch-progress-times small,.nd-pitch-progress-times strong{display:block}
+.nd-pitch-progress-times small{margin-bottom:5px;color:#8fa6b8;font-size:9px;letter-spacing:1.4px}
+.nd-pitch-progress-times strong{color:#f4fbff;font-size:19px;font-variant-numeric:tabular-nums}
+.nd-pitch-progress-foot{margin:18px 0 0!important;font-size:11px!important;color:#8296a9!important}
+@media(prefers-reduced-motion:reduce){.nd-pitch-progress-track span{transition:none}}
