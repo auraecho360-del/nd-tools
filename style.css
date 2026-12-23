@@ -1024,3 +1024,36 @@ input *, textarea *, [contenteditable="true"] * {
     user-select: text !important;
     -webkit-touch-callout: default;
 }
+
+/* QR scanner result: keep decoded content clearly visible */
+.qr-scan-result {
+    display: block;
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid var(--primary);
+    border-radius: 14px;
+    background: var(--surface, var(--card));
+    color: var(--text);
+}
+.qr-scan-result[hidden] {
+    display: none !important;
+}
+.qr-scan-result:not([hidden]) {
+    display: block !important;
+}
+.qr-scan-result h3 {
+    margin: 0 0 10px;
+    color: var(--text);
+}
+.qr-scan-result .qr-result-text {
+    display: block;
+    min-height: 42px;
+    padding: 12px;
+    border-radius: 9px;
+    background: var(--bg);
+    color: var(--text);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    user-select: text;
+    -webkit-user-select: text;
+}
