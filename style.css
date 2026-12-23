@@ -1009,3 +1009,18 @@ body.light-mode .category-visual{background:linear-gradient(145deg,#e9f3ff,#e8ea
 @media(max-width:650px){.category-card{min-height:145px;padding:20px 18px;grid-template-columns:64px minmax(0,1fr);column-gap:15px}.category-visual{width:64px;height:64px}.category-visual svg{width:54px;height:54px}.category-kicker{font-size:8px}}
 @media(max-width:380px){.category-card{grid-template-columns:56px minmax(0,1fr);column-gap:12px;padding:17px 14px}.category-visual{width:56px;height:56px;border-radius:17px}.category-visual svg{width:48px;height:48px}.category-card h3{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.category-card,.category-visual{transition:none!important}}
+
+/* ND UI: prevent accidental blue text-selection highlights across the app.
+   Keep editable fields selectable so typing, editing and normal form use still work. */
+html, body, body * {
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none;
+}
+input, textarea, select,
+[contenteditable="true"], [contenteditable=""],
+input *, textarea *, [contenteditable="true"] * {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    -webkit-touch-callout: default;
+}
