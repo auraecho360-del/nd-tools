@@ -83,3 +83,22 @@
 .nd-cine-emblem img{background:#07152b;object-fit:cover;filter:drop-shadow(0 0 9px #70dcff66)}
 .nd-cine-emblem:after{content:"";position:absolute;inset:4px;border:1px solid #ffffff70;border-radius:23%;pointer-events:none;box-shadow:inset 0 0 20px #b7eaff22}
 .nd-cine-wordmark{filter:drop-shadow(0 0 12px #3fcaff44)}
+
+
+/* ND AI — FUTURISTIC IMAGE / VIDEO TOOL CARDS */
+.tool-card{position:relative;isolation:isolate;overflow:hidden;border:1px solid #6ea7e955;border-radius:25px;background:linear-gradient(145deg,#192b4a 0%,#111b31 62%,#17162f 100%);box-shadow:0 22px 58px #0007,inset 0 1px #ffffff18;transition:transform .3s,border-color .3s,box-shadow .3s}
+.tool-card:before{content:"";position:absolute;z-index:-1;right:-65px;top:-95px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,#477dff35,transparent 68%);pointer-events:none}
+.tool-card:after{content:"";position:absolute;z-index:-1;left:10%;right:10%;top:0;height:1px;background:linear-gradient(90deg,transparent,#8deaffaa,#ba9affaa,transparent)}
+.tool-card:hover{transform:translateY(-6px);border-color:#8beaffaa;box-shadow:0 28px 68px #0008,0 0 35px #4baeff25,inset 0 1px #ffffff24}
+.tool-icon{position:relative;width:88px;height:88px;border-radius:25px;display:grid;place-items:center;overflow:hidden;border:1px solid #9cecff88;background:linear-gradient(145deg,#416fb288,#182c50 60%,#44306f);box-shadow:inset 0 1px #ffffff55,inset 0 -14px 24px #07132988,0 14px 34px #0005,0 0 30px #53d7ff35;color:#dffaff;font-size:0}
+.tool-icon:before{content:"";position:absolute;inset:5px;border:1px solid #ffffff2b;border-radius:19px}
+.tool-icon:after{content:"";position:absolute;top:-50%;left:-65%;width:48%;height:200%;transform:rotate(24deg);background:linear-gradient(90deg,transparent,#ffffff70,transparent);transition:left .65s}
+.tool-icon svg{width:68px;height:68px;filter:drop-shadow(0 0 12px #6adfff88)}
+.tool-card:hover .tool-icon{transform:translateY(-3px) rotate(-3deg);box-shadow:inset 0 1px #fff7,0 15px 38px #176ac966,0 0 34px #4bcfff66}
+.tool-card:hover .tool-icon:after{left:125%}
+.tool-card h2{font-size:25px;letter-spacing:-.03em;text-shadow:0 3px 18px #0007}
+.tool-card>p{color:#bdcbe5}
+.tool-card label{color:#cbd8f1}
+@media(max-width:720px){.tool-card{padding:22px;border-radius:20px}.tool-icon{width:76px;height:76px}.tool-icon svg{width:58px;height:58px}}
+@media(hover:none){.tool-card:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.tool-card,.tool-icon,.tool-icon:after{transition:none!important}.tool-card:hover{transform:none}}
