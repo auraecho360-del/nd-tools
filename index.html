@@ -284,6 +284,23 @@
             margin-bottom: 15px;
         }
 
+        .qr-customizer {
+            margin: 16px 0;
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: var(--surface);
+        }
+        .qr-customizer-heading { display:flex; flex-direction:column; gap:4px; margin-bottom:14px; color:var(--text); }
+        .qr-customizer-heading span, .qr-logo-actions .qr-small { color:var(--muted); font-size:13px; }
+        .qr-color-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+        .qr-color-control { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:52px; padding:9px 11px; border:1px solid var(--border); border-radius:10px; color:var(--text); font-weight:600; font-size:13px; }
+        .qr-color-control input[type="color"] { width:42px; height:34px; padding:2px; border:0; border-radius:8px; background:transparent; cursor:pointer; }
+        .qr-logo-label { margin-top:4px; }
+        .qr-logo-actions { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; }
+        .qr-reset-logo { padding:6px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); cursor:pointer; }
+        @media (max-width:420px) { .qr-color-grid { grid-template-columns:1fr; } }
+
         .qr-result {
             display: flex;
             flex-direction: column;
@@ -884,6 +901,30 @@
                 class="qr-input"
                 rows="4"
                 placeholder="https://example.com or enter your text..."></textarea>
+
+            <div class="qr-customizer">
+                <div class="qr-customizer-heading">
+                    <strong>Customize your QR</strong>
+                    <span>Make it match your brand</span>
+                </div>
+                <div class="qr-color-grid">
+                    <label class="qr-color-control" for="qrForeground">
+                        <span>QR colour</span>
+                        <input type="color" id="qrForeground" value="#111827">
+                    </label>
+                    <label class="qr-color-control" for="qrBackground">
+                        <span>Background</span>
+                        <input type="color" id="qrBackground" value="#ffffff">
+                    </label>
+                </div>
+                <label class="qr-label qr-logo-label" for="qrLogoFile">Centre logo (optional)</label>
+                <input type="file" id="qrLogoFile" class="qr-file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+                <div class="qr-logo-actions">
+                    <span class="qr-small" id="qrLogoName">No logo selected</span>
+                    <button type="button" class="qr-reset-logo" id="qrRemoveLogo" hidden>Remove logo</button>
+                </div>
+                <p class="qr-small">Tip: Keep strong contrast and use a small, clear logo for reliable scanning.</p>
+            </div>
 
             <button type="button" class="qr-button" id="generateQR">
                 Generate QR Code
