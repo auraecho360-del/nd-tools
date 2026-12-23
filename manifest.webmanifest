@@ -13,15 +13,15 @@
   "categories": ["productivity", "utilities", "education"],
   "icons": [
     {
-      "src": "./nd-tools-favicon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "./nd-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "./nd-tools-favicon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "./nd-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "maskable"
     }
   ]
