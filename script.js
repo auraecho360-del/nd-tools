@@ -348,7 +348,7 @@ generateQR.addEventListener("click", async function () {
     }
 
     const foreground = qrForeground.value || "#111827";
-    const background = "#ffffff";
+    const background = document.getElementById("qrBackground")?.value || "#ffffff";
     const contrast = (Math.max(qrColorLuminance(foreground), qrColorLuminance(background)) + 0.05) /
         (Math.min(qrColorLuminance(foreground), qrColorLuminance(background)) + 0.05);
 
