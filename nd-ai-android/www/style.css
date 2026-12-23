@@ -93,3 +93,18 @@ button{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}
 .tool button:active{transform:scale(.99)}
 @media(max-width:480px){.tool{padding:18px;border-radius:19px}.tool-visual{width:74px;height:74px}.tool-visual svg{width:56px;height:56px}}
 @media(prefers-reduced-motion:reduce){.tool{transition:none}}
+
+/* ND UI: prevent accidental blue text-selection highlights across the app.
+   Keep editable fields selectable so typing, editing and normal form use still work. */
+html, body, body * {
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none;
+}
+input, textarea, select,
+[contenteditable="true"], [contenteditable=""],
+input *, textarea *, [contenteditable="true"] * {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    -webkit-touch-callout: default;
+}
