@@ -473,156 +473,156 @@
   });
 
 
-  // Sound Painting: encode a typed word as tones in a WAV and calculate its preview from the WAV samples.
+  // Sound Painting: unlimited text input, multi-line visual encoding, WAV generation and real FFT preview.
   const soundDialog = $("#soundPaintingDialog");
-  $("#openSoundPainting")?.addEventListener("click", event => {
-    event.preventDefault();
-    soundDialog?.showModal?.();
-  });
+  $("#openSoundPainting")?.addEventListener("click", event => { event.preventDefault(); soundDialog?.showModal?.(); });
   $("#closeSoundPainting")?.addEventListener("click", () => soundDialog?.close());
+
+  const fftMagnitude = (samples, sampleRate, fftSize, hopSize, minHz, maxHz, onFrame) => {
+    const real = new Float64Array(fftSize), imag = new Float64Array(fftSize);
+    const reverseBits = new Uint16Array(fftSize);
+    let bits = 0; while ((1 << bits) < fftSize) bits++;
+    for (let i = 0; i < fftSize; i++) {
+      let v = i, r = 0;
+      for (let b = 0; b < bits; b++) { r = (r << 1) | (v & 1); v >>>= 1; }
+      reverseBits[i] = r;
+    }
+    const half = fftSize / 2;
+    const minBin = Math.max(1, Math.floor(minHz * fftSize / sampleRate));
+    const maxBin = Math.min(half - 1, Math.ceil(maxHz * fftSize / sampleRate));
+    const bins = new Float32Array(90);
+    const frameCount = Math.max(1, Math.ceil(Math.max(0, samples.length - fftSize) / hopSize) + 1);
+    for (let frame = 0; frame < frameCount; frame++) {
+      const start = frame * hopSize;
+      for (let i = 0; i < fftSize; i++) {
+        const sample = start + i < samples.length ? samples[start + i] : 0;
+        real[i] = sample * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (fftSize - 1)));
+        imag[i] = 0;
+      }
+      for (let i = 0; i < fftSize; i++) {
+        const j = reverseBits[i];
+        if (j > i) {
+          let t = real[i]; real[i] = real[j]; real[j] = t;
+          t = imag[i]; imag[i] = imag[j]; imag[j] = t;
+        }
+      }
+      for (let size = 2; size <= fftSize; size *= 2) {
+        const h = size / 2, angle = -2 * Math.PI / size;
+        for (let base = 0; base < fftSize; base += size) {
+          for (let j = 0; j < h; j++) {
+            const wr = Math.cos(angle * j), wi = Math.sin(angle * j);
+            const even = base + j, odd = even + h;
+            const tr = wr * real[odd] - wi * imag[odd], ti = wr * imag[odd] + wi * real[odd];
+            real[odd] = real[even] - tr; imag[odd] = imag[even] - ti;
+            real[even] += tr; imag[even] += ti;
+          }
+        }
+      }
+      for (let y = 0; y < 90; y++) {
+        const hz = maxHz - y * (maxHz - minHz) / 89;
+        const bin = Math.max(minBin, Math.min(maxBin, Math.round(hz * fftSize / sampleRate)));
+        bins[y] = Math.hypot(real[bin], imag[bin]) / fftSize;
+      }
+      onFrame(frame, bins);
+    }
+    return frameCount;
+  };
+
+  const paintSpectrogram = (canvas, frameCount, readFrame, minHz = 300, maxHz = 8000) => {
+    const width = canvas.width, height = canvas.height;
+    const left = 48, top = 14, plotWidth = width - 62, plotHeight = height - 48;
+    const plot = document.createElement("canvas");
+    plot.width = Math.max(1, frameCount); plot.height = 90;
+    const pctx = plot.getContext("2d");
+    const image = pctx.createImageData(plot.width, 90);
+    for (let x = 0; x < frameCount; x++) {
+      const bins = readFrame(x);
+      for (let y = 0; y < 90; y++) {
+        const level = Math.max(0, Math.min(1, (20 * Math.log10(bins[y] + 0.00001) + 76) / 58));
+        const p = (y * frameCount + x) * 4;
+        image.data[p] = Math.round(8 + 247 * level);
+        image.data[p + 1] = Math.round(12 + 226 * Math.min(1, level * 1.15));
+        image.data[p + 2] = Math.round(32 + 168 * (1 - level) + 42 * level);
+        image.data[p + 3] = 255;
+      }
+    }
+    pctx.putImageData(image, 0, 0);
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#050817"; ctx.fillRect(0, 0, width, height);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(plot, left, top, plotWidth, plotHeight);
+    ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = top + plotHeight * i / 4;
+      ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + plotWidth, y); ctx.stroke();
+    }
+    ctx.fillStyle = "#cbd5e1"; ctx.font = "12px Arial"; ctx.textAlign = "right";
+    ctx.fillText(maxHz >= 1000 ? (maxHz / 1000) + " kHz" : maxHz + " Hz", left - 5, top + 5);
+    ctx.fillText(minHz + " Hz", left - 5, top + plotHeight);
+    ctx.textAlign = "right"; ctx.fillText("Time →", width - 8, height - 8);
+  };
+
   $("#makeSoundPainting")?.addEventListener("click", () => {
-    const status = $("#soundPaintingStatus");
-    const link = $("#soundPaintingDownload");
-    const preview = $("#soundPaintingSpectrogram");
+    const status = $("#soundPaintingStatus"), link = $("#soundPaintingDownload"), preview = $("#soundPaintingSpectrogram");
     try {
       const typed = $("#soundPaintingText")?.value.trim() || "";
-      if (!typed) throw new Error("Please type a word or short phrase first.");
+      if (!typed) throw new Error("Please type your message first.");
       if (!preview) throw new Error("Spectrogram preview is unavailable.");
 
-      // Rasterise the message. Bright pixels become audible frequency components.
+      // Wrap text into readable rows. There is no maxlength on the input; each row becomes a time segment.
+      const artWidth = 240, artHeight = 90, font = "bold 25px Arial";
+      const measure = document.createElement("canvas").getContext("2d");
+      measure.font = font;
+      const words = typed.replace(/\s+/g, " ").split(" ");
+      const lines = [];
+      let line = "";
+      for (const word of words) {
+        let candidate = line ? line + " " + word : word;
+        if (line && measure.measureText(candidate).width > 220) { lines.push(line); line = word; }
+        else line = candidate;
+        while (measure.measureText(line).width > 220 && line.length > 1) {
+          let cut = line.length;
+          while (cut > 1 && measure.measureText(line.slice(0, cut)).width > 220) cut--;
+          lines.push(line.slice(0, cut));
+          line = line.slice(cut);
+        }
+      }
+      if (line) lines.push(line);
+      const columns = Math.max(artWidth, lines.length * artWidth);
       const art = document.createElement("canvas");
-      art.width = 240;
-      art.height = 90;
+      art.width = columns; art.height = artHeight;
       const artCtx = art.getContext("2d", { willReadFrequently: true });
-      artCtx.fillStyle = "#000";
-      artCtx.fillRect(0, 0, art.width, art.height);
-      artCtx.fillStyle = "#fff";
-      artCtx.textAlign = "center";
-      artCtx.textBaseline = "middle";
-      artCtx.font = "bold 30px Arial";
-      let fitted = typed;
-      while (artCtx.measureText(fitted).width > 226 && fitted.length > 1) fitted = fitted.slice(0, -1);
-      artCtx.fillText(fitted, 120, 45);
-      const pixels = artCtx.getImageData(0, 0, art.width, art.height).data;
+      artCtx.fillStyle = "#000"; artCtx.fillRect(0, 0, columns, artHeight);
+      artCtx.fillStyle = "#fff"; artCtx.textAlign = "center"; artCtx.textBaseline = "middle"; artCtx.font = font;
+      lines.forEach((row, index) => artCtx.fillText(row, index * artWidth + artWidth / 2, artHeight / 2));
+      const pixels = artCtx.getImageData(0, 0, columns, artHeight).data;
 
-      const sampleRate = 22050;
-      const columns = 240;
-      const samplesPerColumn = 1102;
-      const pcm = new Int16Array(columns * samplesPerColumn);
-      const toneSets = [];
+      const sampleRate = 22050, samplesPerColumn = 1102;
+      const totalSamples = columns * samplesPerColumn;
+      if (!Number.isSafeInteger(totalSamples) || totalSamples > 22050 * 60 * 30) throw new Error("This message would create an audio file longer than 30 minutes. Please split it into smaller parts.");
+      const pcm = new Int16Array(totalSamples);
       for (let x = 0; x < columns; x++) {
         const tones = [];
-        for (let y = 0; y < art.height; y++) {
-          if (pixels[(y * art.width + x) * 4] > 100) {
+        for (let y = 0; y < artHeight; y++) {
+          if (pixels[(y * columns + x) * 4] > 100) {
             const frequency = 300 + (89 - y) * (7700 / 89);
             tones.push(2 * Math.PI * frequency / sampleRate);
           }
         }
-        toneSets.push(tones);
         const norm = tones.length ? Math.min(1, 2.2 / Math.sqrt(tones.length)) : 0;
+        const base = x * samplesPerColumn;
         for (let n = 0; n < samplesPerColumn; n++) {
           let value = 0;
-          const absoluteSample = x * samplesPerColumn + n;
-          for (const omega of tones) value += Math.sin(omega * absoluteSample);
-          const edge = Math.min(1, n / 100, (samplesPerColumn - 1 - n) / 100);
-          pcm[absoluteSample] = Math.max(-32767, Math.min(32767, Math.round(value * norm * edge * 10500)));
+          for (const omega of tones) value += Math.sin(omega * (base + n));
+          const fade = Math.min(1, n / 100, (samplesPerColumn - 1 - n) / 100);
+          pcm[base + n] = Math.max(-32767, Math.min(32767, Math.round(value * norm * fade * 10500)));
         }
       }
 
-      // Build a radix-2 FFT so the preview is measured from the generated PCM,
-      // rather than simply drawing the original text bitmap again.
-      const fftSize = 2048;
-      const real = new Float64Array(fftSize);
-      const imag = new Float64Array(fftSize);
-      const reverseBits = new Uint16Array(fftSize);
-      let bits = 0;
-      while ((1 << bits) < fftSize) bits++;
-      for (let i = 0; i < fftSize; i++) {
-        let value = i, reversed = 0;
-        for (let b = 0; b < bits; b++) { reversed = (reversed << 1) | (value & 1); value >>>= 1; }
-        reverseBits[i] = reversed;
-      }
-      const fft = () => {
-        for (let i = 0; i < fftSize; i++) {
-          const j = reverseBits[i];
-          if (j > i) {
-            let temp = real[i]; real[i] = real[j]; real[j] = temp;
-            temp = imag[i]; imag[i] = imag[j]; imag[j] = temp;
-          }
-        }
-        for (let size = 2; size <= fftSize; size *= 2) {
-          const half = size / 2;
-          const angle = -2 * Math.PI / size;
-          for (let base = 0; base < fftSize; base += size) {
-            for (let j = 0; j < half; j++) {
-              const wr = Math.cos(angle * j), wi = Math.sin(angle * j);
-              const even = base + j, odd = even + half;
-              const tr = wr * real[odd] - wi * imag[odd];
-              const ti = wr * imag[odd] + wi * real[odd];
-              real[odd] = real[even] - tr;
-              imag[odd] = imag[even] - ti;
-              real[even] += tr;
-              imag[even] += ti;
-            }
-          }
-        }
-      };
-
-      const ctx = preview.getContext("2d");
-      const width = preview.width, height = preview.height;
-      const left = 42, top = 12, plotWidth = width - 56, plotHeight = height - 44;
-      const spectrogram = document.createElement("canvas");
-      spectrogram.width = columns;
-      spectrogram.height = 90;
-      const sctx = spectrogram.getContext("2d");
-      const image = sctx.createImageData(columns, 90);
-      const minHz = 300, maxHz = 8000;
-      for (let x = 0; x < columns; x++) {
-        const centre = x * samplesPerColumn + Math.floor(samplesPerColumn / 2);
-        for (let i = 0; i < fftSize; i++) {
-          const sampleIndex = centre + i - fftSize / 2;
-          const sample = sampleIndex >= 0 && sampleIndex < pcm.length ? pcm[sampleIndex] / 32768 : 0;
-          const window = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (fftSize - 1));
-          real[i] = sample * window;
-          imag[i] = 0;
-        }
-        fft();
-        for (let y = 0; y < 90; y++) {
-          const frequency = maxHz - y * (maxHz - minHz) / 89;
-          const bin = Math.max(1, Math.min(fftSize / 2 - 1, Math.round(frequency * fftSize / sampleRate)));
-          const magnitude = Math.hypot(real[bin], imag[bin]) / fftSize;
-          const level = Math.max(0, Math.min(1, (20 * Math.log10(magnitude + 0.00001) + 76) / 58));
-          const pixel = (y * columns + x) * 4;
-          // Dark navy to cyan to yellow heat map.
-          image.data[pixel] = Math.round(10 + 245 * level);
-          image.data[pixel + 1] = Math.round(15 + 225 * Math.min(1, level * 1.15));
-          image.data[pixel + 2] = Math.round(35 + 170 * (1 - level) + 40 * level);
-          image.data[pixel + 3] = 255;
-        }
-      }
-      sctx.putImageData(image, 0, 0);
-
-      ctx.fillStyle = "#050817";
-      ctx.fillRect(0, 0, width, height);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(spectrogram, left, top, plotWidth, plotHeight);
-      ctx.strokeStyle = "rgba(255,255,255,.22)";
-      ctx.lineWidth = 1;
-      for (let i = 0; i <= 4; i++) {
-        const y = top + plotHeight * i / 4;
-        ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + plotWidth, y); ctx.stroke();
-      }
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = "12px Arial";
-      ctx.textAlign = "right";
-      ctx.fillText("8 kHz", left - 5, top + 5);
-      ctx.fillText("300 Hz", left - 5, top + plotHeight);
-      ctx.textAlign = "right";
-      ctx.fillText("Time →", width - 8, height - 8);
-
-      // Package the exact PCM samples analysed above as a standard WAV file.
-      const buffer = new ArrayBuffer(44 + pcm.length * 2);
-      const view = new DataView(buffer);
+      const frameData = [];
+      const frameCount = fftMagnitude(pcm, sampleRate, 2048, samplesPerColumn, 300, 8000, (frame, bins) => frameData.push(new Float32Array(bins)));
+      paintSpectrogram(preview, frameCount, index => frameData[index]);
+      const buffer = new ArrayBuffer(44 + pcm.length * 2), view = new DataView(buffer);
       const write = (offset, value) => { for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i)); };
       write(0, "RIFF"); view.setUint32(4, 36 + pcm.length * 2, true);
       write(8, "WAVE"); write(12, "fmt "); view.setUint32(16, 16, true);
@@ -631,15 +631,68 @@
       view.setUint16(32, 2, true); view.setUint16(34, 16, true);
       write(36, "data"); view.setUint32(40, pcm.length * 2, true);
       for (let i = 0; i < pcm.length; i++) view.setInt16(44 + i * 2, pcm[i], true);
-      const blob = new Blob([buffer], { type: "audio/wav" });
-      const url = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
       if (link.dataset.url) URL.revokeObjectURL(link.dataset.url);
-      link.dataset.url = url;
-      link.href = url;
-      link.hidden = false;
-      if (status) status.textContent = "WAV created. The word is encoded in its sound frequencies; open the WAV in a spectrogram viewer to see the hidden text.";
+      link.dataset.url = url; link.href = url; link.hidden = false;
+      if (status) status.textContent = "WAV created with " + lines.length + " visual text row(s). Download it, then open it in the Audio Word Spectrogram Viewer.";
     } catch (error) {
       if (status) status.textContent = error.message || "Could not create the WAV.";
+    }
+  });
+
+  // Audio Spectrogram Viewer: decode the selected audio and calculate its spectrum directly.
+  const audioDialog = $("#audioSpectrogramDialog");
+  const audioInput = $("#audioSpectrogramFile");
+  const audioAnalyze = $("#analyzeAudioSpectrogram");
+  const audioStatus = $("#audioSpectrogramStatus");
+  const audioPlayer = $("#audioSpectrogramPlayer");
+  const audioCanvas = $("#audioSpectrogramCanvas");
+  let selectedAudioFile = null, audioObjectUrl = null;
+  $("#openAudioSpectrogram")?.addEventListener("click", event => { event.preventDefault(); audioDialog?.showModal?.(); });
+  $("#closeAudioSpectrogram")?.addEventListener("click", () => audioDialog?.close());
+  audioInput?.addEventListener("change", () => {
+    selectedAudioFile = audioInput.files?.[0] || null;
+    audioAnalyze.disabled = !selectedAudioFile;
+    if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+    audioObjectUrl = selectedAudioFile ? URL.createObjectURL(selectedAudioFile) : null;
+    if (audioPlayer) {
+      audioPlayer.hidden = !audioObjectUrl;
+      if (audioObjectUrl) audioPlayer.src = audioObjectUrl;
+      else audioPlayer.removeAttribute("src");
+    }
+    if (audioStatus) audioStatus.textContent = selectedAudioFile ? "Selected: " + selectedAudioFile.name + ". Press Analyze Audio to build its spectrogram." : "Choose a WAV or supported audio file to begin.";
+  });
+  audioAnalyze?.addEventListener("click", async () => {
+    if (!selectedAudioFile) return;
+    audioAnalyze.disabled = true;
+    if (audioStatus) audioStatus.textContent = "Decoding audio and calculating its spectrogram…";
+    let audioContext;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) throw new Error("This browser does not support audio analysis.");
+      audioContext = new AudioContextClass();
+      const decoded = await audioContext.decodeAudioData(await selectedAudioFile.arrayBuffer());
+      const channels = decoded.numberOfChannels, sourceLength = decoded.length;
+      const targetRate = 22050, ratio = decoded.sampleRate / targetRate;
+      const mono = new Float32Array(Math.ceil(sourceLength / ratio));
+      for (let i = 0; i < mono.length; i++) {
+        const sourceIndex = Math.floor(i * ratio);
+        let sum = 0;
+        for (let channel = 0; channel < channels; channel++) sum += decoded.getChannelData(channel)[sourceIndex] || 0;
+        mono[i] = sum / channels;
+      }
+      const frames = [];
+      const frameCount = fftMagnitude(mono, targetRate, 2048, 512, 80, 10000, (frame, bins) => {
+        frames.push(new Float32Array(bins));
+        if (frame % 500 === 0 && audioStatus) audioStatus.textContent = "Analyzing audio… " + Math.round(frame / Math.max(1, Math.ceil(mono.length / 512)) * 100) + "%";
+      });
+      paintSpectrogram(audioCanvas, frameCount, index => frames[index], 80, 10000);
+      if (audioStatus) audioStatus.textContent = "Spectrogram ready. Audio length: " + decoded.duration.toFixed(1) + " seconds. Play the audio above while viewing the frequency image.";
+    } catch (error) {
+      if (audioStatus) audioStatus.textContent = error.message || "Could not analyze this audio file. Try a WAV, MP3 or OGG file supported by your browser.";
+    } finally {
+      if (audioContext) await audioContext.close().catch(() => {});
+      audioAnalyze.disabled = !selectedAudioFile;
     }
   });
 
