@@ -1214,3 +1214,14 @@ dialog.nd-code-dialog[open]{
 .nd-illusion-tiles span:nth-child(12n+1),.nd-illusion-tiles span:nth-child(12n+3),.nd-illusion-tiles span:nth-child(12n+5),.nd-illusion-tiles span:nth-child(12n+8),.nd-illusion-tiles span:nth-child(12n+10),.nd-illusion-tiles span:nth-child(12n+12){background:#343b4d}
 .nd-illusion-tiles span:nth-child(n+7){transform:translateX(5px)}
 @media(prefers-reduced-motion:reduce){.nd-illusion-tiles span{transform:none!important}}
+
+
+/* Sound Painting and Kaleidoscope creative tools */
+#soundPaintingText,.nd-kaleido-controls select{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font:inherit}
+#soundPaintingCanvas,#kaleidoscopeCanvas{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:13px;background:#050817;touch-action:none}
+#soundPaintingDownload{display:inline-block;margin-top:14px}
+.nd-kaleido-controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px}
+.nd-kaleido-controls label{display:grid;gap:7px;color:var(--text);font-size:13px;font-weight:700}
+.nd-kaleido-controls input[type=color]{width:100%;height:40px;border:0;background:transparent}
+.nd-kaleido-controls input[type=range]{width:100%}
+@media(max-width:540px){.nd-kaleido-controls{grid-template-columns:1fr 1fr}.nd-kaleido-controls label:last-child{grid-column:1/-1}}
