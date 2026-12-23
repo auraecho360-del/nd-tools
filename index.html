@@ -771,6 +771,13 @@
                         <a href="#audioSpectrogramDialog" class="tool-link" id="openAudioSpectrogram">Open Audio Viewer →</a>
                     </article>
 
+                    <article class="tool-card" data-name="voice pitch speed controller nightcore slowed reverb audio mp3 music">
+                        <div class="tool-icon" aria-hidden="true">🎧</div>
+                        <h3>Voice Pitch &amp; Speed Controller</h3>
+                        <p>Transform your own audio into Slowed + Reverb or Nightcore styles, preview it and download the result.</p>
+                        <a href="#voicePitchDialog" class="tool-link" id="openVoicePitch">Open Audio Remix Studio →</a>
+                    </article>
+
                     <article class="tool-card" data-name="secret image in audio sstv slow scan tv image audio radio encoder decoder picture">
                         <div class="tool-icon" aria-hidden="true">📡</div>
                         <h3>Secret Image-in-Audio (SSTV)</h3>
@@ -1408,6 +1415,43 @@
           <h3 class="nd-spectrogram-heading">Audio Spectrogram</h3>
           <canvas id="audioSpectrogramCanvas" width="960" height="420" role="img" aria-label="Frequency spectrogram calculated from the selected audio file"></canvas>
           <p class="nd-code-note">Time runs left to right. Frequency runs bottom to top. Bright bands show the sound energy at each frequency. The viewer analyzes the audio itself; it does not rely on the original typed text.</p>
+        </section>
+      </div>
+    </dialog>
+
+    <dialog class="nd-code-dialog" id="voicePitchDialog" aria-labelledby="voicePitchTitle">
+      <div class="nd-code-dialog-inner">
+        <div class="nd-code-dialog-heading">
+          <div><span class="section-label">AUDIO LAB • PITCH &amp; TIME FX</span><h2 id="voicePitchTitle">Voice Pitch &amp; Speed Controller</h2><p>Upload an audio file, choose a style, preview the transformation and export a WAV.</p></div>
+          <button type="button" class="nd-code-close" id="closeVoicePitch" aria-label="Close tool">×</button>
+        </div>
+        <section class="nd-stego-section">
+          <label class="nd-code-field" for="voicePitchFile">Choose an audio file (MP3, WAV, M4A or browser-supported audio)
+            <input id="voicePitchFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac" />
+          </label>
+          <audio id="voicePitchOriginal" controls preload="metadata" hidden></audio>
+          <h3 class="nd-spectrogram-heading">Choose your sound style</h3>
+          <div class="nd-code-actions nd-pitch-presets">
+            <button type="button" class="nd-code-primary" data-pitch-preset="slowed">🌙 Slowed + Reverb</button>
+            <button type="button" class="nd-code-primary" data-pitch-preset="nightcore">⚡ Nightcore</button>
+            <button type="button" class="nd-code-primary" data-pitch-preset="normal">↺ Original Speed</button>
+          </div>
+          <label class="nd-code-field" for="voicePitchSpeed">Speed &amp; pitch: <output id="voicePitchSpeedValue">0.80×</output>
+            <input id="voicePitchSpeed" type="range" min="0.60" max="1.50" step="0.01" value="0.80" />
+          </label>
+          <label class="nd-code-field" for="voicePitchReverb">Reverb amount: <output id="voicePitchReverbValue">35%</output>
+            <input id="voicePitchReverb" type="range" min="0" max="0.80" step="0.01" value="0.35" />
+          </label>
+          <div class="nd-code-actions">
+            <button type="button" class="nd-code-primary" id="voicePitchRender" disabled>Generate Remix</button>
+          </div>
+          <p id="voicePitchStatus" class="nd-code-note" role="status">Choose an audio file to start. Processing happens in your browser.</p>
+          <h3 class="nd-spectrogram-heading">Your remixed audio</h3>
+          <audio id="voicePitchPreview" controls hidden></audio>
+          <div class="nd-code-actions">
+            <a id="voicePitchDownload" class="nd-code-primary" hidden download="nd-audio-remix.wav">Download WAV</a>
+          </div>
+          <p class="nd-code-note">Changing speed also changes pitch: slower sounds lower, faster sounds higher. The exported file is WAV. Only transform audio you have permission to use.</p>
         </section>
       </div>
     </dialog>
