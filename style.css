@@ -1228,3 +1228,9 @@ dialog.nd-code-dialog[open]{
 
 #soundPaintingSpectrogram{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:13px;background:#050817;margin:10px 0 6px}
 .nd-spectrogram-heading{margin:18px 0 8px;color:var(--text);font-size:1rem}
+
+/* Audio Word Spectrogram Viewer */
+#audioSpectrogramCanvas{display:block;width:100%;height:auto;min-height:180px;border:1px solid var(--border);border-radius:13px;background:#050817;margin:10px 0 6px}
+#audioSpectrogramPlayer{display:block;width:100%;margin:12px 0}
+#soundPaintingText{min-height:96px;resize:vertical;line-height:1.5}
+#analyzeAudioSpectrogram:disabled{opacity:.55;cursor:not-allowed}
