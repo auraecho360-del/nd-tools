@@ -589,33 +589,35 @@
       }
       if (line) lines.push(line);
       const columns = Math.max(artWidth, lines.length * artWidth);
-      const art = document.createElement("canvas");
-      art.width = columns; art.height = artHeight;
-      const artCtx = art.getContext("2d", { willReadFrequently: true });
-      artCtx.fillStyle = "#000"; artCtx.fillRect(0, 0, columns, artHeight);
-      artCtx.fillStyle = "#fff"; artCtx.textAlign = "center"; artCtx.textBaseline = "middle"; artCtx.font = font;
-      lines.forEach((row, index) => artCtx.fillText(row, index * artWidth + artWidth / 2, artHeight / 2));
-      const pixels = artCtx.getImageData(0, 0, columns, artHeight).data;
-
       const sampleRate = 22050, samplesPerColumn = 1102;
       const totalSamples = columns * samplesPerColumn;
-      if (!Number.isSafeInteger(totalSamples) || totalSamples > 22050 * 60 * 30) throw new Error("This message would create an audio file longer than 30 minutes. Please split it into smaller parts.");
+      if (!Number.isSafeInteger(totalSamples) || totalSamples > Math.floor((0xffffffff - 44) / 2)) throw new Error("This text is too large for the WAV audio format. Please divide it into smaller files.");
       const pcm = new Int16Array(totalSamples);
-      for (let x = 0; x < columns; x++) {
-        const tones = [];
-        for (let y = 0; y < artHeight; y++) {
-          if (pixels[(y * columns + x) * 4] > 100) {
-            const frequency = 300 + (89 - y) * (7700 / 89);
-            tones.push(2 * Math.PI * frequency / sampleRate);
+      // Render and encode one row at a time so very long text does not require one enormous canvas.
+      const art = document.createElement("canvas");
+      art.width = artWidth; art.height = artHeight;
+      const artCtx = art.getContext("2d", { willReadFrequently: true });
+      for (let rowIndex = 0; rowIndex < lines.length; rowIndex++) {
+        artCtx.fillStyle = "#000"; artCtx.fillRect(0, 0, artWidth, artHeight);
+        artCtx.fillStyle = "#fff"; artCtx.textAlign = "center"; artCtx.textBaseline = "middle"; artCtx.font = font;
+        artCtx.fillText(lines[rowIndex], artWidth / 2, artHeight / 2);
+        const pixels = artCtx.getImageData(0, 0, artWidth, artHeight).data;
+        for (let localX = 0; localX < artWidth; localX++) {
+          const tones = [];
+          for (let y = 0; y < artHeight; y++) {
+            if (pixels[(y * artWidth + localX) * 4] > 100) {
+              const frequency = 300 + (89 - y) * (7700 / 89);
+              tones.push(2 * Math.PI * frequency / sampleRate);
+            }
           }
-        }
-        const norm = tones.length ? Math.min(1, 2.2 / Math.sqrt(tones.length)) : 0;
-        const base = x * samplesPerColumn;
-        for (let n = 0; n < samplesPerColumn; n++) {
-          let value = 0;
-          for (const omega of tones) value += Math.sin(omega * (base + n));
-          const fade = Math.min(1, n / 100, (samplesPerColumn - 1 - n) / 100);
-          pcm[base + n] = Math.max(-32767, Math.min(32767, Math.round(value * norm * fade * 10500)));
+          const norm = tones.length ? Math.min(1, 2.2 / Math.sqrt(tones.length)) : 0;
+          const base = (rowIndex * artWidth + localX) * samplesPerColumn;
+          for (let n = 0; n < samplesPerColumn; n++) {
+            let value = 0;
+            for (const omega of tones) value += Math.sin(omega * (base + n));
+            const fade = Math.min(1, n / 100, (samplesPerColumn - 1 - n) / 100);
+            pcm[base + n] = Math.max(-32767, Math.min(32767, Math.round(value * norm * fade * 10500)));
+          }
         }
       }
 
