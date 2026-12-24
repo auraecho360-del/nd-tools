@@ -74,6 +74,12 @@
     <label for="adminReason">Reason</label><input class="account-field" id="adminReason" maxlength="200" placeholder="Welcome bonus / support adjustment">
     <button class="account-btn" id="adminApply" type="button">Apply Credit Change</button>
     <p class="account-status" id="adminStatus" role="status"></p>
+    <hr>
+    <h3>Global monthly image limit</h3>
+    <label for="globalLimitInput">Maximum successful image requests per month (0 disables generation)</label>
+    <input class="account-field" id="globalLimitInput" type="number" min="0" max="100000" step="1" placeholder="1000">
+    <button class="account-btn secondary" id="globalLimitApply" type="button">Update Global Limit</button>
+    <p class="account-status" id="globalLimitStatus" role="status"></p>
   </section>
 </main>
 <script type="module">
@@ -115,6 +121,7 @@ el("signUp").onclick=async()=>{status("authStatus","Creating account…");const 
 el("googleSignIn").onclick=async()=>{const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});if(error)status("authStatus",error.message)};
 el("signOut").onclick=async()=>{await supabase.auth.signOut();await refresh()};
 el("adminApply").onclick=async()=>{status("adminStatus","Applying…");try{const result=await api("/account/admin/credits",{method:"POST",body:JSON.stringify({user_id:el("adminUserId").value.trim(),delta:Number(el("adminDelta").value),reason:el("adminReason").value.trim()})});status("adminStatus","Updated. New balance: "+result.credits);await refresh()}catch(error){status("adminStatus",error.message)}};
+el("globalLimitApply").onclick=async()=>{status("globalLimitStatus","Updating…");try{const result=await api("/account/admin/global-limit",{method:"POST",body:JSON.stringify({monthly_limit:Number(el("globalLimitInput").value)})});status("globalLimitStatus","Global monthly limit updated to "+result.monthly_generation_limit+".");await refresh()}catch(error){status("globalLimitStatus",error.message)}};
 supabase.auth.onAuthStateChange(()=>{setTimeout(refresh,0)});
 await refresh();
 </script>
