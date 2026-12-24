@@ -1602,6 +1602,47 @@
     <script type="module" src="app-update.js"></script>
 
 <script>(function(){var intro=document.getElementById("ndCinematic");var overlay=document.getElementById("ndChristmasIntro");var video=document.getElementById("ndChristmasVideo");var giftScreen=document.getElementById("ndChristmasGiftScreen");var openButton=document.getElementById("ndChristmasSoundStart");if(!intro||!overlay||!video||!giftScreen||!openButton)return;var nav=navigator||{};var conn=nav.connection||nav.mozConnection||nav.webkitConnection;var type=conn&&conn.effectiveType||"";var low=!!(conn&&conn.saveData)||/^(slow-2g|2g)$/.test(type)||!!(nav.deviceMemory&&nav.deviceMemory<=2)||!!(nav.hardwareConcurrency&&nav.hardwareConcurrency<=2);if(low)intro.classList.add("nd-lite");var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;var duration=reduced?450:(low?1250:2450);var closed=false;var fadeOut=function(){if(closed)return;closed=true;overlay.classList.add("is-fading");window.setTimeout(function(){if(overlay.parentNode)overlay.remove()},900)};video.addEventListener("ended",fadeOut,{once:true});video.addEventListener("error",function(){if(overlay.classList.contains("is-video-playing"))fadeOut()});openButton.addEventListener("click",function(event){event.preventDefault();event.stopPropagation();if(openButton.dataset.started==="1")return;openButton.dataset.started="1";video.muted=false;video.currentTime=0;giftScreen.classList.add("is-hidden");overlay.classList.add("is-video-playing");var playPromise=video.play();if(playPromise&&playPromise.catch)playPromise.catch(function(){openButton.dataset.started="0";giftScreen.classList.remove("is-hidden");overlay.classList.remove("is-video-playing");openButton.classList.add("is-retry");openButton.querySelector(".nd-gift-tap").textContent="TAP TO PLAY WITH SOUND"})});openButton.addEventListener("pointerdown",function(event){event.stopPropagation()});window.setTimeout(function(){intro.classList.add("is-exiting");window.setTimeout(function(){if(intro.parentNode)intro.remove();window.setTimeout(function(){if(!closed)overlay.classList.add("is-playing")},500)},680)},duration)})();</script>
-    <script src="nd-modern-upgrade.js"></script>
+    
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const ndSupabase=createClient("https://uphuqwvhnocdjgadwuxt.supabase.co","sb_publishable_mbiE6GAxAPqosTHeqn5Fhw_Xlkh0K2y");
+const ndApi="https://nd-tools.auraecho360.workers.dev";
+const ndEl=id=>document.getElementById(id),ndLayer=ndEl("ndAccountLayer"),ndAuth=ndEl("ndAccountAuth"),ndProfile=ndEl("ndAccountProfile");
+function ndOpen(){ndLayer.classList.add("is-open");ndLayer.setAttribute("aria-hidden","false");document.body.style.overflow="hidden"}
+function ndClose(){ndLayer.classList.remove("is-open");ndLayer.setAttribute("aria-hidden","true");document.body.style.overflow=""}
+function ndStatus(t){ndEl("ndAccountStatus").textContent=t||""}
+async function ndRefresh(){
+ const {data:{session}}=await ndSupabase.auth.getSession();
+ if(!session){ndAuth.classList.remove("nd-account-hidden");ndProfile.classList.add("nd-account-hidden");ndEl("ndAccountTriggerText").textContent="👤";return false}
+ ndAuth.classList.add("nd-account-hidden");ndProfile.classList.remove("nd-account-hidden");
+ const email=session.user.email||"ND TOOLS user";ndEl("ndAccountEmailView").textContent=email;ndEl("ndAccountName").textContent=email.split("@")[0];ndEl("ndAccountAvatar").textContent=(email[0]||"U").toUpperCase();ndEl("ndAccountTriggerText").textContent=(email[0]||"U").toUpperCase();
+ try{
+  const headers={Authorization:"Bearer "+session.access_token};
+  const [mr,hr]=await Promise.all([fetch(ndApi+"/account/me",{headers}),fetch(ndApi+"/account/history",{headers})]);
+  const me=await mr.json();if(!mr.ok)throw new Error(me.error||"Could not load account.");
+  const h=await hr.json();if(!hr.ok)throw new Error(h.error||"Could not load history.");
+  ndEl("ndAccountCredits").textContent=me.profile.credits;
+  const g=me.global_limit||{};ndEl("ndAccountUsed").textContent=g.monthly_generation_count??"—";ndEl("ndAccountLimit").textContent=g.monthly_generation_limit??"—";
+  ndEl("ndAccountAdmin").classList.toggle("nd-account-hidden",!me.is_admin);
+  const body=ndEl("ndAccountHistory");body.replaceChildren();
+  if(!h.history?.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.textContent="No AI picture history yet.";tr.append(td);body.append(tr)}
+  for(const item of h.history||[]){const tr=document.createElement("tr");[new Date(item.created_at).toLocaleString(),item.prompt,item.credits_used,item.status].forEach(v=>{const td=document.createElement("td");td.textContent=v??"";tr.append(td)});body.append(tr)}
+  ndStatus("");
+ }catch(e){ndStatus(e.message)}
+ return true;
+}
+ndEl("ndAccountTrigger").addEventListener("click",async()=>{ndOpen();await ndRefresh()});
+ndEl("ndAccountClose").addEventListener("click",ndClose);
+ndLayer.addEventListener("click",e=>{if(e.target===ndLayer)ndClose()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ndLayer.classList.contains("is-open"))ndClose()});
+ndEl("ndAccountCreate").addEventListener("click",async()=>{ndStatus("Creating your account…");const email=ndEl("ndAccountEmail").value.trim(),password=ndEl("ndAccountPassword").value;if(!email||!password){ndStatus("Enter your email and password.");return}const {data,error}=await ndSupabase.auth.signUp({email,password});if(error){ndStatus(error.message);return}if(data.session){ndStatus("Account created. Your credits are loading…");await ndRefresh()}else ndStatus("Account created. Check your email to confirm, then sign in.")});
+ndEl("ndAccountLogin").addEventListener("click",async()=>{ndStatus("Signing in…");const {error}=await ndSupabase.auth.signInWithPassword({email:ndEl("ndAccountEmail").value.trim(),password:ndEl("ndAccountPassword").value});if(error){ndStatus(error.message);return}await ndRefresh();ndStatus("Signed in successfully.")});
+ndEl("ndAccountGoogle").addEventListener("click",async()=>{ndStatus("Opening Google sign-in…");const {error}=await ndSupabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});if(error)ndStatus(error.message)});
+ndEl("ndAccountSignOut").addEventListener("click",async()=>{await ndSupabase.auth.signOut();await ndRefresh();ndStatus("Signed out.")});
+ndSupabase.auth.onAuthStateChange(()=>{setTimeout(()=>ndRefresh(),0)});
+const signedIn=await ndRefresh();if(!signedIn)window.setTimeout(()=>{if(!ndLayer.classList.contains("is-open"))ndOpen()},3200);
+</script>
+
+<script src="nd-modern-upgrade.js"></script>
 </body>
 </html>
