@@ -234,7 +234,7 @@ export default {
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
-      return json({ ok: true, service: "ND TOOLS Worker", features: ["direct-media-validation", "ai-image-generation"] });
+      return json({ ok: true, service: "ND TOOLS Worker", video_secret_configured: Boolean(env.POLLINATIONS_API_KEY), features: ["direct-media-validation", "ai-image-generation", "free-only-ai-video"] });
     }
 
     if (url.pathname === "/topup/demo/order" && request.method === "POST") {
