@@ -11,7 +11,7 @@
 <body>
 <header class="header"><div class="container navbar"><a href="/nd-tools/" class="logo" aria-label="ND TOOLS Home"><span class="logo-icon">ND</span><span>ND TOOLS</span></a><a href="/nd-tools/" style="padding:10px 14px;border:1px solid var(--border);border-radius:9px">← Back to Tools</a></div></header>
 <main id="main-content" class="video-maker">
-<div class="video-head"><span class="section-label">AI VIDEO GENERATION</span><h1>🎬 AI Video Maker</h1><p>Turn a text idea into a short AI-generated video.</p></div>
+<div class="video-head"><span class="section-label">AI VIDEO GENERATION</span><h1>🎬 AI Video Maker</h1><p>Turn a text idea into a short AI-generated video using a free model when available.</p></div>
 <section class="video-panel" aria-label="AI video generation form">
 <label class="video-label" for="videoPrompt">Describe the video you want</label>
 <textarea class="video-input video-prompt" id="videoPrompt" maxlength="1000" placeholder="Example: A small sailboat moving across a calm tropical sea at golden sunset, cinematic camera movement..." required></textarea>
@@ -19,7 +19,7 @@
 <button class="video-button" id="createVideo" type="button">✨ Generate Video</button>
 <p class="video-status" id="videoStatus" role="status" aria-live="polite"></p>
 <div class="video-output" id="videoOutput" hidden><video id="resultVideo" controls playsinline></video><a class="video-download" id="downloadVideo" href="#" target="_blank" rel="noopener noreferrer">Open / Download Video</a></div>
-<p class="video-note">Uses Pollinations AI video generation. Availability and supported options depend on the Pollinations service. Do not enter private or personal information.</p>
+<p class="video-note">Uses only zero-price Pollinations video models when one is available. Free-model access still requires an eligible positive balance and is subject to shared limits (20 requests/minute and 2,000 requests per rolling 24 hours). No paid video model is selected. Do not enter private or personal information.</p>
 </section></main>
 <script>
 const WORKER="https://nd-tools.auraecho360.workers.dev";
