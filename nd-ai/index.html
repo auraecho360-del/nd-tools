@@ -15,6 +15,7 @@
     <button class="nav active" data-page="chat"><span>✦</span> AI Chat</button>
     <button class="nav" data-page="image"><span>▧</span> Image Maker</button>
     <button class="nav" data-page="video"><span>▶</span> Video Maker</button>
+    <button class="nav" data-page="about"><span>ⓘ</span> About ND AI</button>
     <div class="history-panel">
       <div class="history-heading"><strong>CHAT HISTORY</strong><button id="newChat" type="button" title="New chat">＋</button></div>
       <div id="chatHistoryList" class="history-list" aria-label="Saved conversations"></div>
@@ -57,6 +58,29 @@
         <label for="videoPrompt">Video description</label><textarea id="videoPrompt" rows="5" maxlength="1000" placeholder="Describe the video you want to create..."></textarea>
         <div class="fields"><div><label for="videoDuration">Duration</label><select id="videoDuration"><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option><option>12</option></select></div><div><label for="videoRatio">Aspect ratio</label><select id="videoRatio"><option value="16:9">Landscape 16:9</option><option value="9:16">Portrait 9:16</option></select></div></div>
         <button class="primary" id="makeVideo">Generate Video</button><p class="error" id="videoError"></p><div id="videoResult" class="result" hidden><video id="generatedVideo" controls></video><a id="saveVideo" target="_blank" rel="noopener">Open / Download video</a></div>
+      </div>
+    </section>
+    <section class="page" id="aboutPage">
+      <div class="about-card">
+        <div class="about-kicker">THE ND AI EXPERIENCE</div>
+        <h2>Meet ND AI</h2>
+        <p class="about-lead">A digital assistant and creative workspace built to help people ask questions, explore ideas and create digital content.</p>
+        <div class="about-grid">
+          <article><span>✦</span><h3>AI Chat</h3><p>Ask questions, get explanations, brainstorm ideas and learn step by step. Sinhala and English messages are supported.</p></article>
+          <article><span>▧</span><h3>Image Maker</h3><p>Turn a written description into an image when the image service is available.</p></article>
+          <article><span>▶</span><h3>Video Maker</h3><p>Prepare a text description and video settings for video creation. Availability depends on the connected service.</p></article>
+          <article><span>◷</span><h3>Chat History & Memory</h3><p>Keep conversations on your device. Optional account sign-in can sync supported chats and personal memory.</p></article>
+        </div>
+        <div class="about-details">
+          <h3>Designed for everyday use</h3>
+          <p>ND AI is part of the ND TOOLS experience and is designed for the web, Windows desktop app and Android app. The interface adapts to desktop and mobile screens.</p>
+          <h3>Privacy and control</h3>
+          <p>You can use local chat history without signing in. If you choose to sign in, account features can sync supported information. Avoid entering passwords, payment details or other sensitive information into chat prompts.</p>
+          <h3>About its technology</h3>
+          <p>ND AI does not publish private implementation details, source code or internal service-provider information in its public About page.</p>
+        </div>
+        <div class="creator-panel"><span>CREATED BY</span><strong>K.A Nethuja Dinsanda</strong><small>Creator of ND AI · ND TOOLS</small></div>
+        <p class="about-footnote">AI-generated responses may be inaccurate. Check important information using reliable sources.</p>
       </div>
     </section>
   </main>
