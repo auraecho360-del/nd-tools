@@ -157,7 +157,7 @@ $("chatForm").addEventListener("submit", async event => {
   $("newChat").disabled = true;
   try {
     const messages = conversation.messages.slice(-12);
-    const creatorQuestion = /\b(who (made|created|developed)|who is (the )?(creator|founder)|creator of|founder of|\\b(creator|founder)\\b|made by|developed by)\b|නිර්මාතෘ|නිර්මාණකරු|කවුද හැදුවේ|කවුද නිර්මාණය කළේ|හදලා තියෙන්නේ කවුද/i.test(text);
+    const creatorQuestion = /\b(who (made|created|developed)|who is (the )?(creator|founder)|creator of|founder of|creator|founder|made by|developed by)\b|නිර්මාතෘ|නිර්මාණකරු|කවුද හැදුවේ|කවුද නිර්මාණය කළේ|හදලා තියෙන්නේ කවුද/i.test(text);
     const internalsQuestion = /\b(source code|show me the code|which ai|what ai|ai model|model used|provider|technology stack|tech stack|how was (this|nd ai) built)\b|භාවිතා කළ ai|භාවිතා කරපු ai|මොන ai එකද|කේතය|source code|කොහොමද හදලා තියෙන්නේ/i.test(text);
     let answer;
     if (creatorQuestion) {
