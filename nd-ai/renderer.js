@@ -158,9 +158,16 @@ $("chatForm").addEventListener("submit", async event => {
   try {
     const messages = conversation.messages.slice(-12);
     const creatorQuestion = /\b(who (made|created|developed)|who is the (creator|founder)|creator of|founder of|made by|developed by)\b|නිර්මාතෘ|නිර්මාණකරු|කවුද හැදුවේ|කවුද නිර්මාණය කළේ|හදලා තියෙන්නේ කවුද/i.test(text);
+    const internalsQuestion = /\b(source code|show me the code|which ai|what ai|ai model|model used|provider|technology stack|tech stack|how was (this|nd ai) built)\b|භාවිතා කළ ai|භාවිතා කරපු ai|මොන ai එකද|කේතය|source code|කොහොමද හදලා තියෙන්නේ/i.test(text);
     let answer;
     if (creatorQuestion) {
-      answer = "ND AI හි නිර්මාතෘ K.A Nethuja Dinsanda යි. ඔහු ND TOOLS ව්‍යාපෘතියේ නිර්මාතෘවරයා ද වේ.";
+      answer = /[a-z]/i.test(text) && !/[\\u0D80-\\u0DFF]/.test(text)
+        ? "ND AI was created by K.A Nethuja Dinsanda, the creator of ND TOOLS."
+        : "ND AI හි නිර්මාතෘ K.A Nethuja Dinsanda යි. ND TOOLS හි නිර්මාතෘවරයා ද ඔහුයි.";
+    } else if (internalsQuestion) {
+      answer = /[a-z]/i.test(text) && !/[\\u0D80-\\u0DFF]/.test(text)
+        ? "ND AI does not share private source code, internal implementation details, or information about its underlying AI providers and models."
+        : "ND AI හි පෞද්ගලික source code, අභ්‍යන්තර තාක්ෂණික විස්තර හෝ භාවිතා කරන AI සේවා/මාදිලි පිළිබඳ තොරතුරු ප්‍රසිද්ධ කරන්නේ නැහැ.";
     } else {
       const result = await window.ndAI.chat(messages, getPersonalMemory());
       answer = result.response || result.result || "The AI returned an empty response.";
