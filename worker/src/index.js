@@ -312,11 +312,47 @@ export default {
       if (typeof body.prompt !== "string" || !body.prompt.trim() || body.prompt.length > 1000) {
         return json({ error: "Enter a video description of up to 1,000 characters." }, 400);
       }
+
+      // Only select a zero-price video model. Never silently fall back to a paid model.
+      let freeModels;
+      try {
+        const catalogResponse = await fetch("https://gen.pollinations.ai/v1/models?category=video&free=true&limit=500", {
+          headers: { "Accept": "application/json" }
+        });
+        if (!catalogResponse.ok) {
+          console.error("Pollinations free video model catalog failed:", catalogResponse.status);
+          return json({ error: "Could not check currently available free video models. No generation was started." }, 503);
+        }
+        const catalog = await catalogResponse.json();
+        freeModels = Array.isArray(catalog) ? catalog : (Array.isArray(catalog.data) ? catalog.data : (Array.isArray(catalog.models) ? catalog.models : []));
+      } catch (error) {
+        console.error("Pollinations free video model catalog request failed:", error);
+        return json({ error: "Could not check currently available free video models. No generation was started." }, 503);
+      }
+
+      const model = freeModels.find(item =>
+        item && typeof item.name === "string" &&
+        item.paid_only !== true &&
+        (!item.health || item.health.status !== "down") &&
+        (item.category === "video" || (Array.isArray(item.output_modalities) && item.output_modalities.includes("video")))
+      );
+      if (!model) {
+        return json({
+          error: "No zero-price video model is currently available on Pollinations. No paid model was used and no generation was started.",
+          free_video_model_available: false
+        }, 503);
+      }
+
       const requestedSeconds = Number(body.seconds);
-      const seconds = [4, 6, 8].includes(requestedSeconds) ? requestedSeconds : 4;
+      const allowedDurations = Array.isArray(model.allowed_durations) ? model.allowed_durations.map(Number) : [];
+      const seconds = allowedDurations.includes(requestedSeconds) ? requestedSeconds
+        : allowedDurations.includes(4) ? 4
+        : allowedDurations.length ? allowedDurations[0]
+        : [4, 6, 8].includes(requestedSeconds) ? requestedSeconds : 4;
       const aspectRatio = body.aspect_ratio === "9:16" ? "9:16" : "16:9";
+      const modelId = model.name;
       const endpoint = "https://gen.pollinations.ai/video/" + encodeURIComponent(body.prompt.trim())
-        + "?model=google%2Fveo-3.1-fast&duration=" + seconds + "&aspectRatio=" + encodeURIComponent(aspectRatio) + "&audio=true";
+        + "?model=" + encodeURIComponent(modelId) + "&duration=" + seconds + "&aspectRatio=" + encodeURIComponent(aspectRatio);
       try {
         const upstream = await fetch(endpoint, {
           method: "GET",
@@ -327,7 +363,7 @@ export default {
           const job = await upstream.json().catch(() => ({}));
           const videoId = job.id || job.job_id;
           if (!videoId) return json({ error: "Pollinations did not return a video job ID." }, 502);
-          return json({ ok: true, video_id: String(videoId), model: "google/veo-3.1-fast" });
+          return json({ ok: true, video_id: String(videoId), model: modelId, pricing: "zero-price model" });
         }
         if (!upstream.ok) {
           const details = await upstream.text().catch(() => "");
@@ -341,27 +377,27 @@ export default {
           }
           providerMessage = String(providerMessage).slice(0, 240);
           const message = upstream.status === 401 ? "The Pollinations API key is invalid."
-            : upstream.status === 403 ? "The Pollinations key does not have permission for this video model."
-            : upstream.status === 402 ? "Pollinations reports that the available balance or payment authorization is insufficient."
-            : upstream.status === 429 ? "Pollinations is busy. Please try again later."
+            : upstream.status === 403 ? "The Pollinations key does not have permission for this model."
+            : upstream.status === 402 ? "Pollinations requires a positive eligible balance for free-model access. No paid model was selected."
+            : upstream.status === 429 ? "Pollinations free-model rate limit reached. Please wait before trying again."
             : providerMessage ? "Pollinations error (" + upstream.status + "): " + providerMessage
             : "Pollinations could not generate this video (HTTP " + upstream.status + ").";
-          console.error("Pollinations video request failed:", upstream.status, details.slice(0, 500));
-          return json({ error: message, provider_status: upstream.status }, upstream.status);
+          console.error("Pollinations free video request failed:", upstream.status, details.slice(0, 500));
+          return json({ error: message, provider_status: upstream.status, model: modelId }, upstream.status);
         }
         if (contentType.includes("video/")) {
           const bytes = new Uint8Array(await upstream.arrayBuffer());
           if (bytes.byteLength > 20 * 1024 * 1024) return json({ error: "The generated video is too large to return." }, 413);
           let binary = "";
           for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-          return json({ ok: true, video_data: "data:video/mp4;base64," + btoa(binary), model: "google/veo-3.1-fast" });
+          return json({ ok: true, video_data: "data:video/mp4;base64," + btoa(binary), model: modelId, pricing: "zero-price model" });
         }
         const data = await upstream.json().catch(() => ({}));
         const videoId = data.id || data.job_id;
-        if (videoId) return json({ ok: true, video_id: String(videoId), model: "google/veo-3.1-fast" });
+        if (videoId) return json({ ok: true, video_id: String(videoId), model: modelId, pricing: "zero-price model" });
         return json({ error: "Pollinations returned an unexpected video response." }, 502);
       } catch (error) {
-        console.error("Pollinations video request failed:", error);
+        console.error("Pollinations free video request failed:", error);
         return json({ error: "Could not connect to Pollinations. Please try again." }, 502);
       }
     }
