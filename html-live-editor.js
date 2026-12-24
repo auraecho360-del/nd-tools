@@ -15,11 +15,7 @@
   const download=document.getElementById("htmlEditorDownload");
   const reset=document.getElementById("htmlEditorReset");
   if(!open||!close||!html||!css||!jsCode||!preview||!status||!run||!format||!download||!reset)return;
-  const starter={
-    html:'<main class="card">\n  <span class="tag">ND TOOLS</span>\n  <h1>Hello, world! ✨</h1>\n  <p>Edit the HTML, CSS and JavaScript to build your page.</p>\n  <button id="helloBtn">Click me</button>\n  <p id="message" aria-live="polite"></p>\n</main>',
-    css:'* { box-sizing: border-box; }\nbody {\n  margin: 0; min-height: 100vh; display: grid; place-items: center;\n  padding: 24px; font-family: system-ui, sans-serif;\n  color: #eaf2ff; background: #10172a;\n}\n.card { max-width: 520px; padding: 32px; border: 1px solid #526dff;\n  border-radius: 20px; background: #18233c; text-align: center; }\n.tag { color: #57e6ff; font-size: 12px; letter-spacing: .2em; }\nh1 { color: #a9b8ff; }\nbutton { padding: 12px 20px; border: 0; border-radius: 10px;\n  color: white; background: #536dfe; cursor: pointer; }',
-    js:'document.getElementById("helloBtn").addEventListener("click", () => {\n  document.getElementById("message").textContent = "It works! Your JavaScript is running.";\n});'
-  };
+  const starter={html:"",css:"",js:""};
   let timer=0;
   function setStatus(message){status.textContent=message;}
   function buildDocument(){
@@ -48,7 +44,7 @@
     });
   });
   run.addEventListener("click",function(){window.clearTimeout(timer);render();});
-  reset.addEventListener("click",function(){if(window.confirm("Reset all three editors to the starter example?"))resetEditors();});
+  reset.addEventListener("click",function(){if(window.confirm("Clear all three editors?"))resetEditors();});
   format.addEventListener("click",function(){
     [html,css,jsCode].forEach(function(editor){
       editor.value=editor.value.replace(/>\s*</g,">\n<").replace(/;\s*/g,";\n").replace(/\{\s*/g,"{\n  ").replace(/\s*\}/g,"\n}").replace(/\n{3,}/g,"\n\n").trim();
