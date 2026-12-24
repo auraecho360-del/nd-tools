@@ -1296,3 +1296,25 @@ dialog.nd-code-dialog[open]{
 .tool-icon.nd-tool-icon svg{display:block;width:38px;height:38px;overflow:visible;filter:drop-shadow(0 0 5px rgba(93,194,255,.25))}
 .tool-card:hover .tool-icon.nd-tool-icon{transform:translateY(-3px) scale(1.045);border-color:rgba(117,211,255,.62);box-shadow:0 0 18px rgba(67,177,255,.22),inset 0 1px 0 rgba(255,255,255,.18)}
 @media(prefers-reduced-motion:reduce){.tool-icon.nd-tool-icon{transition:none}}
+
+
+/* Christmas gift interstitial: black screen and a centered tap-to-open gift */
+.nd-christmas-intro{background:#000;pointer-events:none}
+.nd-christmas-intro.is-playing{pointer-events:auto}
+.nd-christmas-video{visibility:hidden;opacity:0;transition:opacity .55s ease}
+.nd-christmas-intro.is-video-playing .nd-christmas-video{visibility:visible;opacity:1}
+.nd-christmas-gift-screen{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:24px;background:#000;opacity:1;visibility:visible;transition:opacity .35s ease,visibility .35s ease}
+.nd-christmas-gift-screen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.nd-christmas-gift-button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;min-width:min(300px,82vw);min-height:340px;padding:34px 28px;border:1px solid rgba(103,190,255,.3);border-radius:28px;background:radial-gradient(ellipse at 50% 42%,rgba(37,85,170,.2),transparent 68%),linear-gradient(145deg,#10172a,#050811 75%);color:#fff;cursor:pointer;box-shadow:0 0 55px rgba(44,112,255,.15),inset 0 1px 0 rgba(255,255,255,.08);animation:ndGiftFloat 2.6s ease-in-out infinite}
+.nd-gift-glow{position:absolute;width:260px;height:260px;border-radius:50%;background:rgba(47,112,255,.12);filter:blur(55px);pointer-events:none}
+.nd-gift-box{position:relative;display:block;width:142px;height:118px;margin-top:24px;border:1px solid rgba(255,255,255,.35);border-radius:9px;background:linear-gradient(135deg,#e83e68,#9c1747);box-shadow:0 14px 38px rgba(0,0,0,.5),0 0 35px rgba(255,61,112,.3)}
+.nd-gift-lid{position:absolute;left:-10px;top:-15px;width:162px;height:28px;border:1px solid rgba(255,255,255,.4);border-radius:7px;background:linear-gradient(135deg,#ff6484,#bd2454);box-shadow:0 5px 12px #0007}
+.nd-gift-ribbon-v{position:absolute;left:57px;top:-14px;width:27px;height:131px;background:linear-gradient(90deg,#ffd66b,#fff1ad,#e5a82f)}
+.nd-gift-ribbon-h{position:absolute;left:0;top:42px;width:100%;height:23px;background:linear-gradient(180deg,#fff0a3,#e6a52b)}
+.nd-gift-bow{position:absolute;left:50%;top:-37px;width:60px;height:30px;transform:translateX(-50%);border:9px solid #ffd66b;border-radius:80% 15% 80% 15%;filter:drop-shadow(0 0 8px #ffca55);}
+.nd-gift-tap{font:900 19px/1.2 system-ui,sans-serif;letter-spacing:3px;color:#fff;text-shadow:0 0 16px #68baff}
+.nd-gift-caption{font:500 13px/1.4 system-ui,sans-serif;letter-spacing:1px;color:#9eacc8}
+.nd-christmas-gift-button:hover{border-color:rgba(103,190,255,.8);box-shadow:0 0 65px rgba(44,112,255,.3),inset 0 1px 0 rgba(255,255,255,.12)}
+.nd-christmas-gift-button:focus-visible{outline:3px solid #ffd166;outline-offset:5px}
+@keyframes ndGiftFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){.nd-christmas-gift-button{animation:none}.nd-christmas-video,.nd-christmas-gift-screen{transition:none}}
