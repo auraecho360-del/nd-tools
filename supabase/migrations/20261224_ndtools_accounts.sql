@@ -181,7 +181,7 @@ create or replace function public.ndtools_admin_set_global_limit(
   p_admin_id uuid, p_limit integer
 ) returns jsonb
 language plpgsql security definer set search_path = public
-as $
+as $$
 begin
   if not exists (select 1 from public.ndtools_admins where user_id = p_admin_id) then
     raise exception 'Admin access required';
@@ -194,7 +194,7 @@ begin
     where id = true;
   return jsonb_build_object('ok', true, 'monthly_generation_limit', p_limit);
 end;
-$;
+$$;
 
 revoke all on function public.ndtools_start_generation(uuid,text,text,integer) from public, anon, authenticated;
 revoke all on function public.ndtools_finish_generation(uuid,uuid,boolean) from public, anon, authenticated;
