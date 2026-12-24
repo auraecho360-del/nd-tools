@@ -177,12 +177,33 @@ begin
 end;
 $$;
 
+create or replace function public.ndtools_admin_set_global_limit(
+  p_admin_id uuid, p_limit integer
+) returns jsonb
+language plpgsql security definer set search_path = public
+as $
+begin
+  if not exists (select 1 from public.ndtools_admins where user_id = p_admin_id) then
+    raise exception 'Admin access required';
+  end if;
+  if p_limit < 0 or p_limit > 100000 then
+    raise exception 'Global monthly limit must be between 0 and 100000';
+  end if;
+  update public.ndtools_settings
+    set monthly_generation_limit = p_limit, updated_at = now()
+    where id = true;
+  return jsonb_build_object('ok', true, 'monthly_generation_limit', p_limit);
+end;
+$;
+
 revoke all on function public.ndtools_start_generation(uuid,text,text,integer) from public, anon, authenticated;
 revoke all on function public.ndtools_finish_generation(uuid,uuid,boolean) from public, anon, authenticated;
 revoke all on function public.ndtools_admin_adjust_credits(uuid,uuid,integer,text) from public, anon, authenticated;
+revoke all on function public.ndtools_admin_set_global_limit(uuid,integer) from public, anon, authenticated;
 grant execute on function public.ndtools_start_generation(uuid,text,text,integer) to service_role;
 grant execute on function public.ndtools_finish_generation(uuid,uuid,boolean) to service_role;
 grant execute on function public.ndtools_admin_adjust_credits(uuid,uuid,integer,text) to service_role;
+grant execute on function public.ndtools_admin_set_global_limit(uuid,integer) to service_role;
 
 -- After creating your own account, replace the email below and run this once
 -- to grant the site owner admin access:
