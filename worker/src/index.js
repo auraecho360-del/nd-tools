@@ -210,6 +210,18 @@ async function handleNdToolsAccount(request, env, url) {
     const rows = await ndtoolsRest(env, "/rest/v1/ndtools_generation_history?select=id,prompt,model,credits_used,status,created_at,completed_at&user_id=eq." + encodeURIComponent(user.id) + "&order=created_at.desc&limit=50");
     return json({ ok: true, history: rows || [] });
   }
+  if (url.pathname === "/account/admin/global-limit" && request.method === "POST") {
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "Send valid JSON." }, 400); }
+    if (!Number.isInteger(body.monthly_limit) || body.monthly_limit < 0 || body.monthly_limit > 100000) {
+      return json({ error: "Enter a monthly limit between 0 and 100000." }, 400);
+    }
+    const result = await ndtoolsRest(env, "/rest/v1/rpc/ndtools_admin_set_global_limit", {
+      method: "POST",
+      body: JSON.stringify({ p_admin_id: user.id, p_limit: body.monthly_limit })
+    });
+    return json(result);
+  }
   if (url.pathname === "/account/admin/credits" && request.method === "POST") {
     let body;
     try { body = await request.json(); } catch { return json({ error: "Send valid JSON." }, 400); }
