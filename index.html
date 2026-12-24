@@ -85,7 +85,7 @@
     
     <title>ND TOOLS - Free Online Tools, AI Tools &amp; Productivity</title>
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css">\n    <link rel="stylesheet" href="html-live-editor.css">
 
     <!-- QR LIBRARIES -->
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -801,6 +801,13 @@
                         <a href="#nd-image-tools" class="tool-link" id="openImageTools">Open Image Tools →</a>
                     </article>
 
+                    <article class="tool-card" data-name="html live editor html css javascript code playground preview developer">
+                        <div class="tool-icon nd-tool-icon" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><defs><linearGradient id="ndHtmlEditorIcon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#45e6ff"/><stop offset=".52" stop-color="#6385ff"/><stop offset="1" stop-color="#bd72ff"/></linearGradient></defs><g fill="none" stroke="url(#ndHtmlEditorIcon)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 17L9 32l14 15M41 17l14 15-14 15M37 11l-10 42"/></g></svg></div>
+                        <h3>HTML Live Editor</h3>
+                        <p>Write HTML, CSS and JavaScript with an instant live preview.</p>
+                        <a href="#htmlLiveEditorDialog" class="tool-link" id="openHtmlLiveEditor">Open Editor →</a>
+                    </article>
+
                 </div>
 
                 <p
@@ -1148,6 +1155,40 @@
             You can also use your keyboard. Enter = Calculate · Escape = Clear · Backspace = Delete
         </p>
 
+    </dialog>
+
+    <!-- HTML LIVE EDITOR -->
+    <dialog class="nd-html-editor-dialog" id="htmlLiveEditorDialog" aria-labelledby="htmlLiveEditorTitle">
+      <div class="nd-html-editor-shell">
+        <header class="nd-html-editor-header">
+          <div><span class="section-label">DEVELOPER STUDIO</span><h2 id="htmlLiveEditorTitle">HTML Live Editor</h2><p>Build a webpage and see the result instantly.</p></div>
+          <button type="button" class="nd-html-close" id="closeHtmlLiveEditor" aria-label="Close HTML Live Editor">×</button>
+        </header>
+        <div class="nd-html-toolbar">
+          <div class="nd-html-status"><span class="nd-html-status-dot"></span><span id="htmlEditorStatus" role="status" aria-live="polite">Ready · Preview updates automatically</span></div>
+          <div class="nd-html-actions">
+            <button type="button" id="htmlEditorRun" class="nd-html-primary">▶ Run</button>
+            <button type="button" id="htmlEditorFormat" class="nd-html-secondary">Format</button>
+            <button type="button" id="htmlEditorDownload" class="nd-html-secondary">↓ Download HTML</button>
+            <button type="button" id="htmlEditorReset" class="nd-html-secondary">Reset</button>
+          </div>
+        </div>
+        <div class="nd-html-workspace">
+          <section class="nd-html-code-panel" aria-label="Code editors">
+            <div class="nd-html-panel-heading"><strong>01 / HTML</strong><span>Structure</span></div>
+            <textarea id="htmlEditorMarkup" class="nd-html-code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="HTML code editor"></textarea>
+            <div class="nd-html-panel-heading"><strong>02 / CSS</strong><span>Styles</span></div>
+            <textarea id="htmlEditorStyles" class="nd-html-code nd-html-code-short" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="CSS code editor"></textarea>
+            <div class="nd-html-panel-heading"><strong>03 / JavaScript</strong><span>Logic</span></div>
+            <textarea id="htmlEditorScripts" class="nd-html-code nd-html-code-short" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JavaScript code editor"></textarea>
+          </section>
+          <section class="nd-html-preview-panel" aria-label="Live preview">
+            <div class="nd-html-preview-heading"><strong>LIVE PREVIEW</strong><span>Sandboxed</span></div>
+            <iframe id="htmlEditorPreview" title="HTML Live Editor preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+          </section>
+        </div>
+        <p class="nd-html-note">Your code runs in an isolated preview frame. Do not enter passwords, API keys or other private information. External network access is not needed for basic HTML/CSS/JS previews.</p>
+      </div>
     </dialog>
 
         <!-- FREQUENTLY ASKED QUESTIONS -->
@@ -1536,7 +1577,7 @@
     <script src="category.js"></script>
     <script src="ai-tools.js"></script>
     <script src="image-tools.js"></script>
-    <script src="script.js"></script>
+    <script src="script.js"></script>\n    <script src="html-live-editor.js"></script>
     <script src="accessibility.js"></script>
     <script src="donate.js"></script>
     <script src="mobile-accessibility.js"></script>
