@@ -316,8 +316,11 @@ export default {
       // Only select a zero-price video model. Never silently fall back to a paid model.
       let freeModels;
       try {
-        const catalogResponse = await fetch("https://gen.pollinations.ai/video/models?free=true&limit=500", {
-          headers: { "Accept": "application/json" }
+        const catalogResponse = await fetch("https://gen.pollinations.ai/video/models?free=true&reliability=all&limit=500", {
+          headers: {
+            "Accept": "application/json",
+            "Authorization": "Bearer " + apiKey
+          }
         });
         if (!catalogResponse.ok) {
           console.error("Pollinations free video model catalog failed:", catalogResponse.status);
@@ -330,11 +333,12 @@ export default {
         return json({ error: "Could not check currently available free video models. No generation was started." }, 503);
       }
 
+      // The authenticated /video/models?free=true endpoint already filters
+      // to video models this API key can access at zero generation price.
       const model = freeModels.find(item =>
-        item && typeof (item.name || item.id) === "string" &&
+        item && typeof item.name === "string" &&
         item.paid_only !== true &&
-        (!item.health || item.health.status !== "down") &&
-        (item.category === "video" || (Array.isArray(item.output_modalities) && item.output_modalities.includes("video")))
+        (!item.health || item.health.status !== "down")
       );
       if (!model) {
         return json({
