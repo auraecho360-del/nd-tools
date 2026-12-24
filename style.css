@@ -1318,3 +1318,14 @@ dialog.nd-code-dialog[open]{
 .nd-christmas-gift-button:focus-visible{outline:3px solid #ffd166;outline-offset:5px}
 @keyframes ndGiftFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @media(prefers-reduced-motion:reduce){.nd-christmas-gift-button{animation:none}.nd-christmas-video,.nd-christmas-gift-screen{transition:none}}
+
+/* Christmas gift/video overlay interaction fix */
+.nd-christmas-intro.is-playing,
+.nd-christmas-intro.is-video-playing{
+  position:fixed!important;inset:0!important;z-index:2147483647!important;
+  pointer-events:auto!important;
+}
+.nd-christmas-gift-screen{pointer-events:auto!important}
+.nd-christmas-gift-screen.is-hidden{pointer-events:none!important}
+.nd-christmas-gift-button{pointer-events:auto!important;touch-action:manipulation}
+.nd-christmas-intro.is-video-playing .nd-christmas-video{pointer-events:none!important}
