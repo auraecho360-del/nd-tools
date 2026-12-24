@@ -1329,3 +1329,96 @@ dialog.nd-code-dialog[open]{
 .nd-christmas-gift-screen.is-hidden{pointer-events:none!important}
 .nd-christmas-gift-button{pointer-events:auto!important;touch-action:manipulation}
 .nd-christmas-intro.is-video-playing .nd-christmas-video{pointer-events:none!important}
+
+
+/* GLOBAL DIALOG FIX — consistent centering, viewport fit and visible close controls */
+dialog{
+  position:fixed!important;
+  inset:0!important;
+  margin:auto!important;
+  transform:none!important;
+  max-width:min(94vw,1100px);
+  max-height:calc(100vh - 24px);
+  max-height:calc(100dvh - 24px);
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  box-sizing:border-box;
+  scrollbar-gutter:stable;
+}
+dialog:not([open]){display:none!important}
+dialog[open]{display:block}
+dialog::backdrop{background:rgba(3,7,18,.78);backdrop-filter:blur(7px)}
+dialog .wc-header,
+dialog .qr-header,
+dialog .calc-header,
+dialog .nd-html-editor-header,
+dialog .nd-code-dialog-heading,
+dialog .nd-category-header{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:14px;
+}
+dialog .wc-close,
+dialog .qr-close,
+dialog .calc-close,
+dialog .nd-html-close,
+dialog .coming-soon-close,
+dialog .nd-code-close,
+dialog .nd-category-close,
+dialog button[id^="close"]{
+  position:relative;
+  z-index:30;
+  display:inline-grid;
+  place-items:center;
+  flex:0 0 auto;
+  min-width:42px;
+  min-height:42px;
+  max-width:none;
+  visibility:visible;
+  opacity:1;
+  line-height:1;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+dialog .wc-close,
+dialog .qr-close,
+dialog .calc-close,
+dialog .nd-html-close,
+dialog .nd-code-close,
+dialog .nd-category-close,
+dialog button[id^="close"]{
+  border:1px solid var(--border,#52627f);
+  border-radius:11px;
+  background:var(--surface,#17243a);
+  color:var(--text,#f4f7ff);
+}
+dialog .wc-close:hover,
+dialog .qr-close:hover,
+dialog .calc-close:hover,
+dialog .nd-html-close:hover,
+dialog .nd-code-close:hover,
+dialog .nd-category-close:hover,
+dialog button[id^="close"]:hover{
+  border-color:#83a6ff;
+  box-shadow:0 0 16px rgba(99,133,255,.28);
+}
+@media(max-width:600px){
+  dialog{
+    width:calc(100vw - 20px)!important;
+    max-width:calc(100vw - 20px)!important;
+    max-height:calc(100vh - 20px)!important;
+    max-height:calc(100dvh - 20px)!important;
+    border-radius:16px;
+  }
+  dialog .wc-header,
+  dialog .qr-header,
+  dialog .calc-header,
+  dialog .nd-html-editor-header,
+  dialog .nd-code-dialog-heading,
+  dialog .nd-category-header{gap:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  dialog::backdrop{backdrop-filter:none}
+}
