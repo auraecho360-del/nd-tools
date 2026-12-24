@@ -162,6 +162,70 @@ function detectPlatform(hostname) {
   return null;
 }
 
+
+async function ndtoolsAuthenticate(request) {
+  const authorization = request.headers.get("Authorization") || "";
+  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  if (!token) return { error: json({ error: "Sign in to your ND TOOLS account first." }, 401) };
+  const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
+    headers: { apikey: SUPABASE_PUBLISHABLE_KEY, authorization: "Bearer " + token }
+  });
+  if (!response.ok) return { error: json({ error: "Your sign-in session is invalid or expired." }, 401) };
+  return { user: await response.json() };
+}
+function ndtoolsServiceHeaders(env) {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Supabase service role key is not configured on the ND TOOLS Worker.");
+  return {
+    apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+    authorization: "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY,
+    "content-type": "application/json"
+  };
+}
+async function ndtoolsRest(env, path, options = {}) {
+  const response = await fetch(SUPABASE_URL + path, {
+    ...options,
+    headers: { ...ndtoolsServiceHeaders(env), ...(options.headers || {}) }
+  });
+  const raw = await response.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = { message: raw.slice(0, 300) }; }
+  if (!response.ok) {
+    console.error("ND TOOLS Supabase request failed:", response.status, JSON.stringify(data).slice(0, 500));
+    throw new Error("Account database request failed.");
+  }
+  return data;
+}
+async function handleNdToolsAccount(request, env, url) {
+  const auth = await ndtoolsAuthenticate(request);
+  if (auth.error) return auth.error;
+  const user = auth.user;
+  if (url.pathname === "/account/me" && request.method === "GET") {
+    const rows = await ndtoolsRest(env, "/rest/v1/ndtools_profiles?select=credits,created_at&user_id=eq." + encodeURIComponent(user.id));
+    const admins = await ndtoolsRest(env, "/rest/v1/ndtools_admins?select=user_id&user_id=eq." + encodeURIComponent(user.id));
+    const settings = await ndtoolsRest(env, "/rest/v1/ndtools_settings?select=monthly_generation_limit,monthly_generation_count,usage_month&id=eq.true");
+    const profile = rows && rows[0] ? rows[0] : { credits: 100, created_at: null };
+    return json({ ok: true, user: { id: user.id, email: user.email }, profile, is_admin: !!(admins && admins.length), global_limit: settings && settings[0] || null });
+  }
+  if (url.pathname === "/account/history" && request.method === "GET") {
+    const rows = await ndtoolsRest(env, "/rest/v1/ndtools_generation_history?select=id,prompt,model,credits_used,status,created_at,completed_at&user_id=eq." + encodeURIComponent(user.id) + "&order=created_at.desc&limit=50");
+    return json({ ok: true, history: rows || [] });
+  }
+  if (url.pathname === "/account/admin/credits" && request.method === "POST") {
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "Send valid JSON." }, 400); }
+    if (typeof body.user_id !== "string" || !/^[0-9a-f-]{36}$/i.test(body.user_id) ||
+        !Number.isInteger(body.delta) || body.delta === 0 || Math.abs(body.delta) > 10000) {
+      return json({ error: "Enter a valid user ID and a credit change between -10000 and 10000." }, 400);
+    }
+    const result = await ndtoolsRest(env, "/rest/v1/rpc/ndtools_admin_adjust_credits", {
+      method: "POST",
+      body: JSON.stringify({ p_admin_id: user.id, p_user_id: body.user_id, p_delta: body.delta, p_reason: String(body.reason || "Admin adjustment").slice(0, 200) })
+    });
+    return json(result);
+  }
+  return json({ error: "Account endpoint not found." }, 404);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -269,38 +333,63 @@ export default {
       }, 201);
     }
 
+    if (url.pathname.startsWith("/account/") && (request.method === "GET" || request.method === "POST")) {
+      try { return await handleNdToolsAccount(request, env, url); }
+      catch (error) {
+        console.error("ND TOOLS account error:", error);
+        return json({ error: error.message || "Account service is temporarily unavailable." }, 503);
+      }
+    }
+
     if (url.pathname === "/generate" && request.method === "POST") {
       if (!env.AI) return json({ error: "AI image generation is not enabled on this Worker yet. Enable the Workers AI binding and redeploy." }, 503);
-
       let body;
       try { body = await request.json(); } catch { return json({ error: "Send valid JSON." }, 400); }
-
       if (typeof body.prompt !== "string") return json({ error: "Please enter an image description." }, 400);
       const prompt = body.prompt.trim();
-      if (!prompt || prompt.length > 1200) {
-        return json({ error: "Your description must be between 1 and 1,200 characters." }, 400);
-      }
+      if (!prompt || prompt.length > 1200) return json({ error: "Your description must be between 1 and 1,200 characters." }, 400);
 
+      const auth = await ndtoolsAuthenticate(request);
+      if (auth.error) return auth.error;
+      const user = auth.user;
+      const model = "FLUX.1 Schnell";
+      const cost = 10;
+      let started;
       try {
-        const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
-          prompt,
-          steps: 4
+        started = await ndtoolsRest(env, "/rest/v1/rpc/ndtools_start_generation", {
+          method: "POST",
+          body: JSON.stringify({ p_user_id: user.id, p_prompt: prompt, p_model: model, p_cost: cost })
         });
-
-        if (!result || typeof result.image !== "string" || !result.image) {
-          throw new Error("The AI model returned no image.");
-        }
-
+      } catch (error) {
+        console.error("Could not reserve ND TOOLS credits:", error);
+        return json({ error: "Personal credits are not ready yet. Please contact ND TOOLS support." }, 503);
+      }
+      if (!started || !started.ok) return json({ error: started && started.error || "Could not reserve credits." }, 429);
+      try {
+        const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt, steps: 4 });
+        if (!result || typeof result.image !== "string" || !result.image) throw new Error("The AI model returned no image.");
+        await ndtoolsRest(env, "/rest/v1/rpc/ndtools_finish_generation", {
+          method: "POST",
+          body: JSON.stringify({ p_history_id: started.history_id, p_user_id: user.id, p_success: true })
+        });
         return json({
+          success: true,
           ok: true,
           image: "data:image/jpeg;base64," + result.image,
-          model: "FLUX.1 Schnell"
+          model,
+          credits_remaining: started.credits
         });
       } catch (error) {
         console.error("AI image generation failed:", error);
-        return json({
-          error: "The image could not be generated right now. Please try again later or check your Workers AI availability and daily allowance."
-        }, 502);
+        try {
+          await ndtoolsRest(env, "/rest/v1/rpc/ndtools_finish_generation", {
+            method: "POST",
+            body: JSON.stringify({ p_history_id: started.history_id, p_user_id: user.id, p_success: false })
+          });
+        } catch (refundError) {
+          console.error("Credit refund failed:", refundError);
+        }
+        return json({ error: "The picture could not be generated. Your reserved credits have been refunded where the database is available." }, 502);
       }
     }
 
