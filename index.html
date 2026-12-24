@@ -543,6 +543,13 @@
 .nd-account-section{margin-top:18px}.nd-account-section h3{font-size:16px}.nd-account-history{width:100%;border-collapse:collapse;font-size:12px}.nd-account-history th,.nd-account-history td{padding:9px 7px;border-bottom:1px solid #29364c;text-align:left;overflow-wrap:anywhere}.nd-account-history-wrap{max-height:220px;overflow:auto}.nd-account-hidden{display:none!important}
 @media(max-width:600px){.nd-account-fields{grid-template-columns:1fr}.nd-account-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nd-account-card{max-height:92vh;padding:20px 16px}.nd-account-trigger{width:38px;height:38px;flex-basis:38px}}
 
+    
+/* Fixed ND AI launcher: stays at bottom-left while the page scrolls */
+.nd-ai-float-launcher{position:fixed!important;left:14px!important;bottom:14px!important;top:auto!important;right:auto!important;z-index:25000!important;display:flex!important;align-items:center;gap:8px;padding:8px 13px 8px 9px;border:1px solid rgba(91,190,255,.7);border-radius:999px;background:rgba(9,16,31,.94);color:#f4f8ff;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.5px;box-shadow:0 5px 24px rgba(0,0,0,.42),0 0 18px rgba(43,153,255,.24);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:box-shadow .2s ease,border-color .2s ease}
+.nd-ai-float-launcher:hover,.nd-ai-float-launcher:focus-visible{border-color:#a77bff;box-shadow:0 5px 28px rgba(0,0,0,.5),0 0 22px rgba(125,93,255,.48);outline:none}
+.nd-ai-float-icon{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#1e9fff,#8b5cf6);color:#fff;font-size:16px;box-shadow:0 0 12px #399fff66}
+@media(max-width:600px){.nd-ai-float-launcher{left:10px!important;bottom:10px!important;padding:7px 11px 7px 8px;font-size:11px}.nd-ai-float-icon{width:25px;height:25px}}
+
     </style>
 </head>
 
@@ -1642,6 +1649,9 @@ ndEl("ndAccountSignOut").addEventListener("click",async()=>{await ndSupabase.aut
 ndSupabase.auth.onAuthStateChange(()=>{setTimeout(()=>ndRefresh(),0)});
 const signedIn=await ndRefresh();if(!signedIn)window.setTimeout(()=>{if(!ndLayer.classList.contains("is-open"))ndOpen()},3200);
 </script>
+
+
+<a class="nd-ai-float-launcher" href="/nd-tools/nd-ai/" aria-label="Open ND AI in this tab" title="Open ND AI"><span class="nd-ai-float-icon" aria-hidden="true">✦</span><span>ND AI</span></a>
 
 <script src="nd-modern-upgrade.js"></script>
 </body>
