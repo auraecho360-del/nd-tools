@@ -537,7 +537,7 @@
 .nd-account-close{position:absolute;right:15px;top:13px;width:38px;height:38px;border-radius:11px;border:1px solid #ffffff22;background:#ffffff0c;color:#fff;font-size:23px;cursor:pointer}
 .nd-account-brand{text-align:center;margin:0 auto 20px}.nd-account-brand img{width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 0 15px #28baff55)}.nd-account-brand h2{margin:8px 0 4px;font-size:25px}.nd-account-brand p,.nd-account-help{color:#9eacc5;font-size:13px;line-height:1.55}
 .nd-account-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.nd-account-fields label{display:block;color:#cbd7eb;font-size:13px}.nd-account-fields input{width:100%;margin-top:6px;padding:13px;border-radius:10px;border:1px solid #34435d;background:#0b1220;color:#fff;font:inherit;box-sizing:border-box}
-.nd-account-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}.nd-account-btn{padding:12px 16px;border:1px solid #438dff;border-radius:10px;background:linear-gradient(100deg,#246bff,#7b42e8);color:#fff;font-weight:700;cursor:pointer}.nd-account-btn.alt{background:#182338;border-color:#3a4a65}.nd-account-status{min-height:22px;margin:12px 0;color:#9fc7ff;font-size:13px;overflow-wrap:anywhere}
+.nd-account-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}.nd-account-google-row{margin-top:10px}.nd-account-google{width:100%;justify-content:center;display:flex;align-items:center;gap:10px;font-size:15px;padding:15px}.nd-account-google span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#4285f4;font-weight:900}.nd-account-or{text-align:center;margin:14px 0 4px}.nd-account-btn{padding:12px 16px;border:1px solid #438dff;border-radius:10px;background:linear-gradient(100deg,#246bff,#7b42e8);color:#fff;font-weight:700;cursor:pointer}.nd-account-btn.alt{background:#182338;border-color:#3a4a65}.nd-account-status{min-height:22px;margin:12px 0;color:#9fc7ff;font-size:13px;overflow-wrap:anywhere}
 .nd-account-profile-head{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #2a3d59;border-radius:15px;background:#ffffff08}.nd-account-avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#287dff,#9c4dff);font-size:22px;font-weight:800}.nd-account-profile-head h3{margin:0 0 4px}.nd-account-profile-head p{margin:0;color:#a8b6cc;font-size:13px;overflow-wrap:anywhere}
 .nd-account-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.nd-account-stat{padding:14px 10px;text-align:center;border:1px solid #2a3d59;border-radius:13px;background:#ffffff08}.nd-account-stat strong{display:block;font-size:25px;color:#65caff}.nd-account-stat span{font-size:11px;color:#9eacc5}
 .nd-account-section{margin-top:18px}.nd-account-section h3{font-size:16px}.nd-account-history{width:100%;border-collapse:collapse;font-size:12px}.nd-account-history th,.nd-account-history td{padding:9px 7px;border-bottom:1px solid #29364c;text-align:left;overflow-wrap:anywhere}.nd-account-history-wrap{max-height:220px;overflow:auto}.nd-account-hidden{display:none!important}
@@ -602,6 +602,10 @@
     <button class="nd-account-close" id="ndAccountClose" type="button" aria-label="Close account window">×</button>
     <div class="nd-account-brand"><img src="./nd-logo.svg" alt="ND TOOLS"><h2 id="ndAccountTitle">Welcome to ND TOOLS</h2><p id="ndAccountSubtitle">Create your free account and receive your own 100 credits.</p></div>
     <div id="ndAccountAuth">
+      <div class="nd-account-actions nd-account-google-row">
+        <button class="nd-account-btn nd-account-google" id="ndAccountGoogle" type="button"><span aria-hidden="true">G</span> Continue with Google</button>
+      </div>
+      <p class="nd-account-help nd-account-or">Or use email</p>
       <div class="nd-account-fields">
         <label>Email address<input id="ndAccountEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
         <label>Password<input id="ndAccountPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></label>
@@ -609,7 +613,6 @@
       <div class="nd-account-actions">
         <button class="nd-account-btn" id="ndAccountCreate" type="button">Create Free Account</button>
         <button class="nd-account-btn alt" id="ndAccountLogin" type="button">Sign In</button>
-        <button class="nd-account-btn alt" id="ndAccountGoogle" type="button">Continue with Google</button>
       </div>
       <p class="nd-account-help">New accounts receive 100 personal credits after successful account creation. Your credits are separate from other users' balances.</p>
     </div>
