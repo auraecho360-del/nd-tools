@@ -1,3 +1,4 @@
+// ND AI API deployment refresh: keep the public Worker routes synchronized with the web client.
 const MODEL = "gemini-3.5-flash";
 
 function json(data, status = 200) {
