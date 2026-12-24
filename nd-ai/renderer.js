@@ -1,4 +1,33 @@
 const $ = (id) => document.getElementById(id);
+
+const ND_AI_API = "https://nd-tools2.auraecho360.workers.dev";
+async function ndAiRequest(route, payload, method = "POST") {
+  const response = await fetch(ND_AI_API + route, {
+    method,
+    headers: method === "GET" ? {} : { "Content-Type": "application/json" },
+    ...(method === "GET" ? {} : { body: JSON.stringify(payload || {}) })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "ND AI service error (" + response.status + ").");
+  return data;
+}
+async function ndChat(messages, memory) {
+  if (window.ndAI?.chat) return window.ndAI.chat(messages, memory);
+  return ndAiRequest("/chat", { messages, memory: memory || "" });
+}
+async function ndGenerateImage(prompt) {
+  if (window.ndAI?.generateImage) return window.ndAI.generateImage(prompt);
+  return ndAiRequest("/generate", { prompt });
+}
+async function ndCreateVideo(payload) {
+  if (window.ndAI?.createVideo) return window.ndAI.createVideo(payload);
+  return ndAiRequest("/video/create", payload);
+}
+async function ndVideoStatus(videoId) {
+  if (window.ndAI?.getVideoStatus) return window.ndAI.getVideoStatus(videoId);
+  return ndAiRequest("/video/status?video_id=" + encodeURIComponent(videoId), null, "GET");
+}
+
 const pages = { chat: $("chatPage"), image: $("imagePage"), video: $("videoPage"), about: $("aboutPage") };
 document.querySelectorAll(".nav").forEach(button => button.addEventListener("click", () => {
   document.querySelectorAll(".nav").forEach(item => item.classList.toggle("active", item === button));
@@ -169,7 +198,7 @@ $("chatForm").addEventListener("submit", async event => {
         ? "ND AI does not share private source code, internal implementation details, or information about its underlying AI providers and models."
         : "ND AI හි පෞද්ගලික source code, අභ්‍යන්තර තාක්ෂණික විස්තර හෝ භාවිතා කරන AI සේවා/මාදිලි පිළිබඳ තොරතුරු ප්‍රසිද්ධ කරන්නේ නැහැ.";
     } else {
-      const result = await window.ndAI.chat(messages, getPersonalMemory());
+      const result = await ndChat(messages, getPersonalMemory());
       answer = result.response || result.result || "The AI returned an empty response.";
     }
     pending.textContent = answer;
@@ -197,7 +226,7 @@ $("makeImage").addEventListener("click", async () => {
   if (!prompt) { $("imageError").textContent = "Enter an image description."; return; }
   const button = $("makeImage"); button.disabled = true; button.textContent = "Generating…";
   try {
-    const result = await window.ndAI.generateImage(prompt);
+    const result = await ndGenerateImage(prompt);
     $("generatedImage").src = result.image;
     $("saveImage").href = result.image;
     $("imageResult").hidden = false;
@@ -212,7 +241,7 @@ $("makeVideo").addEventListener("click", async () => {
   if (!prompt) { $("videoError").textContent = "Enter a video description."; return; }
   const button = $("makeVideo"); button.disabled = true; button.textContent = "Submitting…";
   try {
-    const task = await window.ndAI.createVideo({
+    const task = await ndCreateVideo({
       prompt,
       seconds: $("videoDuration").value,
       aspect_ratio: $("videoRatio").value
@@ -222,7 +251,7 @@ $("makeVideo").addEventListener("click", async () => {
       button.textContent = "Generating…";
       for (let attempt = 0; attempt < 90; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 10000));
-        const status = await window.ndAI.getVideoStatus(task.video_id);
+        const status = await ndVideoStatus(task.video_id);
         if (status.video_data || status.video_url) {
           videoUrl = status.video_data || status.video_url;
           break;
