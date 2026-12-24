@@ -316,7 +316,7 @@ export default {
       // Only select a zero-price video model. Never silently fall back to a paid model.
       let freeModels;
       try {
-        const catalogResponse = await fetch("https://gen.pollinations.ai/v1/models?category=video&free=true&limit=500", {
+        const catalogResponse = await fetch("https://gen.pollinations.ai/video/models?free=true&limit=500", {
           headers: { "Accept": "application/json" }
         });
         if (!catalogResponse.ok) {
@@ -331,7 +331,7 @@ export default {
       }
 
       const model = freeModels.find(item =>
-        item && typeof item.name === "string" &&
+        item && typeof (item.name || item.id) === "string" &&
         item.paid_only !== true &&
         (!item.health || item.health.status !== "down") &&
         (item.category === "video" || (Array.isArray(item.output_modalities) && item.output_modalities.includes("video")))
@@ -350,7 +350,7 @@ export default {
         : allowedDurations.length ? allowedDurations[0]
         : [4, 6, 8].includes(requestedSeconds) ? requestedSeconds : 4;
       const aspectRatio = body.aspect_ratio === "9:16" ? "9:16" : "16:9";
-      const modelId = model.name;
+      const modelId = model.name || model.id;
       const endpoint = "https://gen.pollinations.ai/video/" + encodeURIComponent(body.prompt.trim())
         + "?model=" + encodeURIComponent(modelId) + "&duration=" + seconds + "&aspectRatio=" + encodeURIComponent(aspectRatio);
       try {
