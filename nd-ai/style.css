@@ -117,3 +117,23 @@ input *, textarea *, [contenteditable="true"] * {
     user-select: text !important;
     -webkit-touch-callout: default;
 }
+
+
+/* ND AI About page */
+.about-card{width:min(920px,100%);margin:36px auto;padding:clamp(22px,4vw,42px);border:1px solid #506caa88;border-radius:24px;background:linear-gradient(145deg,#192b4a,#111b31 62%,#17162f);box-shadow:0 22px 58px #0007,inset 0 1px #ffffff18}
+.about-kicker{color:#8d9cff;font-size:10px;font-weight:800;letter-spacing:2.2px}
+.about-card>h2{font-size:clamp(28px,5vw,42px);margin:10px 0}
+.about-lead{max-width:720px;color:#bdcbe5;font-size:15px;line-height:1.75}
+.about-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:25px 0}
+.about-grid article{padding:19px;border:1px solid #344a70;border-radius:16px;background:#0b1427aa}
+.about-grid article>span{color:#8feaff;font-size:25px}
+.about-grid h3,.about-details h3{margin:10px 0 7px;font-size:16px;color:#f0f4ff}
+.about-grid p,.about-details p{margin:0;color:#aebbd5;font-size:13px;line-height:1.7}
+.about-details{padding:20px;border:1px solid #34415f;border-radius:16px;background:#0c1426aa}
+.about-details h3:not(:first-child){margin-top:20px}
+.creator-panel{display:flex;flex-direction:column;gap:6px;margin-top:18px;padding:20px;border:1px solid #6d75d8;border-radius:16px;background:linear-gradient(110deg,#252b5c88,#173a5a88);box-shadow:0 0 28px #526fff20}
+.creator-panel span{font-size:10px;letter-spacing:2px;color:#aebaff;font-weight:800}
+.creator-panel strong{font-size:clamp(19px,4vw,25px);color:#fff}
+.creator-panel small,.about-footnote{color:#9eacc5;font-size:12px}
+.about-footnote{line-height:1.6;margin:17px 0 0}
+@media(max-width:600px){.about-grid{grid-template-columns:1fr}.about-card{margin:22px auto;padding:21px}}
