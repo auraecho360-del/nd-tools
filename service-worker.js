@@ -1,13 +1,15 @@
 "use strict";
 
 const CACHE_PREFIX = "nd-tools-shell-";
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const APP_SHELL = [
   "./",
   "./index.html",
   "./style.css",
   "./script.js",
+  "./html-live-editor.css",
+  "./html-live-editor.js",
   "./accessibility.js",
   "./mobile-accessibility.js",
   "./ai-tools.js",
@@ -64,16 +66,21 @@ self.addEventListener("fetch", event => {
     return;
   }
 
+  // Network-first keeps published fixes and new tool assets from being hidden
+  // behind an old cache, while still allowing offline fallback.
   event.respondWith(
-    caches.match(request).then(cached => {
-      const network = fetch(request).then(response => {
+    fetch(request)
+      .then(response => {
         if (response && response.ok && response.type === "basic") {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
         }
         return response;
-      });
-      return cached || network;
-    })
+      })
+      .catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        return new Response("", {status: 504, statusText: "Offline and not cached"});
+      })
   );
 });
