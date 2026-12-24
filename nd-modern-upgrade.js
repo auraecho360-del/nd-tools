@@ -47,6 +47,21 @@
     }
   }
 
+
+  // Give every native tool dialog the same reliable close and backdrop behavior.
+  $("dialog").forEach(dialog => {
+    if (dialog.dataset.ndCloseBehavior === "ready") return;
+    dialog.dataset.ndCloseBehavior = "ready";
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog && dialog.open) dialog.close();
+    });
+    const closeButton = dialog.querySelector('button[id^="close"], .wc-close, .qr-close, .calc-close, .nd-html-close, .nd-code-close');
+    if (closeButton && !closeButton.dataset.ndCloseBound) {
+      closeButton.dataset.ndCloseBound = "true";
+      closeButton.addEventListener("click", () => { if (dialog.open) dialog.close(); });
+    }
+  });
+
   // Word counter actions.
   const wordInput = $("#wordCounterInput");
   const wordActions = [
