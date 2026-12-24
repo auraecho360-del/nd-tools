@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const pages = { chat: $("chatPage"), image: $("imagePage"), video: $("videoPage") };
+const pages = { chat: $("chatPage"), image: $("imagePage"), video: $("videoPage"), about: $("aboutPage") };
 document.querySelectorAll(".nav").forEach(button => button.addEventListener("click", () => {
   document.querySelectorAll(".nav").forEach(item => item.classList.toggle("active", item === button));
   Object.entries(pages).forEach(([key, page]) => page.classList.toggle("active", key === button.dataset.page));
@@ -157,8 +157,14 @@ $("chatForm").addEventListener("submit", async event => {
   $("newChat").disabled = true;
   try {
     const messages = conversation.messages.slice(-12);
-    const result = await window.ndAI.chat(messages, getPersonalMemory());
-    const answer = result.response || result.result || "The AI returned an empty response.";
+    const creatorQuestion = /\\b(who (made|created|developed)|who is the (creator|founder)|creator of|founder of|made by|developed by)\\b|නිර්මාතෘ|නිර්මාණකරු|කවුද හැදුවේ|කවුද නිර්මාණය කළේ|හදලා තියෙන්නේ කවුද/i.test(text);
+    let answer;
+    if (creatorQuestion) {
+      answer = "ND AI හි නිර්මාතෘ K.A Nethuja Dinsanda යි. ඔහු ND TOOLS ව්‍යාපෘතියේ නිර්මාතෘවරයා ද වේ.";
+    } else {
+      const result = await window.ndAI.chat(messages, getPersonalMemory());
+      answer = result.response || result.result || "The AI returned an empty response.";
+    }
     pending.textContent = answer;
     conversation.messages.push({ role: "assistant", content: answer });
     conversation.updatedAt = Date.now();
