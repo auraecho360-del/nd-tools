@@ -59,7 +59,7 @@
     </section>
   </main>
   <script>
-    const API_URL = "https://nd-tools-ai-picture-maker.auraecho360.workers.dev/generate";
+    const API_URL = "https://nd-tools-ai-backend.auraecho360.workers.dev/api/image";
     const promptInput = document.getElementById("imagePrompt");
     const promptCount = document.getElementById("promptCount");
     const generateButton = document.getElementById("generateImage");
@@ -93,7 +93,7 @@
         });
         const data = await response.json();
 
-        if (!response.ok || !data.ok || !data.image) {
+        if (!response.ok || !data.success || !data.image) {
           throw new Error(data.error || "Image generation is temporarily unavailable.");
         }
 
