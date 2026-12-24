@@ -157,7 +157,7 @@ $("chatForm").addEventListener("submit", async event => {
   $("newChat").disabled = true;
   try {
     const messages = conversation.messages.slice(-12);
-    const creatorQuestion = /\\b(who (made|created|developed)|who is the (creator|founder)|creator of|founder of|made by|developed by)\\b|නිර්මාතෘ|නිර්මාණකරු|කවුද හැදුවේ|කවුද නිර්මාණය කළේ|හදලා තියෙන්නේ කවුද/i.test(text);
+    const creatorQuestion = /\b(who (made|created|developed)|who is the (creator|founder)|creator of|founder of|made by|developed by)\b|නිර්මාතෘ|නිර්මාණකරු|කවුද හැදුවේ|කවුද නිර්මාණය කළේ|හදලා තියෙන්නේ කවුද/i.test(text);
     let answer;
     if (creatorQuestion) {
       answer = "ND AI හි නිර්මාතෘ K.A Nethuja Dinsanda යි. ඔහු ND TOOLS ව්‍යාපෘතියේ නිර්මාතෘවරයා ද වේ.";
