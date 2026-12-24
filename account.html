@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Create and manage your personal ND TOOLS account, credits and AI image history.">
+  <meta name="theme-color" content="#0b1020">
+  <title>ND TOOLS Account</title>
+  <link rel="icon" href="/nd-tools/favicon.ico">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .account-wrap{width:min(900px,92%);margin:48px auto 80px}
+    .account-head{text-align:center;margin-bottom:26px}
+    .account-panel{padding:clamp(18px,4vw,32px);background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:0 16px 45px #0002;margin:16px 0}
+    .account-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+    .account-field{display:block;width:100%;padding:12px 14px;margin:7px 0 14px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px;font:inherit}
+    .account-btn{padding:12px 16px;border:0;border-radius:10px;background:var(--primary);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+    .account-btn.secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+    .account-actions{display:flex;flex-wrap:wrap;gap:10px}
+    .account-status{min-height:24px;color:var(--muted);overflow-wrap:anywhere}
+    .account-balance{font-size:42px;font-weight:800;color:var(--primary)}
+    .account-history{width:100%;border-collapse:collapse;font-size:14px}
+    .account-history th,.account-history td{text-align:left;padding:10px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+    .account-history-wrap{overflow:auto}
+    .account-hidden{display:none!important}
+    .account-muted{color:var(--muted);font-size:13px;line-height:1.6}
+  </style>
+</head>
+<body>
+<header class="header"><div class="container navbar">
+  <a href="/nd-tools/" class="logo"><span class="logo-icon">ND</span><span>ND TOOLS</span></a>
+  <a class="tool-link" href="/nd-tools/">← Back to Tools</a>
+</div></header>
+<main class="account-wrap">
+  <div class="account-head"><span class="section-label">PERSONAL ACCOUNT</span><h1>ND TOOLS Account</h1><p>One account. Your own credits. Your own generation history.</p></div>
+  <section class="account-panel" id="authPanel">
+    <h2 id="authTitle">Sign in or create an account</h2>
+    <div class="account-grid">
+      <div>
+        <label for="email">Email address</label>
+        <input class="account-field" id="email" type="email" autocomplete="email" required placeholder="you@example.com">
+        <label for="password">Password</label>
+        <input class="account-field" id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters">
+        <div class="account-actions">
+          <button class="account-btn" id="signIn" type="button">Sign In</button>
+          <button class="account-btn secondary" id="signUp" type="button">Create Account</button>
+        </div>
+      </div>
+      <div>
+        <h3>Google Sign In</h3>
+        <p class="account-muted">Use your Google account to sign in securely.</p>
+        <button class="account-btn secondary" id="googleSignIn" type="button">Continue with Google</button>
+        <p class="account-muted">By creating an account, you agree to use ND TOOLS responsibly. Do not enter private information into AI prompts.</p>
+      </div>
+    </div>
+    <p class="account-status" id="authStatus" role="status" aria-live="polite"></p>
+  </section>
+  <section class="account-panel account-hidden" id="profilePanel">
+    <div class="account-grid">
+      <div><h2>My Account</h2><p id="accountEmail"></p><p class="account-muted">Personal credit balance</p><div class="account-balance" id="creditBalance">—</div><p class="account-muted">New accounts start with 100 credits. Each AI picture currently uses 10 credits.</p></div>
+      <div><h3>Global usage limit</h3><p id="globalUsage">Loading…</p><p class="account-muted">A shared safety limit protects the platform's monthly AI allowance.</p><button class="account-btn secondary" id="signOut" type="button">Sign Out</button></div>
+    </div>
+    <p class="account-status" id="profileStatus" role="status"></p>
+  </section>
+  <section class="account-panel account-hidden" id="historyPanel">
+    <h2>My Generation History</h2>
+    <div class="account-history-wrap"><table class="account-history"><thead><tr><th>Date</th><th>Prompt</th><th>Credits</th><th>Status</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+  </section>
+  <section class="account-panel account-hidden" id="adminPanel">
+    <h2>Admin Controls</h2>
+    <p class="account-muted">Adjust a user's personal credits. Use the user's Supabase Auth UUID, not their password or access token.</p>
+    <label for="adminUserId">User ID (UUID)</label><input class="account-field" id="adminUserId" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+    <label for="adminDelta">Credit change (+ add / − remove)</label><input class="account-field" id="adminDelta" type="number" step="1" min="-10000" max="10000" placeholder="100">
+    <label for="adminReason">Reason</label><input class="account-field" id="adminReason" maxlength="200" placeholder="Welcome bonus / support adjustment">
+    <button class="account-btn" id="adminApply" type="button">Apply Credit Change</button>
+    <p class="account-status" id="adminStatus" role="status"></p>
+  </section>
+</main>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const SUPABASE_URL = "https://uphuqwvhnocdjgadwuxt.supabase.co";
+const SUPABASE_KEY = "sb_publishable_mbiE6GAxAPqosTHeqn5Fhw_Xlkh0K2y";
+const API = "https://nd-tools.auraecho360.workers.dev";
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const el = id => document.getElementById(id);
+const authPanel=el("authPanel"), profilePanel=el("profilePanel"), historyPanel=el("historyPanel"), adminPanel=el("adminPanel");
+function status(id,message){el(id).textContent=message||""}
+async function api(path, options={}) {
+  const {data:{session}} = await supabase.auth.getSession();
+  if(!session) throw new Error("Please sign in again.");
+  const response=await fetch(API+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,...(options.headers||{})}});
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.error||"Request failed.");
+  return data;
+}
+async function refresh(){
+  const {data:{session}}=await supabase.auth.getSession();
+  if(!session){authPanel.classList.remove("account-hidden");profilePanel.classList.add("account-hidden");historyPanel.classList.add("account-hidden");adminPanel.classList.add("account-hidden");return}
+  authPanel.classList.add("account-hidden");profilePanel.classList.remove("account-hidden");historyPanel.classList.remove("account-hidden");
+  el("accountEmail").textContent=session.user.email||"Google account";
+  try{
+    const me=await api("/account/me");
+    el("creditBalance").textContent=me.profile.credits;
+    const g=me.global_limit;
+    el("globalUsage").textContent=g?g.monthly_generation_count+" / "+g.monthly_generation_limit+" generations this month":"Not available";
+    if(me.is_admin)adminPanel.classList.remove("account-hidden");else adminPanel.classList.add("account-hidden");
+    const h=await api("/account/history");
+    el("historyRows").innerHTML="";
+    if(!h.history.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=4;td.textContent="No AI pictures generated yet.";tr.append(td);el("historyRows").append(tr)}
+    for(const item of h.history){const tr=document.createElement("tr");[new Date(item.created_at).toLocaleString(),item.prompt,item.credits_used,item.status].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td)});el("historyRows").append(tr)}
+  }catch(error){status("profileStatus",error.message)}
+}
+el("signIn").onclick=async()=>{status("authStatus","Signing in…");const {error}=await supabase.auth.signInWithPassword({email:el("email").value.trim(),password:el("password").value});status("authStatus",error?error.message:"");if(!error)await refresh()};
+el("signUp").onclick=async()=>{status("authStatus","Creating account…");const {data,error}=await supabase.auth.signUp({email:el("email").value.trim(),password:el("password").value});status("authStatus",error?error.message:(data.session?"Account created.":"Check your email to confirm your account, then sign in."));if(data.session)await refresh()};
+el("googleSignIn").onclick=async()=>{const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});if(error)status("authStatus",error.message)};
+el("signOut").onclick=async()=>{await supabase.auth.signOut();await refresh()};
+el("adminApply").onclick=async()=>{status("adminStatus","Applying…");try{const result=await api("/account/admin/credits",{method:"POST",body:JSON.stringify({user_id:el("adminUserId").value.trim(),delta:Number(el("adminDelta").value),reason:el("adminReason").value.trim()})});status("adminStatus","Updated. New balance: "+result.credits);await refresh()}catch(error){status("adminStatus",error.message)}};
+supabase.auth.onAuthStateChange(()=>{setTimeout(refresh,0)});
+await refresh();
+</script>
+</body>
+</html>
