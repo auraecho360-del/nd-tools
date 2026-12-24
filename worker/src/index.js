@@ -304,6 +304,73 @@ export default {
       }
     }
 
+    // Safe diagnostic: lists only model metadata. It never starts a generation or returns credentials.
+    if (url.pathname === "/video/models/check" && request.method === "GET") {
+      const apiKey = env.POLLINATIONS_API_KEY;
+      if (!apiKey) return json({ ok: false, configured: false, error: "Pollinations API key is not configured." }, 503);
+
+      const headers = {
+        "Accept": "application/json",
+        "Authorization": "Bearer " + apiKey
+      };
+      try {
+        const [freeResponse, allResponse] = await Promise.all([
+          fetch("https://gen.pollinations.ai/video/models?free=true&reliability=all&limit=500", { headers }),
+          fetch("https://gen.pollinations.ai/video/models?reliability=all&limit=500", { headers })
+        ]);
+        if (!freeResponse.ok || !allResponse.ok) {
+          const failed = !freeResponse.ok ? freeResponse : allResponse;
+          const status = failed.status;
+          const message = status === 401 ? "Pollinations rejected the API key."
+            : status === 403 ? "The API key does not have permission to view this catalog."
+            : status === 429 ? "Pollinations catalog rate limit reached. Try again later."
+            : "Pollinations model catalog is temporarily unavailable.";
+          return json({ ok: false, configured: true, catalog_status: status, error: message }, 502);
+        }
+
+        const [freeCatalog, allCatalog] = await Promise.all([
+          freeResponse.json(),
+          allResponse.json()
+        ]);
+        const asArray = value => Array.isArray(value) ? value
+          : Array.isArray(value?.data) ? value.data
+          : Array.isArray(value?.models) ? value.models : [];
+        const freeModels = asArray(freeCatalog);
+        const allModels = asArray(allCatalog);
+        const safeModel = item => ({
+          id: typeof item?.id === "string" ? item.id : null,
+          name: typeof item?.name === "string" ? item.name : null,
+          title: typeof item?.title === "string" ? item.title : null,
+          paid_only: item?.paid_only === true,
+          pricing: item?.pricing && typeof item.pricing === "object"
+            ? Object.fromEntries(Object.entries(item.pricing).filter(([key, value]) =>
+                typeof key === "string" && (typeof value === "number" || typeof value === "string")
+              ).slice(0, 20))
+            : null,
+          health: item?.health && typeof item.health === "object"
+            ? {
+                status: typeof item.health.status === "string" ? item.health.status : null,
+                success_rate: typeof item.health.success_rate === "number" ? item.health.success_rate : null
+              }
+            : null
+        });
+        return json({
+          ok: true,
+          configured: true,
+          free_catalog_status: freeResponse.status,
+          all_catalog_status: allResponse.status,
+          accessible_video_model_count: allModels.length,
+          zero_price_video_model_count: freeModels.length,
+          free_models: freeModels.slice(0, 30).map(safeModel),
+          generation_started: false,
+          note: "This diagnostic only reads model catalogs. It does not generate a video or spend credits."
+        });
+      } catch (error) {
+        console.error("Pollinations video model diagnostic failed:", error);
+        return json({ ok: false, configured: true, error: "Could not read the Pollinations model catalogs.", generation_started: false }, 502);
+      }
+    }
+
     if (url.pathname === "/video/create" && request.method === "POST") {
       const apiKey = env.POLLINATIONS_API_KEY;
       if (!apiKey) return json({ error: "Pollinations video is not configured. Add the Worker secret POLLINATIONS_API_KEY." }, 503);
