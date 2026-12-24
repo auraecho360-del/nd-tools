@@ -335,11 +335,14 @@ export default {
 
       // The authenticated /video/models?free=true endpoint already filters
       // to video models this API key can access at zero generation price.
-      const model = freeModels.find(item =>
-        item && typeof item.name === "string" &&
-        item.paid_only !== true &&
-        (!item.health || item.health.status !== "down")
-      );
+      const model = freeModels.find(item => {
+        const modelName = item && (typeof item.name === "string" ? item.name : item.id);
+        return item &&
+          typeof modelName === "string" &&
+          modelName.length > 0 &&
+          item.paid_only !== true &&
+          (!item.health || item.health.status !== "down");
+      });
       if (!model) {
         return json({
           error: "No zero-price video model is currently available on Pollinations. No paid model was used and no generation was started.",
@@ -354,7 +357,7 @@ export default {
         : allowedDurations.length ? allowedDurations[0]
         : [4, 6, 8].includes(requestedSeconds) ? requestedSeconds : 4;
       const aspectRatio = body.aspect_ratio === "9:16" ? "9:16" : "16:9";
-      const modelId = model.name || model.id;
+      const modelId = typeof model.name === "string" && model.name ? model.name : model.id;
       const endpoint = "https://gen.pollinations.ai/video/" + encodeURIComponent(body.prompt.trim())
         + "?model=" + encodeURIComponent(modelId) + "&duration=" + seconds + "&aspectRatio=" + encodeURIComponent(aspectRatio);
       try {
