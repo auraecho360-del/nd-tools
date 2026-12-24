@@ -55,11 +55,11 @@
           <a id="downloadImage" href="#" download="ND-TOOLS-AI-Picture.jpg">Download Picture</a>
         </div>
       </div>
-      <p class="ai-maker-note">Images are generated using Cloudflare Workers AI. Usage is subject to Cloudflare's daily free allowance and service availability. Avoid entering private or personal information.</p>
+      <p class="ai-maker-note">Images are generated using Cloudflare Workers AI. Availability and usage limits depend on the Cloudflare account plan. Avoid entering private or personal information.</p>
     </section>
   </main>
   <script>
-    const API_URL = "https://nd-tools.auraecho360.workers.dev/generate";
+    const API_URL = "https://nd-tools-ai-picture-maker.auraecho360.workers.dev/generate";
     const promptInput = document.getElementById("imagePrompt");
     const promptCount = document.getElementById("promptCount");
     const generateButton = document.getElementById("generateImage");
