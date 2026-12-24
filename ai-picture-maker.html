@@ -34,7 +34,7 @@
   <header class="header">
     <div class="container navbar">
       <a href="/nd-tools/" class="logo" aria-label="ND TOOLS Home"><span class="logo-icon" aria-hidden="true">ND</span><span>ND TOOLS</span></a>
-      <a class="ai-maker-back" href="/nd-tools/">← Back to Tools</a>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="ai-maker-back" href="/nd-tools/account.html">My Account</a><a class="ai-maker-back" href="/nd-tools/">← Back to Tools</a></div>
     </div>
   </header>
   <main id="main-content" class="ai-maker">
@@ -44,6 +44,7 @@
       <p>Describe the picture you imagine. ND TOOLS will create it with AI.</p>
     </div>
     <section class="ai-maker-panel" aria-labelledby="prompt-heading">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px"><strong id="signedInLabel">Checking account…</strong><a href="/nd-tools/account.html">Sign in / Sign up</a><strong id="imageCredits">Credits: —</strong></div>
       <label class="ai-maker-label" id="prompt-heading" for="imagePrompt">Describe your picture</label>
       <textarea class="ai-maker-prompt" id="imagePrompt" maxlength="1200" placeholder="Example: A peaceful tropical beach at sunset, soft golden light, cinematic photography..." required></textarea>
       <div class="ai-maker-meta"><span>Be clear about the subject, setting, lighting and style.</span><span id="promptCount">0 / 1200</span></div>
@@ -59,7 +60,29 @@
     </section>
   </main>
   <script>
-    const API_URL = "https://nd-tools-ai-backend.auraecho360.workers.dev/api/image";
+    const API_URL = "https://nd-tools.auraecho360.workers.dev/generate";
+    const SUPABASE_URL = "https://uphuqwvhnocdjgadwuxt.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_mbiE6GAxAPqosTHeqn5Fhw_Xlkh0K2y";
+    const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    let currentSession = null;
+    async function refreshAccount() {
+      const result = await supabase.auth.getSession();
+      currentSession = result.data.session;
+      const label = document.getElementById("signedInLabel");
+      const credits = document.getElementById("imageCredits");
+      if (!currentSession) { label.textContent = "Sign in required"; credits.textContent = "Credits: —"; generateButton.disabled = true; imageStatus.textContent = "Please sign in or create a free ND TOOLS account to generate pictures."; return; }
+      label.textContent = currentSession.user.email || "Signed in";
+      try {
+        const response = await fetch("https://nd-tools.auraecho360.workers.dev/account/me", { headers: { Authorization: "Bearer " + currentSession.access_token } });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not load credits.");
+        credits.textContent = "Credits: " + data.profile.credits;
+        generateButton.disabled = data.profile.credits < 10;
+        if (data.profile.credits < 10) imageStatus.textContent = "You need at least 10 credits. Your balance is " + data.profile.credits + ".";
+      } catch (error) { generateButton.disabled = true; imageStatus.textContent = error.message; }
+    }
+    supabase.auth.onAuthStateChange(() => setTimeout(refreshAccount, 0));
     const promptInput = document.getElementById("imagePrompt");
     const promptCount = document.getElementById("promptCount");
     const generateButton = document.getElementById("generateImage");
@@ -67,6 +90,8 @@
     const imageResult = document.getElementById("imageResult");
     const generatedImage = document.getElementById("generatedImage");
     const downloadImage = document.getElementById("downloadImage");
+
+    await refreshAccount();
 
     promptInput.addEventListener("input", () => {
       promptCount.textContent = promptInput.value.length + " / 1200";
@@ -80,6 +105,7 @@
         return;
       }
 
+      if (!currentSession) { imageStatus.textContent = "Please sign in first."; return; }
       generateButton.disabled = true;
       generateButton.textContent = "Creating your picture…";
       imageStatus.textContent = "AI is creating your picture. This may take a little while.";
@@ -88,7 +114,7 @@
       try {
         const response = await fetch(API_URL, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + currentSession.access_token },
           body: JSON.stringify({ prompt })
         });
         const data = await response.json();
@@ -100,9 +126,11 @@
         generatedImage.src = data.image;
         downloadImage.href = data.image;
         imageResult.hidden = false;
-        imageStatus.textContent = "Your picture is ready!";
+        imageStatus.textContent = "Your picture is ready! 10 credits used.";
+        await refreshAccount();
       } catch (error) {
         imageStatus.textContent = error.message || "Could not connect to the image generator. Please try again.";
+        await refreshAccount();
       } finally {
         generateButton.disabled = false;
         generateButton.textContent = "✨ Generate Picture";
