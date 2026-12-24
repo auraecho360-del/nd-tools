@@ -23,9 +23,9 @@
   let timer=0;
   function setStatus(message){status.textContent=message;}
   function buildDocument(){
-    const safeCss=css.value.replace(/<\\/style/gi,"<\\\\/style");
-    const safeJs=jsCode.value.replace(/<\\/script/gi,"<\\\\/script");
-    return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+safeCss+'</style></head><body>'+html.value+'<script>'+safeJs+'<\\/script></body></html>';
+    const safeCss=css.value.replace(/<\/style/gi,"<\\/style");
+    const safeJs=jsCode.value.replace(/<\/script/gi,"<\\/script");
+    return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+safeCss+'</style></head><body>'+html.value+'<script>'+safeJs+'</script></body></html>';
   }
   function render(){
     preview.srcdoc=buildDocument();
@@ -51,7 +51,7 @@
   reset.addEventListener("click",function(){if(window.confirm("Reset all three editors to the starter example?"))resetEditors();});
   format.addEventListener("click",function(){
     [html,css,jsCode].forEach(function(editor){
-      editor.value=editor.value.replace(/>\\s*</g,">\\n<").replace(/;\\s*/g,";\\n").replace(/\\{\\s*/g,"{\\n  ").replace(/\\s*\\}/g,"\\n}").replace(/\\n{3,}/g,"\\n\\n").trim();
+      editor.value=editor.value.replace(/>\s*</g,">\n<").replace(/;\s*/g,";\n").replace(/\{\s*/g,"{\n  ").replace(/\s*\}/g,"\n}").replace(/\n{3,}/g,"\n\n").trim();
     });
     render();
     setStatus("Basic formatting applied · Check the preview");
