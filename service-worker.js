@@ -1,7 +1,7 @@
 "use strict";
 
 const CACHE_PREFIX = "nd-tools-shell-";
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const APP_SHELL = [
   "./",
@@ -47,6 +47,11 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
 
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+
+  // ND AI is a frequently updated app. Never serve its HTML, scripts or styles
+  // from the parent ND TOOLS PWA cache; let the browser fetch them directly.
+  const ndAiPath = new URL("./nd-ai/", self.location.href).pathname;
+  if (url.pathname.startsWith(ndAiPath)) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
