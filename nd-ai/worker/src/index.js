@@ -46,7 +46,7 @@ export default {
     const url = new URL(request.url);
     // Normalize endpoint paths so trailing slashes and case differences cannot
     // cause valid ND AI requests to fall through to HTTP 404.
-    const route = (url.pathname.replace(/\\/+$/, "") || "/").toLowerCase();
+    const route = (url.pathname.replace(/\/+$/, "") || "/").toLowerCase();
     const routeParts = route.split("/").filter(Boolean);
     if ((route === "/" || route === "/health" || route === "/api/health") && request.method === "GET") {
       return json({ ok: true, service: "ND AI API", model: MODEL, routes: ["/api/chat", "/chat", "/api/vision", "/generate"] });
