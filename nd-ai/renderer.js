@@ -180,11 +180,71 @@ function buildInlineCodePreview(answer) {
   else page = "<!doctype html><html><head>" + policy + "</head><body>" + page + "</body></html>";
   return page;
 }
+function renderAssistantContent(node, answer) {
+  const fence = String.fromCharCode(96).repeat(3);
+  const pattern = new RegExp(fence + "([^\\n]*)\\n?([\\s\\S]*?)" + fence, "g");
+  let cursor = 0;
+  let match;
+  while ((match = pattern.exec(answer)) !== null) {
+    if (match.index > cursor) {
+      const paragraph = document.createElement("div");
+      paragraph.className = "assistant-prose";
+      paragraph.textContent = answer.slice(cursor, match.index).trim();
+      if (paragraph.textContent) node.appendChild(paragraph);
+    }
+    const language = (match[1] || "code").trim().split(/\\s+/)[0] || "code";
+    const codeText = match[2].replace(/^\\n|\\n$/g, "");
+    const block = document.createElement("section");
+    block.className = "assistant-code-block";
+    const toolbar = document.createElement("div");
+    toolbar.className = "assistant-code-toolbar";
+    const label = document.createElement("span");
+    label.textContent = language.toUpperCase();
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "code-copy-button";
+    copy.textContent = "Copy code";
+    copy.setAttribute("aria-label", "Copy code only");
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(codeText);
+        copy.textContent = "Copied!";
+        window.setTimeout(() => { copy.textContent = "Copy code"; }, 1600);
+      } catch (_) {
+        const field = document.createElement("textarea");
+        field.value = codeText;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        try { document.execCommand("copy"); copy.textContent = "Copied!"; }
+        catch (_) { copy.textContent = "Copy failed"; }
+        field.remove();
+        window.setTimeout(() => { copy.textContent = "Copy code"; }, 1600);
+      }
+    });
+    const pre = document.createElement("pre");
+    const code = document.createElement("code");
+    code.textContent = codeText;
+    code.className = "language-" + language.toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    pre.appendChild(code);
+    toolbar.append(label, copy);
+    block.append(toolbar, pre);
+    node.appendChild(block);
+    cursor = pattern.lastIndex;
+  }
+  if (cursor < answer.length || !node.childNodes.length) {
+    const paragraph = document.createElement("div");
+    paragraph.className = "assistant-prose";
+    paragraph.textContent = answer.slice(cursor).trim();
+    if (paragraph.textContent) node.appendChild(paragraph);
+  }
+}
 function addMessage(role, text) {
   const node = document.createElement("div");
   node.className = "message " + role;
-  node.textContent = text;
   if (role === "assistant") {
+    renderAssistantContent(node, text);
     const previewDocument = buildInlineCodePreview(text);
     if (previewDocument) {
       const panel = document.createElement("section");
@@ -216,6 +276,8 @@ function addMessage(role, text) {
       panel.append(heading, controls, frame, note);
       node.appendChild(panel);
     }
+  } else {
+    node.textContent = text;
   }
   $("chatLog").appendChild(node);
   $("chatLog").scrollTop = $("chatLog").scrollHeight;
