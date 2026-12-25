@@ -197,7 +197,7 @@ input *, textarea *, [contenteditable="true"] * {
   --text-color:#d8ffe2;--muted-color:#83b994;--border-color:#1c4a2b;--accent-contrast:#031006;color-scheme:dark;
   --accent-color:#39e875;
 }
-:root{--accent-color:var(--user-accent,var(--accent-color))}
+:root{--accent-color:var(--user-accent,#7666ff)}
 body{background:var(--bg-color);color:var(--text-color)}
 .sidebar{background:var(--surface-color);border-color:var(--border-color)}
 .topbar{border-color:var(--border-color)}
