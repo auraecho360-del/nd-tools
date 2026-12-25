@@ -74,12 +74,25 @@ export default {
       try {
         const result = await env.AI.run(MODEL, {
           messages: [{ role: "system", content: systemPrompt }, ...chatMessages],
-          max_tokens: 1600,
-          temperature: 0.35
+          max_completion_tokens: 1600,
+          temperature: 0.35,
+          chat_template_kwargs: { enable_thinking: false }
         });
-        const answer = typeof result?.response === "string" ? result.response.trim()
-          : typeof result?.output_text === "string" ? result.output_text.trim()
-          : "";
+
+        // Gemma 4 returns an OpenAI-compatible choices[].message.content payload.
+        // Keep the alternate response fields for compatibility with other Workers AI models.
+        const rawAnswer = result?.choices?.[0]?.message?.content
+          ?? result?.result?.choices?.[0]?.message?.content
+          ?? result?.response
+          ?? result?.output_text
+          ?? result?.result?.response
+          ?? result?.result?.output_text
+          ?? "";
+        const answer = typeof rawAnswer === "string"
+          ? rawAnswer.trim()
+          : Array.isArray(rawAnswer)
+            ? rawAnswer.map(part => typeof part === "string" ? part : (part?.text || part?.content || "")).join("\n").trim()
+            : "";
         if (!answer) {
           console.error("Cloudflare Workers AI returned no text:", JSON.stringify(result).slice(0, 500));
           return json({ error: "The AI model returned an empty response. Please try again." }, 502);
