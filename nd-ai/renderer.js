@@ -809,9 +809,13 @@ $("chatForm").addEventListener("submit", async event => {
         setAttachmentStatus("File analysis completed. Attach another file when needed.");
       }
     }
-    pending.textContent = answer;
-    if (typeof ndStudyQuiz !== "undefined" && ndStudyQuiz) renderStudyQuiz(pending, ndStudyQuiz);
-    if (typeof ndAiSources !== "undefined") addSourceLinks(pending, ndAiSources);
+    // Re-render the completed assistant message through addMessage().
+    // Updating the temporary "Thinking…" node with textContent skips code
+    // rendering and therefore prevents the Preview button from being created.
+    pending.remove();
+    const completedMessage = addMessage("assistant", answer);
+    if (typeof ndStudyQuiz !== "undefined" && ndStudyQuiz) renderStudyQuiz(completedMessage, ndStudyQuiz);
+    if (typeof ndAiSources !== "undefined") addSourceLinks(completedMessage, ndAiSources);
     conversation.messages.push({ role: "assistant", content: answer });
     conversation.updatedAt = Date.now();
     persistConversations();
