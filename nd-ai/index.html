@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src https://*.supabase.co https://nd-tools2.auraecho360.workers.dev">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self' https://cdnjs.cloudflare.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; connect-src https://*.supabase.co https://nd-tools2.auraecho360.workers.dev https://cdnjs.cloudflare.com">
 <title>ND AI — Independent AI Assistant</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -15,6 +15,8 @@
     <button class="nav active" data-page="chat"><span>✦</span> AI Chat</button>
     <button class="nav" data-page="image"><span>▧</span> Image Maker</button>
     <button class="nav" data-page="video"><span>▶</span> Video Maker</button>
+    <button class="nav" data-page="studio"><span>⌘</span> Code Studio</button>
+    <button class="nav" data-page="tasks"><span>✓</span> Task Agent</button>
     <button class="nav" data-page="about"><span>ⓘ</span> About ND AI</button>
     <div class="history-panel">
       <div class="history-heading"><strong>CHAT HISTORY</strong><button id="newChat" type="button" title="New chat">＋</button></div>
@@ -35,8 +37,16 @@
       </section>
       <div class="chat-toolbar">
         <button id="memoryToggle" class="secondary" type="button">Personal Memory</button>
+        <button id="webSearchToggle" class="secondary" type="button" aria-pressed="false" title="Live search may use Cloudflare AI Gateway credits or a provider key">Live Web Search: Off</button>
+        <button id="attachFile" class="secondary" type="button">Attach File</button>
+        <input id="fileInput" type="file" hidden accept=".pdf,.docx,.txt,.md,.csv,.json,.js,.html,.css,.py,.xml,.log,.yaml,.yml">
+        <button id="attachImage" class="secondary" type="button">Attach Image</button>
+        <input id="imageInput" type="file" hidden accept="image/png,image/jpeg,image/webp">
+        <button id="voiceInput" class="secondary" type="button" title="Dictate a message">Voice Input</button>
+        <button id="speakLatest" class="secondary" type="button" title="Read the latest answer aloud">Read Answer</button>
         <span id="saveStatus" class="save-status" aria-live="polite">Chats save on this device</span>
       </div>
+      <div id="attachmentStatus" class="attachment-status" aria-live="polite">Files and images are processed when you send your message. Avoid sharing private information.</div>
       <section id="memoryPanel" class="memory-panel" hidden>
         <div><strong>Your Personal Memory</strong><p>Tell ND AI what you'd like it to remember, such as your preferred language, interests, or how you like answers. This stays on this device and is included with your chat requests.</p></div>
         <textarea id="memoryInput" rows="4" maxlength="3000" placeholder="Example: I prefer explanations in Sinhala. I am learning web development. Give complete files when helping with code."></textarea>
@@ -44,8 +54,35 @@
       </section>
       <div class="chat-intro" id="chatIntro"><div class="orb">✦</div><h2>What can I help you with?</h2><p>Ask questions, learn something new, or build your next idea.</p></div>
       <div class="chat-log" id="chatLog" aria-live="polite"></div>
-      <form class="composer" id="chatForm"><textarea id="chatInput" rows="2" maxlength="4000" placeholder="ඔබේ ප්‍රශ්නය මෙතැන ලියන්න... / Message ND AI..." required></textarea><button class="send" type="submit" aria-label="Send message">↑</button></form>
+      <form class="composer" id="chatForm"><textarea id="chatInput" rows="2" maxlength="4000" placeholder="ඔබේ ප්‍රශ්නය මෙතැන ලියන්න... / Message ND AI..."></textarea><button class="send" type="submit" aria-label="Send message">↑</button></form>
       <p class="hint">ND AI can make mistakes. Check important information.</p>
+    </section>
+    <section class="page" id="studioPage">
+      <div class="tool-card studio-card">
+        <div class="tool-icon"><span>⌘</span></div>
+        <h2>ND AI Code Studio</h2>
+        <p>Ask ND AI to write code in chat, then load the latest code block here to preview it.</p>
+        <div class="fields">
+          <div><label for="codeLanguage">Code type</label><select id="codeLanguage"><option value="html">HTML</option><option value="css">CSS</option><option value="javascript">JavaScript</option><option value="json">JSON</option><option value="text">Plain text</option></select></div>
+          <div class="studio-actions"><button id="loadLastCode" class="secondary" type="button">Load Latest AI Code</button><button id="previewCode" class="primary" type="button">Preview</button><button id="downloadCode" class="secondary" type="button">Download</button></div>
+        </div>
+        <textarea id="codeEditor" class="code-editor" rows="16" spellcheck="false" placeholder="Paste HTML, CSS, JavaScript, JSON or code generated by ND AI..."></textarea>
+        <h3>Live Preview</h3>
+        <iframe id="codePreview" class="code-preview" sandbox="allow-scripts" title="Code preview"></iframe>
+        <p class="hint">Preview runs in an isolated sandbox. Do not paste code from sources you do not trust.</p>
+      </div>
+    </section>
+    <section class="page" id="tasksPage">
+      <div class="tool-card task-card">
+        <div class="tool-icon"><span>✓</span></div>
+        <h2>ND AI Task Agent</h2>
+        <p>Describe a goal. ND AI will turn it into steps you can review and tick off. It will not perform external actions without your approval.</p>
+        <label for="taskPrompt">What would you like to plan?</label>
+        <textarea id="taskPrompt" rows="4" maxlength="2000" placeholder="Example: Plan how to make a simple portfolio website..."></textarea>
+        <button id="createTaskPlan" class="primary" type="button">Create My Plan</button>
+        <p id="taskError" class="error" aria-live="polite"></p>
+        <div id="taskPlan" class="task-plan" hidden></div>
+      </div>
     </section>
     <section class="page" id="imagePage">
       <div class="tool-card"><div class="tool-icon tool-icon-image"><svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs><linearGradient id="aiart" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#72e8ff"/><stop offset=".52" stop-color="#7b83ff"/><stop offset="1" stop-color="#c18bff"/></linearGradient></defs><path d="M48 10 55 31 76 24 65 44 86 53 64 60 72 82 50 70 36 88 34 65 11 66 27 49 10 34 34 35Z" fill="none" stroke="url(#aiart)" stroke-width="3" stroke-linejoin="round"/><circle cx="48" cy="48" r="11" fill="url(#aiart)" opacity=".9"/><circle cx="48" cy="48" r="22" fill="none" stroke="#a5baff" stroke-opacity=".45" stroke-dasharray="3 5"/></svg></div><h2>AI Image Maker</h2><p>Turn your description into an image.</p>
@@ -86,5 +123,7 @@
   </main>
 </div>
 <script src="supabase-config.js"></script>
-<script src="renderer.js?v=20261225-ndai-fix2"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.13.0/mammoth.browser.min.js"></script>
+<script src="renderer.js?v=20261225-ndai-suite-1"></script>
 </body></html>
