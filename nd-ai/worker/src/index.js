@@ -39,7 +39,7 @@ export default {
     // Accept common chat endpoint variants so stale clients or alternate API prefixes
     // do not fall through to the generic 404 handler.
     const isChatPath = route === "/" || route === "/api" ||
-      routeTail === "chat" || route.endsWith("/chat/completions");
+      routeParts[routeParts.length - 1] === "chat" || route.endsWith("/chat/completions");
     if (isChatPath && request.method === "POST") {
       if (!env.AI) return json({ error: "Cloudflare Workers AI binding is missing. Configure the AI binding." }, 503);
       let body;
