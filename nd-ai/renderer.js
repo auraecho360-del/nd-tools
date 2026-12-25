@@ -449,12 +449,12 @@ $("chatForm").addEventListener("submit", async event => {
   $("chatInput").value = "";
   conversation.messages.push({ role: "user", content: displayText });
   if (conversation.title === "New chat") {
-    conversation.title = text.length > 34 ? text.slice(0, 34) + "…" : text;
+    conversation.title = displayText.length > 34 ? displayText.slice(0, 34) + "…" : displayText;
   }
   conversation.updatedAt = Date.now();
   persistConversations();
   renderHistory();
-  addMessage("user", text);
+  addMessage("user", displayText);
   const pending = addMessage("assistant", "Thinking…");
   isSending = true;
   $("chatInput").disabled = true;
@@ -490,7 +490,7 @@ $("chatForm").addEventListener("submit", async event => {
         fileContext: pendingFileContext ? "Attached file: " + pendingFileName + "\n\n" + pendingFileContext : ""
       });
       answer = result.response || result.result || "The AI returned an empty response.";
-      addSourceLinks(pending, result.sources);
+      var ndAiSources = result.sources || [];
       if (pendingFileContext) {
         pendingFileContext = "";
         pendingFileName = "";
@@ -498,6 +498,7 @@ $("chatForm").addEventListener("submit", async event => {
       }
     }
     pending.textContent = answer;
+    if (typeof ndAiSources !== "undefined") addSourceLinks(pending, ndAiSources);
     conversation.messages.push({ role: "assistant", content: answer });
     conversation.updatedAt = Date.now();
     persistConversations();
