@@ -1,5 +1,13 @@
 const $ = (id) => document.getElementById(id);
 
+// Register a dedicated, network-only service worker for ND AI. This narrower
+// scope takes precedence over the parent ND TOOLS PWA worker.
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register("./nd-ai-sw.js", { updateViaCache: "none" })
+    .then(registration => registration.update())
+    .catch(error => console.warn("ND AI fresh-asset worker could not register:", error));
+}
+
 const ND_AI_API = "https://nd-tools2.auraecho360.workers.dev";
 let webSearchEnabled = false;
 let pendingFileContext = "";
