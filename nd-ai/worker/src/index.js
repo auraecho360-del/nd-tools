@@ -36,11 +36,16 @@ export default {
       return json({ ok: true, service: "ND AI API", model: MODEL });
     }
 
-    // Accept common chat endpoint variants so stale clients or alternate API prefixes
-    // do not fall through to the generic 404 handler.
+    // Accept common chat endpoint variants. As a final fallback, recognize a
+    // valid chat payload even when an older client uses an unexpected URL path.
     const isChatPath = route === "/" || route === "/api" ||
       routeParts[routeParts.length - 1] === "chat" || route.endsWith("/chat/completions");
-    if (isChatPath && request.method === "POST") {
+    let hasChatPayload = false;
+    if (request.method === "POST" && !route.endsWith("/generate") && !route.includes("/video/")) {
+      const probe = await request.clone().json().catch(() => null);
+      hasChatPayload = Array.isArray(probe?.messages);
+    }
+    if ((isChatPath || hasChatPayload) && request.method === "POST") {
       if (!env.AI) return json({ error: "Cloudflare Workers AI binding is missing. Configure the AI binding." }, 503);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Please send valid JSON." }, 400); }
@@ -237,7 +242,7 @@ export default {
     }
 
     return json({
-      error: "Not found.",
+      error: "Not found: " + request.method + " " + url.pathname,
       diagnostic: { method: request.method, path: url.pathname, service: "nd-tools2" }
     }, 404);
   }
