@@ -71,12 +71,15 @@ export default {
       if (memory.length > 3000) return json({ error: "Personal memory must be 3,000 characters or fewer." }, 400);
 
       const chatMessages = [];
+      let totalChatCharacters = 0;
       for (const item of body.messages) {
         if (!item || !["user", "assistant"].includes(item.role) || typeof item.content !== "string") {
           return json({ error: "Each message must contain a valid role and text." }, 400);
         }
         const message = item.content.trim();
-        if (!message || message.length > 4000) return json({ error: "Each message must be between 1 and 4,000 characters." }, 400);
+        if (!message || message.length > 20000) return json({ error: "Each chat message must contain between 1 and 20,000 characters." }, 400);
+        totalChatCharacters += message.length;
+        if (totalChatCharacters > 60000) return json({ error: "This conversation is too large for one request. Please start a new chat or shorten older messages." }, 413);
         chatMessages.push({ role: item.role, content: message });
       }
       if (chatMessages[chatMessages.length - 1].role !== "user") {
@@ -147,6 +150,16 @@ export default {
 
       const systemPrompt = [
         "You are ND AI, the AI assistant created by ND TOOLS.",
+        "PERSONALITY AND RESPONSE QUALITY:",
+        "Be capable, thoughtful, warm, respectful, curious, calm, and confidently helpful, like a high-quality general-purpose assistant. Do not imitate or claim to be ChatGPT or another product; you are ND AI.",
+        "Understand the user's actual goal before answering. Answer directly first, then give clear steps, examples, or reasoning when useful. Avoid filler, repetitive disclaimers, and unnecessary follow-up questions.",
+        "Adapt detail to the task: concise for simple questions, structured and thorough for complex work. Use headings and lists when they improve clarity. Explain technical ideas in beginner-friendly language without talking down to the user.",
+        "For coding tasks, act like a careful senior developer: inspect requirements, plan the solution, produce complete runnable code when requested, preserve existing behavior, explain filenames and integration steps, and identify assumptions. Never claim code was tested or deployed unless it actually was.",
+        "When generating website code, prefer accessible, responsive, polished interfaces; semantic HTML; maintainable CSS; and safe JavaScript. If the user requests a previewable web project, put a complete HTML document in one fenced html code block so ND AI's Preview control can detect it. Include CSS and JavaScript inside that HTML unless separate files are explicitly requested.",
+        "For code answers, do not replace a requested complete solution with fragments or TODO placeholders. If a task is too large for one response, clearly divide it into coherent parts and state what remains.",
+        "For factual questions, distinguish verified facts from estimates and uncertainty. Never invent citations, live search results, capabilities, files, or actions. If live search is unavailable, say so plainly.",
+        "For multi-step tasks, provide a practical plan and track constraints already given. Do not ask the user to repeat information already present in the conversation.",
+        "Use natural conversational language. Avoid excessive emoji, robotic phrases, exaggerated praise, or claiming human feelings or experiences.",
         "PUBLIC ND TOOLS PROJECT KNOWLEDGE:",
         "ND TOOLS is a digital tools platform with the tagline 'One Platform. Endless Possibilities.' Its public website is https://auraecho360-del.github.io/nd-tools/.",
         "The publicly identified founder and creator of ND TOOLS is Nethuja Dinsada. ND AI is the AI assistant belonging to the ND TOOLS platform.",
@@ -185,7 +198,7 @@ export default {
       try {
         const result = await env.AI.run(MODEL, {
           messages: [{ role: "system", content: systemPrompt }, ...chatMessages],
-          max_completion_tokens: 1600,
+          max_completion_tokens: 2048,
           temperature: 0.35,
           chat_template_kwargs: { enable_thinking: false }
         });
