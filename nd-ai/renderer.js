@@ -666,7 +666,7 @@ $("chatForm").addEventListener("submit", async event => {
       setAttachmentStatus("Image analysis completed. Attach another file or image when needed.");
     } else if (isStudyQuizRequest(text)) {
       const notes = pendingFileContext ? "\n\nStudy notes:\n" + pendingFileContext.slice(0,30000) : "";
-      const quizPrompt = "Create an interactive multiple-choice study quiz from the user's study notes. Return ONLY valid JSON with this shape: {\\"title\\":string,\\"questions\\":[{\\"question\\":string,\\"options\\":[string,string,string,string],\\"answer\\":string,\\"explanation\\":string}]}. Make 5 questions unless the user asks for a different count; use only facts in the notes when notes are supplied. Keep the answer exact and one of the options. User request: " + text + notes;
+      const quizPrompt = "Create an interactive multiple-choice study quiz from the user's study notes. Return ONLY valid JSON with this shape: {\"title\":string,\"questions\":[{\"question\":string,\"options\":[string,string,string,string],\"answer\":string,\"explanation\":string}]}. Make 5 questions unless the user asks for a different count; use only facts in the notes when notes are supplied. Keep the answer exact and one of the options. User request: " + text + notes;
       const result = await ndChat([{role:"user",content:quizPrompt}], getPersonalMemory(), {webSearch:false});
       answer = result.response || result.result || "";
       var ndStudyQuiz = parseQuizPayload(answer);
