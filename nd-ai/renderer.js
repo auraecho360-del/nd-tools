@@ -588,7 +588,7 @@ function renderStudyQuiz(parent,payload){
   card.append(submit,score);parent.appendChild(card);
 }
 function isStudyQuizRequest(value){
-  return /\\b(quiz|mcq|multiple.choice|test me|make questions|study mode)\\b|ප්‍රශ්නාවලිය|බහුවරණ|ප්‍රශ්න ටිකක්|ලකුණු ලබාගන්න/i.test(value||"");
+  return /\b(quiz|mcq|multiple.choice|test me|make questions|study mode)\b|ප්‍රශ්නාවලිය|බහුවරණ|ප්‍රශ්න ටිකක්|ලකුණු ලබාගන්න/i.test(value||"");
 }
 
 // Sketch drawing: image is interpreted by the existing vision route, then
