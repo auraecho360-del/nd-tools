@@ -36,7 +36,7 @@
         <p id="accountMessage" class="account-message" aria-live="polite"></p>
       </section>
       <div class="chat-toolbar">
-        <button id="memoryToggle" class="secondary" type="button">Personal Memory</button>
+        <button id="shareChat" class="secondary" type="button">Share Chat</button><button id="memoryToggle" class="secondary" type="button">Personal Memory</button>
         <button id="webSearchToggle" class="secondary" type="button" aria-pressed="false" title="Live search may use Cloudflare AI Gateway credits or a provider key">Live Web Search: Off</button>
         <button id="attachFile" class="secondary" type="button">Attach File</button>
         <input id="fileInput" type="file" hidden accept=".pdf,.docx,.txt,.md,.csv,.json,.js,.html,.css,.py,.xml,.log,.yaml,.yml">
@@ -88,7 +88,22 @@
       <div class="tool-card"><div class="tool-icon tool-icon-image"><svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs><linearGradient id="aiart" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#72e8ff"/><stop offset=".52" stop-color="#7b83ff"/><stop offset="1" stop-color="#c18bff"/></linearGradient></defs><path d="M48 10 55 31 76 24 65 44 86 53 64 60 72 82 50 70 36 88 34 65 11 66 27 49 10 34 34 35Z" fill="none" stroke="url(#aiart)" stroke-width="3" stroke-linejoin="round"/><circle cx="48" cy="48" r="11" fill="url(#aiart)" opacity=".9"/><circle cx="48" cy="48" r="22" fill="none" stroke="#a5baff" stroke-opacity=".45" stroke-dasharray="3 5"/></svg></div><h2>AI Image Maker</h2><p>Turn your description into an image.</p>
         <label for="imagePrompt">Image description</label><textarea id="imagePrompt" rows="5" maxlength="1200" placeholder="Describe the image you want to create..."></textarea>
         <button class="primary" id="makeImage">Generate Image</button><p class="error" id="imageError"></p><div id="imageResult" class="result" hidden><img id="generatedImage" alt="AI generated image"><a id="saveImage" download="nd-ai-image.jpg">Save image</a></div>
-      </div>
+      
+        <section class="sketch-panel" aria-labelledby="sketchTitle">
+          <h3 id="sketchTitle">Sketch to Image</h3>
+          <p>Draw a simple idea, describe the result, and let ND AI turn the sketch into an image.</p>
+          <canvas id="sketchCanvas" width="720" height="420" aria-label="Drawing canvas"></canvas>
+          <div class="sketch-tools">
+            <label>Brush <input id="sketchBrush" type="range" min="2" max="32" value="8"></label>
+            <button id="clearSketch" class="secondary" type="button">Clear Sketch</button>
+          </div>
+          <label for="sketchPrompt">What should the drawing become?</label>
+          <textarea id="sketchPrompt" rows="2" maxlength="500" placeholder="Example: Turn this into a colourful 3D fantasy castle..."></textarea>
+          <button id="makeSketchImage" class="primary" type="button">Create Image from Sketch</button>
+          <p id="sketchError" class="error" aria-live="polite"></p>
+          <div id="sketchResult" class="result" hidden><img id="sketchGeneratedImage" alt="AI image created from sketch"><a id="saveSketchImage" download="nd-ai-sketch.png">Save sketch image</a></div>
+          <p class="hint">The sketch is sent to ND AI for interpretation, then the image generator creates a new image. This is sketch-guided generation, not pixel-perfect inpainting.</p>
+        </section></div>
     </section>
     <section class="page" id="videoPage">
       <div class="tool-card"><div class="tool-icon tool-icon-video"><svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs><linearGradient id="vidart" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#72e8ff"/><stop offset=".52" stop-color="#7b83ff"/><stop offset="1" stop-color="#c18bff"/></linearGradient></defs><rect x="10" y="17" width="76" height="62" rx="13" fill="none" stroke="url(#vidart)" stroke-width="3"/><path d="M41 34 65 48 41 62Z" fill="url(#vidart)"/><path d="M20 10v7m14-7v7m28-7v7m14-7v7M20 79v7m14-7v7m28-7v7m14-7v7" stroke="#a5baff" stroke-width="2" stroke-linecap="round"/></svg></div><h2>AI Video Maker</h2><p>Create a short video from a text prompt.</p>
