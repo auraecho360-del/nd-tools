@@ -191,15 +191,29 @@ function addMessage(role, text) {
       panel.className = "inline-code-preview";
       const heading = document.createElement("strong");
       heading.textContent = "Live Code Preview";
+      const controls = document.createElement("div");
+      controls.className = "inline-preview-controls";
+      const previewButton = document.createElement("button");
+      previewButton.type = "button";
+      previewButton.className = "primary small";
+      previewButton.textContent = "▶ Preview";
       const frame = document.createElement("iframe");
       frame.className = "inline-code-frame";
       frame.title = "Isolated live preview of AI-generated code";
       frame.setAttribute("sandbox", "allow-scripts");
       frame.setAttribute("referrerpolicy", "no-referrer");
+      frame.hidden = true;
       frame.srcdoc = previewDocument;
+      previewButton.addEventListener("click", () => {
+        const opening = frame.hidden;
+        frame.hidden = !opening;
+        previewButton.textContent = opening ? "Hide Preview" : "▶ Preview";
+        if (opening) frame.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
       const note = document.createElement("small");
-      note.textContent = "Runs in an isolated sandbox. Network access and access to ND AI data are blocked.";
-      panel.append(heading, frame, note);
+      note.textContent = "Preview runs in an isolated sandbox. External network access and access to ND AI data are blocked.";
+      controls.appendChild(previewButton);
+      panel.append(heading, controls, frame, note);
       node.appendChild(panel);
     }
   }
