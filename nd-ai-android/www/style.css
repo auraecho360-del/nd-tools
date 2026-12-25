@@ -108,3 +108,22 @@ input *, textarea *, [contenteditable="true"] * {
     user-select: text !important;
     -webkit-touch-callout: default;
 }
+
+
+/* ND AI HTML game preview popup */
+.message.assistant{overflow-wrap:anywhere}
+.assistant-code-block{margin:10px 0;padding:10px;border:1px solid #34496e;border-radius:12px;background:#081326;overflow:auto}
+.assistant-code-label{font-size:11px;font-weight:800;color:#8ddfff;margin-bottom:7px}
+.assistant-code-block pre{margin:0;white-space:pre;overflow:auto;color:#e4edff;font-size:12px;line-height:1.5}
+.inline-code-preview{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px solid #4b6ca5;border-radius:13px;background:#10203a}
+.inline-code-preview strong{font-size:12px;color:#b9caff;letter-spacing:.06em}
+.preview-button{border:1px solid #8bdfff;border-radius:10px;padding:10px 18px;background:linear-gradient(110deg,#2d9fff,#7959ee);color:#fff;font-weight:800}
+.nd-preview-overlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:10px;background:#020611eF}
+.nd-preview-dialog{display:flex;flex-direction:column;width:100%;height:92dvh;max-width:1100px;overflow:hidden;border:1px solid #6388d8;border-radius:16px;background:#0b1426;box-shadow:0 20px 70px #000c}
+.nd-preview-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px;background:#14233e;color:#fff}
+.nd-preview-actions{display:flex;gap:7px}
+.nd-preview-actions button{padding:8px 10px;border:1px solid #526b99;border-radius:8px;background:#233655;color:#fff}
+.nd-preview-actions .nd-preview-close{background:#51283c;border-color:#a55b77}
+.nd-preview-popup-frame{flex:1;width:100%;min-height:0;border:0;background:#fff}
+.nd-preview-hint{padding:8px 10px;color:#aebbd5;font-size:11px;background:#14233e}
+@media(max-width:520px){.nd-preview-overlay{padding:0}.nd-preview-dialog{height:100dvh;max-width:none;border-radius:0}.nd-preview-topbar{padding:9px}.nd-preview-actions button{font-size:11px;padding:8px}}
