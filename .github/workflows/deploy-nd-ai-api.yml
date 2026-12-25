@@ -83,4 +83,20 @@ jobs:
             exit 1
           fi
 
-          echo "ND AI live endpoints and chat inference passed."
+          echo "Testing compatibility with older ND AI clients that POST to the root path..."
+          ROOT_CHAT_STATUS="$(curl -sS -o /tmp/nd-ai-root-chat.json -w "%{http_code}" \
+            -X POST "$WORKER_URL/" \
+            -H "Content-Type: application/json" \
+            --data '{"messages":[{"role":"user","content":"Reply with exactly: ND AI root compatibility passed."}]}')"
+          echo "POST / with valid chat message -> HTTP $ROOT_CHAT_STATUS"
+          cat /tmp/nd-ai-root-chat.json
+          if [ "$ROOT_CHAT_STATUS" != "200" ]; then
+            echo "Legacy root-path chat compatibility failed with HTTP $ROOT_CHAT_STATUS"
+            exit 1
+          fi
+          if ! grep -Eq '"response"[[:space:]]*:[[:space:]]*".+"' /tmp/nd-ai-root-chat.json; then
+            echo "Legacy root-path chat response was empty."
+            exit 1
+          fi
+
+          echo "ND AI live endpoints, chat inference and legacy root compatibility passed."
