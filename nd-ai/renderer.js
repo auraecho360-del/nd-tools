@@ -166,11 +166,11 @@ function buildInlineCodePreview(answer) {
   if (!htmlBlock && !cssBlock && !jsBlock) return null;
   let page = htmlBlock ? htmlBlock[2] : "<!doctype html><html><head><meta charset=\"utf-8\"></head><body><main id=\"app\"></main></body></html>";
   if (cssBlock) {
-    const style = "<style>" + cssBlock[2].replace(/<\\/style/gi, "<\\\\/style") + "</style>";
+    const style = "<style>" + cssBlock[2].replace(/<\\/style/gi, "<\\/style") + "</style>";
     page = page.includes("</head>") ? page.replace("</head>", style + "</head>") : style + page;
   }
   if (jsBlock) {
-    const script = "<script>" + jsBlock[2].replace(/<\\/script/gi, "<\\\\/script") + "<\\/script>";
+    const script = "<script>" + jsBlock[2].replace(/<\\/script/gi, "<\\/script") + "<\\/script>";
     page = page.includes("</body>") ? page.replace("</body>", script + "</body>") : page + script;
   }
   const policy = '<meta http-equiv="Content-Security-Policy" content="default-src data: blob:; img-src data: blob:; style-src \'unsafe-inline\' data:; script-src \'unsafe-inline\' blob:; connect-src \'none\'; form-action \'none\'; base-uri \'none\'">';
