@@ -498,6 +498,7 @@ $("chatForm").addEventListener("submit", async event => {
         fileContext: pendingFileContext ? "Attached file: " + pendingFileName + "\n\n" + pendingFileContext : ""
       });
       answer = result.response || result.result || "The AI returned an empty response.";
+      if (result.web_search_warning) answer += "\n\n" + result.web_search_warning;
       var ndAiSources = result.sources || [];
       if (pendingFileContext) {
         pendingFileContext = "";
