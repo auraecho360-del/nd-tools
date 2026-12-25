@@ -220,3 +220,13 @@ body{background:var(--bg-color);color:var(--text-color)}
 .accent-picker{width:27px;height:27px;padding:2px;border:1px solid var(--border-color);border-radius:7px;background:var(--raised-color);cursor:pointer}
 @media(max-width:900px){.header-actions{flex-wrap:wrap;justify-content:flex-end}.theme-controls{order:0}}
 @media(max-width:720px){.theme-label{display:none}.theme-select{max-width:112px}.theme-controls{gap:5px;padding:4px}}
+
+
+/* Interactive Study Mode */
+.study-quiz{margin-top:14px;padding:16px;border:1px solid var(--border-color,#35476d);border-radius:14px;background:var(--panel-color,#101a2d);color:var(--text-color,#eef2ff)}
+.study-quiz h3{margin:0 0 12px}.study-question{padding:12px 0;border-top:1px solid var(--border-color,#35476d)}.study-question p{font-weight:650}.study-option{display:flex;gap:9px;align-items:flex-start;padding:8px;border:1px solid var(--border-color,#35476d);border-radius:9px;margin:6px 0;cursor:pointer}.study-option input{margin-top:3px;accent-color:var(--accent-color,#7666ff)}.study-feedback{font-size:12px;color:var(--muted-color,#9eacc5);margin:7px 0}.study-score{font-weight:800;margin-top:12px}
+.sketch-panel{margin-top:22px;padding:18px;border:1px solid var(--border-color,#35476d);border-radius:16px;background:var(--panel-color,#101a2d)}
+.sketch-panel h3{margin:0 0 8px}.sketch-panel canvas{display:block;width:100%;height:auto;aspect-ratio:12/7;background:#fff;border:1px solid #8793a8;border-radius:12px;touch-action:none;cursor:crosshair}
+.sketch-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}.sketch-tools label{display:flex;align-items:center;gap:8px;font-size:12px}
+#sketchGeneratedImage{max-width:100%;height:auto;border-radius:12px}
+@media(max-width:720px){.sketch-panel{padding:13px}.study-quiz{padding:12px}}
