@@ -29,7 +29,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    const route = url.pathname.replace(/\\/+$/, "") || "/";
+    const route = url.pathname.replace(/\/+$/, "") || "/";
     if ((route === "/" || route === "/health" || route === "/api/health") && request.method === "GET") {
       return json({ ok: true, service: "ND AI API", model: MODEL });
     }
