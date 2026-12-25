@@ -496,6 +496,128 @@ $("chatInput").addEventListener("keydown", event => {
   if (!isSending && $("chatForm").requestSubmit) $("chatForm").requestSubmit();
 });
 
+
+
+// Share a read-only snapshot of the current conversation in the URL hash.
+// The URL contains the conversation itself; anyone with the link can read it.
+function encodeShareData(value){
+  const bytes=new TextEncoder().encode(JSON.stringify(value));
+  let binary=""; for(let i=0;i<bytes.length;i+=0x8000) binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeShareData(value){
+  const base=value.replace(/-/g,"+").replace(/_/g,"/");
+  const binary=atob(base+"=".repeat((4-base.length%4)%4));
+  const bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function loadSharedConversation(){
+  const match=location.hash.match(/(?:^#|&)share=([A-Za-z0-9_-]+)/);
+  if(!match)return;
+  try{
+    const data=decodeShareData(match[1]);
+    if(!data||!Array.isArray(data.messages)||data.messages.length>80)return;
+    const safe=data.messages.filter(m=>m&&["user","assistant"].includes(m.role)&&typeof m.content==="string")
+      .map(m=>({role:m.role,content:m.content.slice(0,12000)}));
+    if(!safe.length)return;
+    const shared={id:"shared-"+Date.now(),title:"Shared conversation",messages:safe,updatedAt:Date.now()};
+    conversations=[shared,...conversations.filter(c=>c.id!==shared.id)];
+    activeConversationId=shared.id;
+    renderHistory();renderConversation();
+    setAttachmentStatus("Viewing a shared, read-only conversation. It has not been saved to your account.");
+  }catch(_){setAttachmentStatus("This shared chat link is invalid or has been shortened.");}
+}
+$("shareChat").addEventListener("click",async()=>{
+  const c=currentConversation();
+  if(!c?.messages?.length){setAttachmentStatus("There is no conversation to share yet.");return;}
+  try{
+    const encoded=encodeShareData({messages:c.messages.slice(-80).map(m=>({role:m.role,content:String(m.content||"").slice(0,12000)}))});
+    const url=location.href.split("#")[0]+"#share="+encoded;
+    if(url.length>12000){setAttachmentStatus("This conversation is too large for a direct share link. Share a shorter chat.");return;}
+    await navigator.clipboard.writeText(url);
+    setAttachmentStatus("Share link copied. Anyone with this link can read the included conversation.");
+  }catch(_){setAttachmentStatus("Could not copy the share link. Check clipboard permission.");}
+});
+loadSharedConversation();
+
+function parseQuizPayload(raw){
+  const fence=String.fromCharCode(96).repeat(3);
+  const match=raw.match(new RegExp(fence+"(?:json)?\\s*([\\s\\S]*?)"+fence,"i"));
+  const candidate=match?match[1]:raw;
+  const start=candidate.indexOf("{"),end=candidate.lastIndexOf("}");
+  if(start<0||end<=start)return null;
+  try{
+    const data=JSON.parse(candidate.slice(start,end+1));
+    if(!Array.isArray(data.questions)||!data.questions.length||data.questions.length>12)return null;
+    const questions=data.questions.filter(q=>typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2&&q.options.length<=4);
+    return questions.length?{title:String(data.title||"Quick Study Quiz"),questions}:null;
+  }catch(_){return null;}
+}
+function renderStudyQuiz(parent,payload){
+  const card=document.createElement("section");card.className="study-quiz";
+  const title=document.createElement("h3");title.textContent=payload.title;card.appendChild(title);
+  const states=[];
+  payload.questions.forEach((q,index)=>{
+    const section=document.createElement("div");section.className="study-question";
+    const prompt=document.createElement("p");prompt.textContent=(index+1)+". "+q.question;section.appendChild(prompt);
+    const group="nd-study-"+Date.now()+"-"+index;
+    const correct=String(q.answer??q.correct_answer??"");
+    q.options.forEach((option,optIndex)=>{
+      const value=typeof option==="string"?option:String(option.value??option.label??option.text??"");
+      const label=document.createElement("label");label.className="study-option";
+      const radio=document.createElement("input");radio.type="radio";radio.name=group;radio.value=value;
+      const span=document.createElement("span");span.textContent=value;
+      label.append(radio,span);section.appendChild(label);
+    });
+    const feedback=document.createElement("p");feedback.className="study-feedback";section.appendChild(feedback);
+    states.push({section,feedback,correct,explanation:String(q.explanation||q.feedback||"")});
+    card.appendChild(section);
+  });
+  const submit=document.createElement("button");submit.type="button";submit.className="primary";submit.textContent="Check Answers";
+  const score=document.createElement("p");score.className="study-score";
+  submit.addEventListener("click",()=>{
+    let points=0;
+    states.forEach((state,index)=>{
+      const selected=state.section.querySelector("input:checked");
+      const ok=Boolean(selected&&state.correct&&selected.value.trim().toLowerCase()===state.correct.trim().toLowerCase());
+      if(ok)points++;
+      state.feedback.textContent=(ok?"Correct. ":"Not quite. Answer: "+state.correct+". ")+state.explanation;
+    });
+    score.textContent="Your score: "+points+" / "+states.length;
+  });
+  card.append(submit,score);parent.appendChild(card);
+}
+function isStudyQuizRequest(value){
+  return /\\b(quiz|mcq|multiple.choice|test me|make questions|study mode)\\b|ප්‍රශ්නාවලිය|බහුවරණ|ප්‍රශ්න ටිකක්|ලකුණු ලබාගන්න/i.test(value||"");
+}
+
+// Sketch drawing: image is interpreted by the existing vision route, then
+// its description is used with the existing text-to-image generation route.
+(function initSketchPad(){
+  const canvas=$("sketchCanvas");if(!canvas)return;
+  const ctx=canvas.getContext("2d");let drawing=false;
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.strokeStyle="#172033";ctx.lineCap="round";ctx.lineJoin="round";
+  function point(event){const r=canvas.getBoundingClientRect();return{x:(event.clientX-r.left)*canvas.width/r.width,y:(event.clientY-r.top)*canvas.height/r.height};}
+  canvas.addEventListener("pointerdown",event=>{drawing=true;canvas.setPointerCapture(event.pointerId);const p=point(event);ctx.beginPath();ctx.moveTo(p.x,p.y);});
+  canvas.addEventListener("pointermove",event=>{if(!drawing)return;const p=point(event);ctx.lineWidth=Number($("sketchBrush").value)||8;ctx.lineTo(p.x,p.y);ctx.stroke();});
+  const stop=()=>{drawing=false;ctx.closePath();};canvas.addEventListener("pointerup",stop);canvas.addEventListener("pointercancel",stop);
+  $("clearSketch").addEventListener("click",()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);});
+  $("makeSketchImage").addEventListener("click",async()=>{
+    const button=$("makeSketchImage"),error=$("sketchError"),prompt=$("sketchPrompt").value.trim();
+    error.textContent="";$("sketchResult").hidden=true;button.disabled=true;button.textContent="Reading sketch…";
+    try{
+      const data=canvas.toDataURL("image/png");
+      const vision=await ndVision([],"Describe the drawing's objects, layout, shapes and intended scene. Do not add unrelated elements. User's desired style: "+(prompt||"polished 3D illustration")+". Return a concise image-generation prompt.",data);
+      const description=String(vision.response||"A polished 3D illustration based on the supplied sketch.");
+      button.textContent="Creating image…";
+      const generated=await ndGenerateImage("Create a high-quality image that follows this sketch composition: "+description+". Preserve the main shapes and layout. Style: "+(prompt||"polished 3D illustration")+".");
+      $("sketchGeneratedImage").src=generated.image;$("saveSketchImage").href=generated.image;$("sketchResult").hidden=false;
+    }catch(err){error.textContent=err.message||"Could not create an image from this sketch.";}
+    finally{button.disabled=false;button.textContent="Create Image from Sketch";}
+  });
+})();
+
 $("chatForm").addEventListener("submit", async event => {
   event.preventDefault();
   if (isSending) return;
@@ -542,6 +664,14 @@ $("chatForm").addEventListener("submit", async event => {
       pendingImageData = "";
       pendingImageName = "";
       setAttachmentStatus("Image analysis completed. Attach another file or image when needed.");
+    } else if (isStudyQuizRequest(text)) {
+      const notes = pendingFileContext ? "\n\nStudy notes:\n" + pendingFileContext.slice(0,30000) : "";
+      const quizPrompt = "Create an interactive multiple-choice study quiz from the user's study notes. Return ONLY valid JSON with this shape: {\\"title\\":string,\\"questions\\":[{\\"question\\":string,\\"options\\":[string,string,string,string],\\"answer\\":string,\\"explanation\\":string}]}. Make 5 questions unless the user asks for a different count; use only facts in the notes when notes are supplied. Keep the answer exact and one of the options. User request: " + text + notes;
+      const result = await ndChat([{role:"user",content:quizPrompt}], getPersonalMemory(), {webSearch:false});
+      answer = result.response || result.result || "";
+      var ndStudyQuiz = parseQuizPayload(answer);
+      if (!ndStudyQuiz) answer = "I couldn't build the quiz in the required format. Please ask again or provide clearer study notes.\n\n" + answer;
+      if (pendingFileContext) { pendingFileContext = ""; pendingFileName = ""; }
     } else {
       const result = await ndChat(messages, getPersonalMemory(), {
         webSearch: webSearchEnabled,
@@ -557,6 +687,7 @@ $("chatForm").addEventListener("submit", async event => {
       }
     }
     pending.textContent = answer;
+    if (typeof ndStudyQuiz !== "undefined" && ndStudyQuiz) renderStudyQuiz(pending, ndStudyQuiz);
     if (typeof ndAiSources !== "undefined") addSourceLinks(pending, ndAiSources);
     conversation.messages.push({ role: "assistant", content: answer });
     conversation.updatedAt = Date.now();
