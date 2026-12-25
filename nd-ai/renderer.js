@@ -898,3 +898,33 @@ if (updateButton) {
 
 
 (function(){var el=document.getElementById("ndCinematic");if(!el)return;var nav=navigator||{};var conn=nav.connection||nav.mozConnection||nav.webkitConnection;var type=conn&&conn.effectiveType||"";var low=!!(conn&&conn.saveData)||/^(slow-2g|2g)$/.test(type)||!!(nav.deviceMemory&&nav.deviceMemory<=2)||!!(nav.hardwareConcurrency&&nav.hardwareConcurrency<=2);if(low)el.classList.add("nd-lite");var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;var duration=reduced?450:(low?1250:2450);window.setTimeout(function(){el.classList.add("is-exiting");window.setTimeout(function(){el.remove()},680)},duration)})();
+
+
+/* Persistent appearance preferences: theme and custom accent are local to this device. */
+(function initThemeControls(){
+  const root=document.documentElement;
+  const themeSelect=$("themeSelect");
+  const accentPicker=$("accentColor");
+  if(!themeSelect||!accentPicker)return;
+  const allowedThemes=["dark","light","midnight","matrix"];
+  let savedTheme="dark",savedAccent="";
+  try{savedTheme=localStorage.getItem("nd-ai-theme-v1")||"dark";savedAccent=localStorage.getItem("nd-ai-accent-v1")||"";}catch(_){}
+  if(!allowedThemes.includes(savedTheme))savedTheme="dark";
+  function applyTheme(theme){
+    const next=allowedThemes.includes(theme)?theme:"dark";
+    root.dataset.theme=next;
+    themeSelect.value=next;
+    try{localStorage.setItem("nd-ai-theme-v1",next);}catch(_){}
+  }
+  function applyAccent(value){
+    const valid=/^#[0-9a-f]{6}$/i.test(value);
+    const accent=valid?value:(root.dataset.theme==="matrix"?"#39e875":"#7666ff");
+    root.style.setProperty("--user-accent",accent);
+    accentPicker.value=accent;
+    try{if(valid)localStorage.setItem("nd-ai-accent-v1",accent);else localStorage.removeItem("nd-ai-accent-v1");}catch(_){}
+  }
+  applyTheme(savedTheme);
+  applyAccent(savedAccent);
+  themeSelect.addEventListener("change",()=>{applyTheme(themeSelect.value);if(themeSelect.value==="matrix"&&!savedAccent)applyAccent("#39e875");});
+  accentPicker.addEventListener("input",()=>applyAccent(accentPicker.value));
+})();
