@@ -230,3 +230,12 @@ body{background:var(--bg-color);color:var(--text-color)}
 .sketch-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}.sketch-tools label{display:flex;align-items:center;gap:8px;font-size:12px}
 #sketchGeneratedImage{max-width:100%;height:auto;border-radius:12px}
 @media(max-width:720px){.sketch-panel{padding:13px}.study-quiz{padding:12px}}
+
+
+/* ND AI chat code preview controls */
+.inline-preview-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.inline-preview-controls .primary{width:auto;margin:0;padding:9px 15px;font-size:12px}
+.inline-code-frame[hidden]{display:none}
+.inline-code-frame{height:380px;background:#fff}
+.message.assistant{line-height:1.72}
+@media(max-width:720px){.inline-code-frame{height:300px}}
