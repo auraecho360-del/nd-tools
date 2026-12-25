@@ -25,3 +25,41 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --config nd-ai/wrangler.toml
+
+      - name: Verify ND AI Worker endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKER_URL="https://nd-tools2.auraecho360.workers.dev"
+
+          echo "Checking Worker health endpoint..."
+          HEALTH_STATUS="$(curl -sS -o /tmp/nd-ai-health.json -w "%{http_code}" "$WORKER_URL/")"
+          cat /tmp/nd-ai-health.json
+          if [ "$HEALTH_STATUS" != "200" ]; then
+            echo "Health check failed with HTTP $HEALTH_STATUS"
+            exit 1
+          fi
+
+          echo "Checking /chat route without invoking the AI model..."
+          CHAT_STATUS="$(curl -sS -o /tmp/nd-ai-chat-route.json -w "%{http_code}" \
+            -X POST "$WORKER_URL/chat" \
+            -H "Content-Type: application/json" \
+            --data '{"messages":[]}')"
+          cat /tmp/nd-ai-chat-route.json
+          if [ "$CHAT_STATUS" != "400" ]; then
+            echo "Expected HTTP 400 from chat validation, received HTTP $CHAT_STATUS"
+            exit 1
+          fi
+
+          echo "Checking /api/chat alias without invoking the AI model..."
+          API_CHAT_STATUS="$(curl -sS -o /tmp/nd-ai-api-chat-route.json -w "%{http_code}" \
+            -X POST "$WORKER_URL/api/chat" \
+            -H "Content-Type: application/json" \
+            --data '{"messages":[]}')"
+          cat /tmp/nd-ai-api-chat-route.json
+          if [ "$API_CHAT_STATUS" != "400" ]; then
+            echo "Expected HTTP 400 from /api/chat validation, received HTTP $API_CHAT_STATUS"
+            exit 1
+          fi
+
+          echo "ND AI Worker route checks passed."
