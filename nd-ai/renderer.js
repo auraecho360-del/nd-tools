@@ -2,14 +2,26 @@ const $ = (id) => document.getElementById(id);
 
 const ND_AI_API = "https://nd-tools2.auraecho360.workers.dev";
 async function ndAiRequest(route, payload, method = "POST") {
-  const response = await fetch(ND_AI_API + route, {
-    method,
-    headers: method === "GET" ? {} : { "Content-Type": "application/json" },
-    ...(method === "GET" ? {} : { body: JSON.stringify(payload || {}) })
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "ND AI service error (" + response.status + ").");
-  return data;
+  const candidates = route === "/chat" ? ["/chat", "/api/chat", "/"] : [route];
+  let lastError = null;
+  for (const candidate of candidates) {
+    const response = await fetch(ND_AI_API + candidate, {
+      method,
+      headers: method === "GET" ? {} : { "Content-Type": "application/json" },
+      ...(method === "GET" ? {} : { body: JSON.stringify(payload || {}) })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 404 && candidate !== candidates[candidates.length - 1]) {
+      lastError = new Error(data.error || "ND AI route not found at " + candidate);
+      continue;
+    }
+    if (!response.ok) {
+      const detail = data.error || "ND AI service error";
+      throw new Error(detail + " (HTTP " + response.status + ", " + candidate + ")");
+    }
+    return data;
+  }
+  throw lastError || new Error("ND AI chat endpoint was not found.");
 }
 async function ndChat(messages, memory) {
   if (window.ndAI?.chat) return window.ndAI.chat(messages, memory);
