@@ -55,4 +55,32 @@ jobs:
             echo
           done
 
-          echo "Live route diagnosis completed."
+          echo "Checking image-understanding route without invoking the AI model..."
+          VISION_STATUS="$(curl -sS -o /tmp/nd-ai-vision.json -w "%{http_code}" \
+            -X POST "$WORKER_URL/api/vision" \
+            -H "Content-Type: application/json" \
+            --data '{"image":"invalid"}')"
+          echo "POST /api/vision -> HTTP $VISION_STATUS"
+          cat /tmp/nd-ai-vision.json
+          if [ "$VISION_STATUS" != "400" ]; then
+            echo "Expected HTTP 400 from vision validation, received HTTP $VISION_STATUS"
+            exit 1
+          fi
+
+          echo "Running one minimal live chat inference test..."
+          CHAT_LIVE_STATUS="$(curl -sS -o /tmp/nd-ai-live-chat.json -w "%{http_code}" \
+            -X POST "$WORKER_URL/api/chat" \
+            -H "Content-Type: application/json" \
+            --data '{"messages":[{"role":"user","content":"Reply with exactly: ND AI test passed."}]}')"
+          echo "POST /api/chat with valid message -> HTTP $CHAT_LIVE_STATUS"
+          cat /tmp/nd-ai-live-chat.json
+          if [ "$CHAT_LIVE_STATUS" != "200" ]; then
+            echo "Live AI chat request failed with HTTP $CHAT_LIVE_STATUS"
+            exit 1
+          fi
+          if ! grep -Eq '"response"[[:space:]]*:[[:space:]]*".+"' /tmp/nd-ai-live-chat.json; then
+            echo "Live chat response was missing or empty."
+            exit 1
+          fi
+
+          echo "ND AI live endpoints and chat inference passed."
