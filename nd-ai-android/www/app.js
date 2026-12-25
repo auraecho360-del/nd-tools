@@ -45,7 +45,55 @@ const $=id=>document.getElementById(id);const history=[];
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===b.dataset.page));}));
 async function api(path,body){const r=await fetch(API+path,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"ND AI service error ("+r.status+")");return d;}
 api("/health").then(()=> $("status").textContent="● Connected").catch(()=> $("status").textContent="● Service unavailable");
-function message(role,text){const el=document.createElement("div");el.className="message "+role;el.textContent=text;$("messages").append(el);el.scrollIntoView({block:"nearest"});return el;}
+function buildPreviewDocument(answer){
+  if(typeof answer!=="string")return null;
+  const re=/\x60{3}([^\r\n]*)\r?\n?([\s\S]*?)\x60{3}/g;
+  const blocks=[...answer.matchAll(re)].map(m=>({lang:(m[1]||"").trim().toLowerCase().split(/\s+/)[0],code:m[2].replace(/^\r?\n|\r?\n$/g,"")}));
+  if(!blocks.length)return null;
+  const html=blocks.find(b=>["html","htm","html5","xhtml"].includes(b.lang))||blocks.find(b=>/<!doctype\s+html|<html[\s>]|<body[\s>]/i.test(b.code));
+  if(!html)return null;
+  let page=html.code;
+  const cssBlock=blocks.find(b=>b.lang==="css"),jsBlock=blocks.find(b=>["js","javascript"].includes(b.lang));
+  if(cssBlock&&!/<style[\s>]/i.test(page)){const style="<style>"+cssBlock.code.replace(/<\/style/gi,"<\\/style")+"</style>";page=/<\/head>/i.test(page)?page.replace(/<\/head>/i,style+"</head>"):style+page;}
+  if(jsBlock&&!/<script[\s>]/i.test(page)){const script="<script>"+jsBlock.code.replace(/<\/script/gi,"<\\/script")+"</script>";page=/<\/body>/i.test(page)?page.replace(/<\/body>/i,script+"</body>"):page+script;}
+  const policy='<meta http-equiv="Content-Security-Policy" content="default-src data: blob:; img-src data: blob: https:; media-src data: blob: https:; font-src data: blob: https:; style-src \'unsafe-inline\' data: blob: https:; script-src \'unsafe-inline\' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; connect-src \'none\'; form-action \'none\'; base-uri \'none\'">';
+  if(/<head[^>]*>/i.test(page)){if(!/Content-Security-Policy/i.test(page))page=page.replace(/<head[^>]*>/i,t=>t+policy);}
+  else page="<!doctype html><html><head>"+policy+"</head><body>"+page+"</body></html>";
+  return page;
+}
+function openPreview(page,button){
+  const overlay=document.createElement("div");overlay.className="nd-preview-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
+  const dialog=document.createElement("section");dialog.className="nd-preview-dialog";
+  const bar=document.createElement("header");bar.className="nd-preview-topbar";
+  const title=document.createElement("strong");title.textContent="ND AI · Live Preview";
+  const actions=document.createElement("div");actions.className="nd-preview-actions";
+  const run=document.createElement("button");run.type="button";run.textContent="↻ Run again";
+  const closeButton=document.createElement("button");closeButton.type="button";closeButton.textContent="✕ Close";closeButton.className="nd-preview-close";
+  const frame=document.createElement("iframe");frame.className="nd-preview-popup-frame";frame.title="Interactive game preview";frame.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-pointer-lock");frame.setAttribute("referrerpolicy","no-referrer");frame.allow="autoplay; fullscreen";frame.srcdoc=page;
+  const close=()=>{overlay.remove();document.removeEventListener("keydown",onKey);button?.focus();};const onKey=e=>{if(e.key==="Escape")close();};
+  closeButton.addEventListener("click",close);run.addEventListener("click",()=>{frame.srcdoc=page;});overlay.addEventListener("click",e=>{if(e.target===overlay)close();});document.addEventListener("keydown",onKey);
+  actions.append(run,closeButton);bar.append(title,actions);const hint=document.createElement("div");hint.className="nd-preview-hint";hint.textContent="Play the game inside this window. External network requests are restricted for safety.";
+  dialog.append(bar,frame,hint);overlay.append(dialog);document.body.append(overlay);closeButton.focus();
+}
+function message(role,text){
+  const el=document.createElement("div");el.className="message "+role;
+  if(role==="assistant"){
+    const re=/\x60{3}([^\r\n]*)\r?\n?([\s\S]*?)\x60{3}/g;let cursor=0,match;
+    while((match=re.exec(text))!==null){
+      if(match.index>cursor){const p=document.createElement("div");p.textContent=text.slice(cursor,match.index).trim();el.append(p);}
+      const lang=(match[1]||"code").trim().split(/\s+/)[0]||"code";const code=match[2].replace(/^\r?\n|\r?\n$/g,"");
+      const section=document.createElement("section");section.className="assistant-code-block";
+      const label=document.createElement("div");label.className="assistant-code-label";label.textContent=lang.toUpperCase();
+      const pre=document.createElement("pre"),codeEl=document.createElement("code");codeEl.textContent=code;pre.append(codeEl);section.append(label,pre);el.append(section);cursor=re.lastIndex;
+    }
+    if(cursor<text.length||!el.childNodes.length){const p=document.createElement("div");p.textContent=text.slice(cursor).trim();if(p.textContent)el.append(p);}
+    const page=buildPreviewDocument(text);
+    if(page){const panel=document.createElement("section");panel.className="inline-code-preview";const heading=document.createElement("strong");heading.textContent="LIVE CODE PREVIEW";
+      const button=document.createElement("button");button.type="button";button.className="preview-button";button.textContent="▶ Preview";button.addEventListener("click",()=>openPreview(page,button));
+      panel.append(heading,button);el.append(panel);}
+  }else el.textContent=text;
+  $("messages").append(el);el.scrollIntoView({block:"nearest"});return el;
+}
 $("chatForm").addEventListener("submit",async e=>{e.preventDefault();const text=$("chatInput").value.trim();if(!text)return;$("chatInput").value="";message("user",text);history.push({role:"user",content:text});const wait=message("assistant","Thinking…");$("chatInput").disabled=true;try{const d=await api("/chat",{messages:history.slice(-12)});const answer=d.response||"No response received.";wait.textContent=answer;history.push({role:"assistant",content:answer});}catch(err){wait.textContent="Error: "+err.message;history.pop();}finally{$("chatInput").disabled=false;$("chatInput").focus();}});
 $("makeImage").addEventListener("click",async()=>{const prompt=$("imagePrompt").value.trim();$("imageError").textContent="";$("imageResult").hidden=true;if(!prompt){$("imageError").textContent="Enter an image description.";return;}const b=$("makeImage");b.disabled=true;b.textContent="Generating…";try{const d=await api("/generate",{prompt});$("generatedImage").src=d.image;$("saveImage").href=d.image;$("imageResult").hidden=false;}catch(e){$("imageError").textContent=e.message;}finally{b.disabled=false;b.textContent="Generate Image";}});
 $("makeVideo").addEventListener("click",async()=>{const prompt=$("videoPrompt").value.trim();$("videoError").textContent="";$("videoResult").hidden=true;if(!prompt){$("videoError").textContent="Enter a video description.";return;}const b=$("makeVideo");b.disabled=true;b.textContent="Submitting…";try{const task=await api("/video/create",{prompt,seconds:$("videoDuration").value,aspect_ratio:$("videoRatio").value});let url=task.video_data||task.video_url||null;if(!url&&task.video_id){b.textContent="Generating…";for(let i=0;i<90;i++){await new Promise(r=>setTimeout(r,10000));const s=await api("/video/status?video_id="+encodeURIComponent(task.video_id));if(s.video_data||s.video_url){url=s.video_data||s.video_url;break;}if(["failed","error"].includes(String(s.status).toLowerCase()))throw Error("Pollinations could not complete this video.");}}if(!url)throw Error("Video is taking longer than expected.");$("generatedVideo").src=url;$("saveVideo").href=url;$("videoResult").hidden=false;}catch(e){$("videoError").textContent=e.message;}finally{b.disabled=false;b.textContent="Generate Video";}});
