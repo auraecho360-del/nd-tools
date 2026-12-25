@@ -172,7 +172,7 @@ function buildInlineCodePreview(answer) {
     page = page.includes("</head>") ? page.replace("</head>", style + "</head>") : style + page;
   }
   if (jsBlock) {
-    const script = "<script>" + jsBlock[2].replace(/<\/script/gi, "<\\/script") + "<\\/script>";
+    const script = "<script>" + jsBlock[2].replace(/<\/script/gi, "<\\/script") + "</script>";
     page = page.includes("</body>") ? page.replace("</body>", script + "</body>") : page + script;
   }
   const policy = '<meta http-equiv="Content-Security-Policy" content="default-src data: blob:; img-src data: blob:; style-src \'unsafe-inline\' data:; script-src \'unsafe-inline\' blob:; connect-src \'none\'; form-action \'none\'; base-uri \'none\'">';
