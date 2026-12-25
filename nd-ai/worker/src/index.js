@@ -30,11 +30,17 @@ export default {
 
     const url = new URL(request.url);
     const route = url.pathname.replace(/\/+$/, "") || "/";
+    const routeParts = route.split("/").filter(Boolean);
+    const routeTail = routeParts.slice(-2).join("/");
     if ((route === "/" || route === "/health" || route === "/api/health") && request.method === "GET") {
       return json({ ok: true, service: "ND AI API", model: MODEL });
     }
 
-    if ((route === "/chat" || route === "/api/chat") && request.method === "POST") {
+    // Accept common chat endpoint variants so stale clients or alternate API prefixes
+    // do not fall through to the generic 404 handler.
+    const isChatPath = route === "/" || route === "/api" ||
+      routeTail === "chat" || route.endsWith("/chat/completions");
+    if (isChatPath && request.method === "POST") {
       if (!env.AI) return json({ error: "Cloudflare Workers AI binding is missing. Configure the AI binding." }, 503);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Please send valid JSON." }, 400); }
@@ -230,6 +236,9 @@ export default {
       }
     }
 
-    return json({ error: "Not found." }, 404);
+    return json({
+      error: "Not found.",
+      diagnostic: { method: request.method, path: url.pathname, service: "nd-tools2" }
+    }, 404);
   }
 };
