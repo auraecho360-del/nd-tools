@@ -1,15 +1,27 @@
 const $ = (id) => document.getElementById(id);
 
 const ND_AI_API = "https://nd-tools2.auraecho360.workers.dev";
+let webSearchEnabled = false;
+let pendingFileContext = "";
+let pendingFileName = "";
+let pendingImageData = "";
+let pendingImageName = "";
+
 async function ndAiRequest(route, payload, method = "POST") {
-  const candidates = route === "/chat" ? ["/chat", "/api/chat", "/"] : [route];
+  // Never fall back to POST /: the root is a health endpoint, not a chat API.
+  const candidates = route === "/chat" || route === "/api/chat" ? ["/api/chat", "/chat"] : [route];
   let lastError = null;
   for (const candidate of candidates) {
-    const response = await fetch(ND_AI_API + candidate, {
-      method,
-      headers: method === "GET" ? {} : { "Content-Type": "application/json" },
-      ...(method === "GET" ? {} : { body: JSON.stringify(payload || {}) })
-    });
+    let response;
+    try {
+      response = await fetch(ND_AI_API + candidate, {
+        method,
+        headers: method === "GET" ? {} : { "Content-Type": "application/json" },
+        ...(method === "GET" ? {} : { body: JSON.stringify(payload || {}) })
+      });
+    } catch (error) {
+      throw new Error("Could not connect to ND AI. Check your internet connection and try again.");
+    }
     const data = await response.json().catch(() => ({}));
     if (response.status === 404 && candidate !== candidates[candidates.length - 1]) {
       lastError = new Error(data.error || "ND AI route not found at " + candidate);
@@ -23,24 +35,34 @@ async function ndAiRequest(route, payload, method = "POST") {
   }
   throw lastError || new Error("ND AI chat endpoint was not found.");
 }
-async function ndChat(messages, memory) {
-  if (window.ndAI?.chat) return window.ndAI.chat(messages, memory);
-  return ndAiRequest("/chat", { messages, memory: memory || "" });
+async function ndChat(messages, memory, options = {}) {
+  if (window.ndAI?.isDesktop === true && window.ndAI?.chat) {
+    return window.ndAI.chat(messages, memory);
+  }
+  return ndAiRequest("/api/chat", {
+    messages,
+    memory: memory || "",
+    web_search: options.webSearch === true,
+    file_context: options.fileContext || ""
+  });
+}
+async function ndVision(messages, prompt, image) {
+  return ndAiRequest("/api/vision", { messages, prompt, image });
 }
 async function ndGenerateImage(prompt) {
-  if (window.ndAI?.generateImage) return window.ndAI.generateImage(prompt);
+  if (window.ndAI?.isDesktop === true && window.ndAI?.generateImage) return window.ndAI.generateImage(prompt);
   return ndAiRequest("/generate", { prompt });
 }
 async function ndCreateVideo(payload) {
-  if (window.ndAI?.createVideo) return window.ndAI.createVideo(payload);
+  if (window.ndAI?.isDesktop === true && window.ndAI?.createVideo) return window.ndAI.createVideo(payload);
   return ndAiRequest("/video/create", payload);
 }
 async function ndVideoStatus(videoId) {
-  if (window.ndAI?.getVideoStatus) return window.ndAI.getVideoStatus(videoId);
+  if (window.ndAI?.isDesktop === true && window.ndAI?.getVideoStatus) return window.ndAI.getVideoStatus(videoId);
   return ndAiRequest("/video/status?video_id=" + encodeURIComponent(videoId), null, "GET");
 }
 
-const pages = { chat: $("chatPage"), image: $("imagePage"), video: $("videoPage"), about: $("aboutPage") };
+const pages = { chat: $("chatPage"), image: $("imagePage"), video: $("videoPage"), studio: $("studioPage"), tasks: $("tasksPage"), about: $("aboutPage") };
 document.querySelectorAll(".nav").forEach(button => button.addEventListener("click", () => {
   document.querySelectorAll(".nav").forEach(item => item.classList.toggle("active", item === button));
   Object.entries(pages).forEach(([key, page]) => page.classList.toggle("active", key === button.dataset.page));
@@ -155,6 +177,246 @@ function savePersonalMemory() {
   } catch (_) { $("memoryStatus").textContent = "Could not save memory on this device."; }
 }
 $("memoryInput").value = getPersonalMemory();
+
+function setAttachmentStatus(message) {
+  const node = $("attachmentStatus");
+  if (node) node.textContent = message;
+}
+
+$("webSearchToggle").addEventListener("click", () => {
+  webSearchEnabled = !webSearchEnabled;
+  $("webSearchToggle").setAttribute("aria-pressed", String(webSearchEnabled));
+  $("webSearchToggle").textContent = "Live Web Search: " + (webSearchEnabled ? "On" : "Off");
+  $("webSearchToggle").classList.toggle("selected", webSearchEnabled);
+  setAttachmentStatus(webSearchEnabled
+    ? "Live search is ON. It may use Cloudflare AI Gateway credits or your connected search-provider key."
+    : "Live search is OFF. Files and images are sent only when you submit a message.");
+});
+
+$("attachFile").addEventListener("click", () => $("fileInput").click());
+$("fileInput").addEventListener("change", async () => {
+  const file = $("fileInput").files?.[0];
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) {
+    setAttachmentStatus("File is too large. Please choose a file smaller than 10 MB.");
+    $("fileInput").value = "";
+    return;
+  }
+  setAttachmentStatus("Reading " + file.name + "…");
+  try {
+    let extracted = "";
+    const extension = file.name.split(".").pop().toLowerCase();
+    if (extension === "pdf") {
+      if (!window.pdfjsLib) throw new Error("The PDF reader library did not load. Check your internet connection and try again.");
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+      if (pdf.numPages > 40) throw new Error("Please choose a PDF with no more than 40 pages.");
+      const pagesText = [];
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+        pagesText.push(content.items.map(item => item.str || "").join(" "));
+      }
+      extracted = pagesText.join("\n\n");
+    } else if (extension === "docx") {
+      if (!window.mammoth) throw new Error("The Word document reader did not load. Check your internet connection and try again.");
+      const result = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+      extracted = result.value || "";
+    } else if (["txt","md","csv","json","js","html","css","py","xml","log","yaml","yml"].includes(extension)) {
+      extracted = await file.text();
+    } else {
+      throw new Error("This file type is not supported. Attach PDF, DOCX, TXT, MD, CSV, JSON or a code/text file.");
+    }
+    if (!extracted.trim()) throw new Error("No readable text was found in this file.");
+    pendingFileContext = extracted.slice(0, 50000);
+    pendingFileName = file.name;
+    setAttachmentStatus("Attached: " + file.name + (extracted.length > 50000 ? " (first 50,000 characters only)" : "") + ". Add your question and press Send.");
+  } catch (error) {
+    pendingFileContext = "";
+    pendingFileName = "";
+    setAttachmentStatus(error.message || "Could not read this file.");
+  } finally {
+    $("fileInput").value = "";
+  }
+});
+
+$("attachImage").addEventListener("click", () => $("imageInput").click());
+$("imageInput").addEventListener("change", async () => {
+  const file = $("imageInput").files?.[0];
+  if (!file) return;
+  if (!["image/png","image/jpeg","image/webp"].includes(file.type)) {
+    setAttachmentStatus("Please choose a PNG, JPEG or WebP image.");
+    $("imageInput").value = "";
+    return;
+  }
+  if (file.size > 4 * 1024 * 1024) {
+    setAttachmentStatus("Image is too large. Please choose an image smaller than 4 MB.");
+    $("imageInput").value = "";
+    return;
+  }
+  try {
+    pendingImageData = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("Could not read this image."));
+      reader.readAsDataURL(file);
+    });
+    pendingImageName = file.name;
+    setAttachmentStatus("Image attached: " + file.name + ". Add a question and press Send to ask ND AI about it.");
+  } catch (error) {
+    pendingImageData = "";
+    pendingImageName = "";
+    setAttachmentStatus(error.message);
+  } finally {
+    $("imageInput").value = "";
+  }
+});
+
+$("voiceInput").addEventListener("click", () => {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    setAttachmentStatus("Voice typing is not supported in this browser. Try the latest Chrome version.");
+    return;
+  }
+  const recognition = new SpeechRecognition();
+  recognition.lang = "si-LK";
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+  $("voiceInput").disabled = true;
+  $("voiceInput").textContent = "Listening…";
+  recognition.onresult = event => {
+    const transcript = event.results?.[0]?.[0]?.transcript || "";
+    $("chatInput").value = ($("chatInput").value + " " + transcript).trim();
+    $("chatInput").focus();
+  };
+  recognition.onerror = () => setAttachmentStatus("Voice input could not start. Check microphone permission and try again.");
+  recognition.onend = () => {
+    $("voiceInput").disabled = false;
+    $("voiceInput").textContent = "Voice Input";
+  };
+  try { recognition.start(); } catch (_) {
+    $("voiceInput").disabled = false;
+    $("voiceInput").textContent = "Voice Input";
+    setAttachmentStatus("Voice input is already active or unavailable.");
+  }
+});
+
+$("speakLatest").addEventListener("click", () => {
+  const conversation = currentConversation();
+  const answer = conversation?.messages?.slice().reverse().find(message => message.role === "assistant")?.content;
+  if (!answer) {
+    setAttachmentStatus("There is no AI answer to read yet.");
+    return;
+  }
+  if (!("speechSynthesis" in window)) {
+    setAttachmentStatus("Speech playback is not supported in this browser.");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(answer);
+  utterance.lang = /[\u0D80-\u0DFF]/.test(answer) ? "si-LK" : "en-US";
+  window.speechSynthesis.speak(utterance);
+});
+
+function addSourceLinks(parent, sources) {
+  if (!Array.isArray(sources) || !sources.length) return;
+  const wrap = document.createElement("div");
+  wrap.className = "source-list";
+  const heading = document.createElement("strong");
+  heading.textContent = "Sources";
+  wrap.appendChild(heading);
+  sources.forEach((source, index) => {
+    const link = document.createElement("a");
+    link.href = source.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "[" + (index + 1) + "] " + (source.title || source.url);
+    wrap.appendChild(link);
+  });
+  parent.appendChild(wrap);
+}
+
+$("loadLastCode").addEventListener("click", () => {
+  const conversation = currentConversation();
+  const latest = conversation?.messages?.slice().reverse().find(message => message.role === "assistant")?.content || "";
+  const match = latest.match(/```(html|css|js|javascript|json|text)?\s*([\s\S]*?)```/i);
+  if (!match) {
+    setAttachmentStatus("No fenced code block was found in the latest ND AI answer. Ask ND AI to return code inside a code block.");
+    return;
+  }
+  const type = (match[1] || "html").toLowerCase();
+  $("codeLanguage").value = type === "js" ? "javascript" : (["html","css","javascript","json","text"].includes(type) ? type : "text");
+  $("codeEditor").value = match[2].trim();
+  setAttachmentStatus("Latest AI code loaded into Code Studio.");
+});
+
+$("previewCode").addEventListener("click", () => {
+  const source = $("codeEditor").value;
+  const type = $("codeLanguage").value;
+  let documentContent = source;
+  if (type === "css") documentContent = "<!doctype html><html><head><style>" + source + "</style></head><body><h2>CSS Preview</h2><p>Preview content</p></body></html>";
+  else if (type === "javascript") documentContent = "<!doctype html><html><body><pre id='output'></pre><script>try{document.getElementById('output').textContent=(function(){ " + source.replace(/<\/script/gi,"<\\/script") + " })()}catch(e){document.getElementById('output').textContent=e.message}</script></body></html>";
+  else if (type === "json") {
+    try { documentContent = "<!doctype html><html><body><pre>" + JSON.stringify(JSON.parse(source), null, 2).replace(/[&<>]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[ch])) + "</pre></body></html>"; }
+    catch (error) { setAttachmentStatus("JSON error: " + error.message); return; }
+  } else if (type === "text") documentContent = "<!doctype html><html><body><pre>" + source.replace(/[&<>]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[ch])) + "</pre></body></html>";
+  $("codePreview").srcdoc = documentContent;
+  setAttachmentStatus("Code preview updated in the isolated preview frame.");
+});
+
+$("downloadCode").addEventListener("click", () => {
+  const code = $("codeEditor").value;
+  if (!code.trim()) { setAttachmentStatus("There is no code to download."); return; }
+  const extension = { html: "html", css: "css", javascript: "js", json: "json", text: "txt" }[$("codeLanguage").value] || "txt";
+  const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "nd-ai-code." + extension;
+  anchor.click();
+  URL.revokeObjectURL(url);
+});
+
+$("createTaskPlan").addEventListener("click", async () => {
+  const prompt = $("taskPrompt").value.trim();
+  if (!prompt) { $("taskError").textContent = "Please describe what you would like to plan."; return; }
+  $("taskError").textContent = "Creating your plan…";
+  $("taskPlan").hidden = true;
+  $("createTaskPlan").disabled = true;
+  try {
+    const result = await ndChat([{ role: "user", content: "Create a safe, practical step-by-step plan for this goal. Give 5 to 10 short numbered steps, include any prerequisites, and clearly mark steps that need adult or professional approval. Do not claim to perform actions. Goal: " + prompt }], getPersonalMemory());
+    const answer = result.response || result.result || "";
+    const lines = answer.split("\n").map(line => line.trim()).filter(Boolean);
+    const taskLines = lines.filter(line => /^(\d+[.)]|[-*]|\[[ xX]\])\s+/.test(line));
+    const items = taskLines.length ? taskLines : lines.filter(line => line.length > 12);
+    const panel = $("taskPlan");
+    panel.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = "Your Plan";
+    panel.appendChild(heading);
+    items.slice(0, 15).forEach(line => {
+      const label = document.createElement("label");
+      label.className = "task-item";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      const span = document.createElement("span");
+      span.textContent = line.replace(/^(\d+[.)]|[-*]|\[[ xX]\])\s+/, "");
+      label.append(checkbox, span);
+      panel.appendChild(label);
+    });
+    if (!items.length) {
+      const p = document.createElement("p");
+      p.textContent = answer || "ND AI did not return a plan. Please try again.";
+      panel.appendChild(p);
+    }
+    $("taskPlan").hidden = false;
+    $("taskError").textContent = "";
+  } catch (error) {
+    $("taskError").textContent = error.message || "Could not create a task plan.";
+  } finally {
+    $("createTaskPlan").disabled = false;
+  }
+});
 $("memoryToggle").addEventListener("click", () => {
   $("memoryPanel").hidden = !$("memoryPanel").hidden;
   $("memoryToggle").classList.toggle("selected", !$("memoryPanel").hidden);
@@ -180,11 +442,12 @@ $("chatForm").addEventListener("submit", async event => {
   event.preventDefault();
   if (isSending) return;
   const text = $("chatInput").value.trim();
-  if (!text) return;
+  if (!text && !pendingFileContext && !pendingImageData) return;
   let conversation = currentConversation();
   if (!conversation) { makeConversation(); conversation = currentConversation(); }
+  const displayText = text || (pendingImageData ? "Please describe the attached image." : "Please read and summarize the attached file.");
   $("chatInput").value = "";
-  conversation.messages.push({ role: "user", content: text });
+  conversation.messages.push({ role: "user", content: displayText });
   if (conversation.title === "New chat") {
     conversation.title = text.length > 34 ? text.slice(0, 34) + "…" : text;
   }
@@ -209,9 +472,30 @@ $("chatForm").addEventListener("submit", async event => {
       answer = /[a-z]/i.test(text) && !/[\u0D80-\u0DFF]/.test(text)
         ? "ND AI does not share private source code, internal implementation details, or information about its underlying AI providers and models."
         : "ND AI හි පෞද්ගලික source code, අභ්‍යන්තර තාක්ෂණික විස්තර හෝ භාවිතා කරන AI සේවා/මාදිලි පිළිබඳ තොරතුරු ප්‍රසිද්ධ කරන්නේ නැහැ.";
+    } else if (pendingImageData) {
+      const prompt = text || "Please describe this image and explain any visible text.";
+      const contextPrompt = pendingFileContext
+        ? prompt + "\n\nAttached document (" + pendingFileName + "):\n" + pendingFileContext.slice(0, 20000)
+        : prompt;
+      const result = await ndVision(messages, contextPrompt, pendingImageData);
+      answer = result.response || "ND AI could not read the image.";
+      pendingFileContext = "";
+      pendingFileName = "";
+      pendingImageData = "";
+      pendingImageName = "";
+      setAttachmentStatus("Image analysis completed. Attach another file or image when needed.");
     } else {
-      const result = await ndChat(messages, getPersonalMemory());
+      const result = await ndChat(messages, getPersonalMemory(), {
+        webSearch: webSearchEnabled,
+        fileContext: pendingFileContext ? "Attached file: " + pendingFileName + "\n\n" + pendingFileContext : ""
+      });
       answer = result.response || result.result || "The AI returned an empty response.";
+      addSourceLinks(pending, result.sources);
+      if (pendingFileContext) {
+        pendingFileContext = "";
+        pendingFileName = "";
+        setAttachmentStatus("File analysis completed. Attach another file when needed.");
+      }
     }
     pending.textContent = answer;
     conversation.messages.push({ role: "assistant", content: answer });
@@ -223,6 +507,7 @@ $("chatForm").addEventListener("submit", async event => {
     conversation.messages.pop();
     persistConversations();
     addMessage("assistant", "Error: " + (error.message || "Could not reach ND AI."));
+    if (pendingFileContext || pendingImageData) setAttachmentStatus("Attachment kept. Fix the error, then press Send again.");
   } finally {
     isSending = false;
     $("chatInput").disabled = false;
