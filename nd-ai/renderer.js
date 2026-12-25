@@ -156,10 +156,51 @@ function renderHistory() {
     list.appendChild(row);
   });
 }
+function buildInlineCodePreview(answer) {
+  if (typeof answer !== "string" || answer.length > 60000) return null;
+  const blocks = [...answer.matchAll(/```(html|css|js|javascript)\\s*([\\s\\S]*?)```/gi)];
+  if (!blocks.length) return null;
+  const htmlBlock = blocks.find(match => match[1].toLowerCase() === "html");
+  const cssBlock = blocks.find(match => match[1].toLowerCase() === "css");
+  const jsBlock = blocks.find(match => ["js", "javascript"].includes(match[1].toLowerCase()));
+  if (!htmlBlock && !cssBlock && !jsBlock) return null;
+  let page = htmlBlock ? htmlBlock[2] : "<!doctype html><html><head><meta charset=\"utf-8\"></head><body><main id=\"app\"></main></body></html>";
+  if (cssBlock) {
+    const style = "<style>" + cssBlock[2].replace(/<\\/style/gi, "<\\\\/style") + "</style>";
+    page = page.includes("</head>") ? page.replace("</head>", style + "</head>") : style + page;
+  }
+  if (jsBlock) {
+    const script = "<script>" + jsBlock[2].replace(/<\\/script/gi, "<\\\\/script") + "<\\/script>";
+    page = page.includes("</body>") ? page.replace("</body>", script + "</body>") : page + script;
+  }
+  const policy = '<meta http-equiv="Content-Security-Policy" content="default-src data: blob:; img-src data: blob:; style-src \'unsafe-inline\' data:; script-src \'unsafe-inline\' blob:; connect-src \'none\'; form-action \'none\'; base-uri \'none\'">';
+  if (/<head[^>]*>/i.test(page)) page = page.replace(/<head[^>]*>/i, match => match + policy);
+  else page = "<!doctype html><html><head>" + policy + "</head><body>" + page + "</body></html>";
+  return page;
+}
 function addMessage(role, text) {
   const node = document.createElement("div");
   node.className = "message " + role;
   node.textContent = text;
+  if (role === "assistant") {
+    const previewDocument = buildInlineCodePreview(text);
+    if (previewDocument) {
+      const panel = document.createElement("section");
+      panel.className = "inline-code-preview";
+      const heading = document.createElement("strong");
+      heading.textContent = "Live Code Preview";
+      const frame = document.createElement("iframe");
+      frame.className = "inline-code-frame";
+      frame.title = "Isolated live preview of AI-generated code";
+      frame.setAttribute("sandbox", "allow-scripts");
+      frame.setAttribute("referrerpolicy", "no-referrer");
+      frame.srcdoc = previewDocument;
+      const note = document.createElement("small");
+      note.textContent = "Runs in an isolated sandbox. Network access and access to ND AI data are blocked.";
+      panel.append(heading, frame, note);
+      node.appendChild(panel);
+    }
+  }
   $("chatLog").appendChild(node);
   $("chatLog").scrollTop = $("chatLog").scrollHeight;
   return node;
