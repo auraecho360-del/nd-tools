@@ -15,13 +15,25 @@ function assertAppSender(event) {
 }
 
 async function apiRequest(route, options = {}) {
-  const response = await fetch(API_BASE + route, {
-    ...options,
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) }
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "AI service error (" + response.status + ").");
-  return data;
+  const candidates = route === "/chat" ? ["/chat", "/api/chat", "/"] : [route];
+  let lastError = null;
+  for (const candidate of candidates) {
+    const response = await fetch(API_BASE + candidate, {
+      ...options,
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 404 && candidate !== candidates[candidates.length - 1]) {
+      lastError = new Error(data.error || "AI route not found at " + candidate);
+      continue;
+    }
+    if (!response.ok) {
+      const detail = data.error || "AI service error";
+      throw new Error(detail + " (HTTP " + response.status + ", " + candidate + ")");
+    }
+    return data;
+  }
+  throw lastError || new Error("ND AI chat endpoint was not found.");
 }
 
 function sendUpdateStatus(payload) {
