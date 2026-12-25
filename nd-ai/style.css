@@ -137,3 +137,31 @@ input *, textarea *, [contenteditable="true"] * {
 .creator-panel small,.about-footnote{color:#9eacc5;font-size:12px}
 .about-footnote{line-height:1.6;margin:17px 0 0}
 @media(max-width:600px){.about-grid{grid-template-columns:1fr}.about-card{margin:22px auto;padding:21px}}
+
+/* ND AI assistant suite */
+.chat-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 12px}
+.chat-toolbar .secondary{font-size:12px;padding:9px 12px}
+.chat-toolbar .secondary.selected{border-color:#6fe5ff;background:#183e61;color:#eafaff;box-shadow:0 0 18px #43cfff33}
+.attachment-status{margin:0 0 14px;padding:9px 12px;border:1px solid #344a70;border-radius:11px;background:#0c1426aa;color:#9eb4d6;font-size:11px;line-height:1.55}
+.source-list{display:flex;flex-direction:column;gap:5px;margin-top:12px;padding-top:9px;border-top:1px solid #52689066}
+.source-list strong{font-size:11px;color:#9fcaff}
+.source-list a{font-size:11px;color:#8deaff;text-decoration:none;overflow-wrap:anywhere}
+.source-list a:hover{text-decoration:underline}
+.studio-card,.task-card{max-width:980px;margin:28px auto;padding:28px}
+.studio-card h2,.task-card h2{margin-top:14px}
+.studio-actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.code-editor{width:100%;min-height:300px;margin:14px 0;padding:16px;border:1px solid #3a527b;border-radius:14px;background:#070e1d;color:#dceaff;font:13px/1.6 Consolas,Monaco,monospace;resize:vertical;white-space:pre;tab-size:2}
+.code-preview{display:block;width:100%;height:310px;border:1px solid #435a85;border-radius:14px;background:#fff;margin-top:12px}
+.task-plan{margin-top:20px;padding:17px;border:1px solid #3b5278;border-radius:15px;background:#0a1325}
+.task-plan h3{margin:0 0 12px;color:#d9eaff}
+.task-item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #2d3e60;color:#d2dff4;font-size:13px;line-height:1.5}
+.task-item:last-child{border-bottom:0}
+.task-item input{margin-top:3px;accent-color:#7c8dff}
+.task-item input:checked+span{text-decoration:line-through;color:#8697b8}
+@media(max-width:720px){
+  .chat-toolbar .secondary{flex:1 1 auto}
+  .studio-card,.task-card{padding:18px}
+  .studio-actions{width:100%}
+  .studio-actions button{flex:1 1 auto}
+  .code-preview{height:250px}
+}
