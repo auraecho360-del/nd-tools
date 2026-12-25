@@ -182,7 +182,7 @@ function buildInlineCodePreview(answer) {
     page = /<\/body>/i.test(page) ? page.replace(/<\/body>/i, script + "</body>") : page + script;
   }
 
-  const policy = '<meta http-equiv="Content-Security-Policy" content="default-src data: blob:; img-src data: blob:; media-src data: blob:; style-src \'unsafe-inline\' data: blob:; script-src \'unsafe-inline\' blob:; connect-src \'none\'; form-action \'none\'; base-uri \'none\'">';
+  const policy = '<meta http-equiv="Content-Security-Policy" content="default-src data: blob:; img-src data: blob: https:; media-src data: blob: https:; font-src data: blob: https:; style-src \'unsafe-inline\' data: blob: https:; script-src \'unsafe-inline\' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; connect-src \'none\'; form-action \'none\'; base-uri \'none\'">';
   if (/<head[^>]*>/i.test(page)) {
     if (!/Content-Security-Policy/i.test(page)) page = page.replace(/<head[^>]*>/i, tag => tag + policy);
   } else {
