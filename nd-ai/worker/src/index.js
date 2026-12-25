@@ -29,11 +29,12 @@ export default {
     }
 
     const url = new URL(request.url);
-    if (url.pathname === "/health" && request.method === "GET") {
+    const route = url.pathname.replace(/\\/+$/, "") || "/";
+    if ((route === "/" || route === "/health" || route === "/api/health") && request.method === "GET") {
       return json({ ok: true, service: "ND AI API", model: MODEL });
     }
 
-    if (url.pathname === "/chat" && request.method === "POST") {
+    if ((route === "/chat" || route === "/api/chat") && request.method === "POST") {
       if (!env.AI) return json({ error: "Cloudflare Workers AI binding is missing. Configure the AI binding." }, 503);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Please send valid JSON." }, 400); }
@@ -97,7 +98,7 @@ export default {
       }
     }
 
-    if (url.pathname === "/generate" && request.method === "POST") {
+    if ((route === "/generate" || route === "/api/generate") && request.method === "POST") {
       if (!env.AI) return json({ error: "ND AI image service is not configured." }, 503);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Please send valid JSON." }, 400); }
@@ -117,7 +118,7 @@ export default {
       }
     }
 
-    if (url.pathname === "/video/create" && request.method === "POST") {
+    if ((route === "/video/create" || route === "/api/video/create") && request.method === "POST") {
       const apiKey = env.POLLINATIONS_API_KEY;
       if (!apiKey) return json({ error: "Pollinations video is not configured. Add the Worker secret POLLINATIONS_API_KEY." }, 503);
       let body;
@@ -179,7 +180,7 @@ export default {
       }
     }
 
-    if (url.pathname === "/video/status" && request.method === "GET") {
+    if ((route === "/video/status" || route === "/api/video/status") && request.method === "GET") {
       const apiKey = env.POLLINATIONS_API_KEY;
       const videoId = url.searchParams.get("video_id");
       if (!apiKey) return json({ error: "Pollinations video is not configured." }, 503);
