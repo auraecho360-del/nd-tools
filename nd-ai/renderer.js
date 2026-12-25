@@ -446,6 +446,13 @@ if (activeConversationId) {
   makeConversation();
 }
 
+// Enter sends the message; Shift+Enter inserts a new line.
+$("chatInput").addEventListener("keydown", event => {
+  if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+  event.preventDefault();
+  if (!isSending && $("chatForm").requestSubmit) $("chatForm").requestSubmit();
+});
+
 $("chatForm").addEventListener("submit", async event => {
   event.preventDefault();
   if (isSending) return;
