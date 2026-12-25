@@ -466,8 +466,8 @@ $("chatForm").addEventListener("submit", async event => {
     let answer;
     if (creatorQuestion) {
       answer = /[a-z]/i.test(text) && !/[\u0D80-\u0DFF]/.test(text)
-        ? "ND AI was created by K.A Nethuja Dinsanda, the creator of ND TOOLS."
-        : "ND AI හි නිර්මාතෘ K.A Nethuja Dinsanda යි. ND TOOLS හි නිර්මාතෘවරයා ද ඔහුයි.";
+        ? "ND AI was created by ND TOOLS. The founder of ND TOOLS is Nethuja Dinsada."
+        : "ND AI නිර්මාණය කළේ ND TOOLS විසිනි. ND TOOLS හි නිර්මාතෘ Nethuja Dinsada යි.";
     } else if (internalsQuestion) {
       answer = /[a-z]/i.test(text) && !/[\u0D80-\u0DFF]/.test(text)
         ? "ND AI does not share private source code, internal implementation details, or information about its underlying AI providers and models."
