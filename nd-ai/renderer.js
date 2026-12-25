@@ -157,32 +157,42 @@ function renderHistory() {
   });
 }
 function buildInlineCodePreview(answer) {
-  if (typeof answer !== "string" || answer.length > 60000) return null;
-  const fence = String.fromCharCode(96).repeat(3);
-  const pattern = new RegExp(fence + "(html|css|js|javascript)\\s*([\\s\\S]*?)" + fence, "gi");
-  const blocks = [...answer.matchAll(pattern)];
+  if (typeof answer !== "string") return null;
+  const fencePattern = /(?:\x60{3})([^\r\n]*)\r?\n?([\s\S]*?)(?:\x60{3})/g;
+  const blocks = [...answer.matchAll(fencePattern)].map(match => ({
+    language: (match[1] || "").trim().toLowerCase().split(/\s+/)[0],
+    code: match[2].replace(/^\r?\n|\r?\n$/g, "")
+  }));
   if (!blocks.length) return null;
-  const htmlBlock = blocks.find(match => match[1].toLowerCase() === "html");
-  const cssBlock = blocks.find(match => match[1].toLowerCase() === "css");
-  const jsBlock = blocks.find(match => ["js", "javascript"].includes(match[1].toLowerCase()));
-  if (!htmlBlock && !cssBlock && !jsBlock) return null;
-  let page = htmlBlock ? htmlBlock[2] : "<!doctype html><html><head><meta charset=\"utf-8\"></head><body><main id=\"app\"></main></body></html>";
-  if (cssBlock) {
-    const style = "<style>" + cssBlock[2].replace(/<\/style/gi, "<\\/style") + "</style>";
-    page = page.includes("</head>") ? page.replace("</head>", style + "</head>") : style + page;
+
+  const htmlBlock = blocks.find(block => ["html", "htm", "html5", "xhtml"].includes(block.language))
+    || blocks.find(block => /<!doctype\s+html|<html[\s>]|<body[\s>]/i.test(block.code));
+  const cssBlock = blocks.find(block => block.language === "css");
+  const jsBlock = blocks.find(block => ["js", "javascript"].includes(block.language));
+
+  let page = htmlBlock ? htmlBlock.code :
+    "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body><main id=\"app\"></main></body></html>";
+
+  if (cssBlock && !/<style[\s>]/i.test(page)) {
+    const style = "<style>" + cssBlock.code.replace(/<\/style/gi, "<\\/style") + "</style>";
+    page = /<\/head>/i.test(page) ? page.replace(/<\/head>/i, style + "</head>") : style + page;
   }
-  if (jsBlock) {
-    const script = "<script>" + jsBlock[2].replace(/<\/script/gi, "<\\/script") + "</script>";
-    page = page.includes("</body>") ? page.replace("</body>", script + "</body>") : page + script;
+  if (jsBlock && !/<script[\s>]/i.test(page)) {
+    const script = "<script>" + jsBlock.code.replace(/<\/script/gi, "<\\/script") + "</script>";
+    page = /<\/body>/i.test(page) ? page.replace(/<\/body>/i, script + "</body>") : page + script;
   }
-  const policy = '<meta http-equiv="Content-Security-Policy" content="default-src data: blob:; img-src data: blob:; style-src \'unsafe-inline\' data:; script-src \'unsafe-inline\' blob:; connect-src \'none\'; form-action \'none\'; base-uri \'none\'">';
-  if (/<head[^>]*>/i.test(page)) page = page.replace(/<head[^>]*>/i, match => match + policy);
-  else page = "<!doctype html><html><head>" + policy + "</head><body>" + page + "</body></html>";
+
+  const policy = '<meta http-equiv="Content-Security-Policy" content="default-src data: blob:; img-src data: blob:; media-src data: blob:; style-src \'unsafe-inline\' data: blob:; script-src \'unsafe-inline\' blob:; connect-src \'none\'; form-action \'none\'; base-uri \'none\'">';
+  if (/<head[^>]*>/i.test(page)) {
+    if (!/Content-Security-Policy/i.test(page)) page = page.replace(/<head[^>]*>/i, tag => tag + policy);
+  } else {
+    page = "<!doctype html><html><head>" + policy + "</head><body>" + page + "</body></html>";
+  }
   return page;
 }
+
 function renderAssistantContent(node, answer) {
-  const fence = String.fromCharCode(96).repeat(3);
-  const pattern = new RegExp(fence + "([^\\n]*)\\n?([\\s\\S]*?)" + fence, "g");
+  const pattern = /(?:\x60{3})([^\r\n]*)\r?\n?([\s\S]*?)(?:\x60{3})/g;
   let cursor = 0;
   let match;
   while ((match = pattern.exec(answer)) !== null) {
@@ -192,8 +202,8 @@ function renderAssistantContent(node, answer) {
       paragraph.textContent = answer.slice(cursor, match.index).trim();
       if (paragraph.textContent) node.appendChild(paragraph);
     }
-    const language = (match[1] || "code").trim().split(/\\s+/)[0] || "code";
-    const codeText = match[2].replace(/^\\n|\\n$/g, "");
+    const language = (match[1] || "code").trim().split(/\s+/)[0] || "code";
+    const codeText = match[2].replace(/^\r?\n|\r?\n$/g, "");
     const block = document.createElement("section");
     block.className = "assistant-code-block";
     const toolbar = document.createElement("div");
@@ -209,7 +219,6 @@ function renderAssistantContent(node, answer) {
       try {
         await navigator.clipboard.writeText(codeText);
         copy.textContent = "Copied!";
-        window.setTimeout(() => { copy.textContent = "Copy code"; }, 1600);
       } catch (_) {
         const field = document.createElement("textarea");
         field.value = codeText;
@@ -220,8 +229,8 @@ function renderAssistantContent(node, answer) {
         try { document.execCommand("copy"); copy.textContent = "Copied!"; }
         catch (_) { copy.textContent = "Copy failed"; }
         field.remove();
-        window.setTimeout(() => { copy.textContent = "Copy code"; }, 1600);
       }
+      window.setTimeout(() => { copy.textContent = "Copy code"; }, 1600);
     });
     const pre = document.createElement("pre");
     const code = document.createElement("code");
@@ -240,6 +249,7 @@ function renderAssistantContent(node, answer) {
     if (paragraph.textContent) node.appendChild(paragraph);
   }
 }
+
 function addMessage(role, text) {
   const node = document.createElement("div");
   node.className = "message " + role;
