@@ -44,17 +44,17 @@ export default {
     }
 
     const url = new URL(request.url);
-    const route = url.pathname.replace(/\/+$/, "") || "/";
+    // Normalize endpoint paths so trailing slashes and case differences cannot
+    // cause valid ND AI requests to fall through to HTTP 404.
+    const route = (url.pathname.replace(/\\/+$/, "") || "/").toLowerCase();
     const routeParts = route.split("/").filter(Boolean);
-    const routeTail = routeParts.slice(-2).join("/");
     if ((route === "/" || route === "/health" || route === "/api/health") && request.method === "GET") {
-      return json({ ok: true, service: "ND AI API", model: MODEL });
+      return json({ ok: true, service: "ND AI API", model: MODEL, routes: ["/api/chat", "/chat", "/api/vision", "/generate"] });
     }
 
-    // Accept common chat endpoint variants. As a final fallback, recognize a
-    // valid chat payload even when an older client uses an unexpected URL path.
-    const isChatPath = route === "/" || route === "/api" ||
-      routeParts[routeParts.length - 1] === "chat" || route.endsWith("/chat/completions");
+    // Explicitly support current and legacy ND AI chat paths.
+    const isChatPath = ["/", "/api", "/chat", "/api/chat", "/v1/chat", "/api/v1/chat"].includes(route) ||
+      route.endsWith("/chat/completions") || routeParts[routeParts.length - 1] === "chat";
     let hasChatPayload = false;
     if (request.method === "POST" && !route.endsWith("/generate") && !route.includes("/video/")) {
       const probe = await request.clone().json().catch(() => null);
