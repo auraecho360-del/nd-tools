@@ -371,7 +371,30 @@ $("webSearchToggle").addEventListener("click", () => {
     : "Live search is OFF. Files and images are sent only when you submit a message.");
 });
 
-$("attachFile").addEventListener("click", () => $("fileInput").click());
+const attachMenu = $("attachMenu");
+const attachMenuToggle = $("attachMenuToggle");
+function closeAttachMenu() {
+  attachMenu.hidden = true;
+  attachMenuToggle.setAttribute("aria-expanded", "false");
+}
+attachMenuToggle.addEventListener("click", () => {
+  const opening = attachMenu.hidden;
+  attachMenu.hidden = !opening;
+  attachMenuToggle.setAttribute("aria-expanded", String(opening));
+});
+attachMenu.addEventListener("click", event => {
+  const option = event.target.closest("[data-attach]");
+  if (!option) return;
+  closeAttachMenu();
+  const target = { file: "fileInput", image: "imageInput", video: "videoInput" }[option.dataset.attach];
+  if (target) $(target).click();
+});
+document.addEventListener("click", event => {
+  if (!event.target.closest(".composer-attach")) closeAttachMenu();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeAttachMenu();
+});
 $("fileInput").addEventListener("change", async () => {
   const file = $("fileInput").files?.[0];
   if (!file) return;
@@ -419,7 +442,6 @@ $("fileInput").addEventListener("change", async () => {
 });
 
 
-$("attachVideo").addEventListener("click", () => $("videoInput").click());
 $("videoInput").addEventListener("change", async () => {
   const file = $("videoInput").files?.[0];
   if (!file) return;
@@ -445,7 +467,6 @@ $("videoInput").addEventListener("change", async () => {
   $("videoInput").value = "";
 });
 
-$("attachImage").addEventListener("click", () => $("imageInput").click());
 $("imageInput").addEventListener("change", async () => {
   const file = $("imageInput").files?.[0];
   if (!file) return;
