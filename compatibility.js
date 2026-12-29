@@ -43,10 +43,9 @@
       const script = document.createElement("script");
       // Resolve from this page so GitHub Pages project paths work correctly.
       const swUrl = new URL("./service-worker.js", window.location.href);
-      navigator.serviceWorker.register(swUrl.href, { scope: "./" })
-        .catch(function (error) {
-          console.warn("ND TOOLS offline mode could not be enabled:", error);
-        });
+      navigator.serviceWorker.register(swUrl.href, { scope: "./", updateViaCache: "none" })
+        .then(function (registration) { return registration.update(); })
+        .catch(function (error) { console.warn("ND TOOLS offline mode could not be enabled:", error); });
     }, { once: true });
   }
 })();
