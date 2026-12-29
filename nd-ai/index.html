@@ -39,11 +39,8 @@
       <div class="chat-toolbar">
         <button id="shareChat" class="secondary" type="button">Share Chat</button><button id="memoryToggle" class="secondary" type="button">Personal Memory</button>
         <button id="webSearchToggle" class="secondary" type="button" aria-pressed="false" title="Live search may use Cloudflare AI Gateway credits or a provider key">Live Web Search: Off</button>
-        <button id="attachFile" class="secondary" type="button">Attach File</button>
         <input id="fileInput" type="file" hidden accept=".pdf,.docx,.txt,.md,.csv,.json,.js,.html,.css,.py,.xml,.log,.yaml,.yml">
-        <button id="attachVideo" class="secondary" type="button">Attach Video</button>
         <input id="videoInput" type="file" hidden accept="video/*">
-        <button id="attachImage" class="secondary" type="button">Attach Image</button>
         <input id="imageInput" type="file" hidden accept="image/png,image/jpeg,image/webp">
         <button id="voiceInput" class="secondary" type="button" title="Dictate a message">Voice Input</button>
         <button id="speakLatest" class="secondary" type="button" title="Read the latest answer aloud">Read Answer</button>
@@ -57,7 +54,18 @@
       </section>
       <div class="chat-intro" id="chatIntro"><div class="orb">✦</div><h2>What can I help you with?</h2><p>Ask questions, learn something new, or build your next idea.</p></div>
       <div class="chat-log" id="chatLog" aria-live="polite"></div>
-      <form class="composer" id="chatForm"><textarea id="chatInput" rows="2" placeholder="ඔබේ ප්‍රශ්නය මෙතැන ලියන්න... / Message ND AI..."></textarea><button class="send" type="submit" aria-label="Send message">↑</button></form>
+      <form class="composer" id="chatForm">
+        <div class="composer-attach">
+          <button id="attachMenuToggle" class="attach-plus" type="button" aria-label="Add attachment" aria-expanded="false" aria-controls="attachMenu" title="Attach files">＋</button>
+          <div id="attachMenu" class="attach-menu" role="menu" hidden>
+            <button type="button" data-attach="file" role="menuitem"><span>▤</span> File / Document</button>
+            <button type="button" data-attach="image" role="menuitem"><span>▧</span> Image</button>
+            <button type="button" data-attach="video" role="menuitem"><span>▶</span> Video</button>
+          </div>
+        </div>
+        <textarea id="chatInput" rows="2" placeholder="ඔබේ ප්‍රශ්නය මෙතැන ලියන්න... / Message ND AI..."></textarea>
+        <button class="send" type="submit" aria-label="Send message">↑</button>
+      </form>
       <p class="hint">ND AI can make mistakes. Check important information.</p>
     </section>
     <section class="page" id="studioPage">
