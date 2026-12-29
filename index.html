@@ -557,8 +557,7 @@
 
 <body>
 <div class="nd-cinematic" id="ndCinematic" aria-hidden="true"><div class="nd-cine-aurora aurora-a"></div><div class="nd-cine-aurora aurora-b"></div><div class="nd-cine-grid"></div><div class="nd-cine-grain"></div><div class="nd-cine-stage"><div class="nd-cine-orbit orbit-a"><i></i></div><div class="nd-cine-orbit orbit-b"><i></i></div><div class="nd-cine-orbit orbit-c"><i></i></div><div class="nd-cine-emblem"><div class="nd-cine-emblem-glint"></div><img src="./nd-logo.svg" alt="ND TOOLS animated brand logo" width="160" height="160"></div><div class="nd-cine-wordmark"><span class="word-nd">ND</span><span class="word-brand">TOOLS</span></div><div class="nd-cine-rule"><i></i></div><div class="nd-cine-tagline">ONE PLATFORM. ENDLESS POSSIBILITIES.</div><div class="nd-cine-footer">A NEW DIGITAL EXPERIENCE</div></div></div>
-<div class="nd-christmas-intro" id="ndChristmasIntro" aria-hidden="true"><video id="ndChristmasVideo" class="nd-christmas-video" playsinline preload="auto"><source src="/nd-tools/Santa_landing_sleigh_on_snow_f0981be5.mp4" type="video/mp4"></video><div class="nd-christmas-gift-screen" id="ndChristmasGiftScreen"><div class="nd-gift-glow" aria-hidden="true"></div><button type="button" id="ndChristmasSoundStart" class="nd-christmas-gift-button" aria-label="Open the Christmas gift and play the Santa video with sound"><span class="nd-gift-box" aria-hidden="true"><span class="nd-gift-lid"></span><span class="nd-gift-ribbon-v"></span><span class="nd-gift-ribbon-h"></span><span class="nd-gift-bow"></span></span><span class="nd-gift-tap">TAP TO OPEN</span><span class="nd-gift-caption">A little Christmas surprise</span></button></div></div>
-</div>
+
 
     <!-- SKIP NAVIGATION -->
     <a href="#main-content" class="skip-link">
@@ -709,14 +708,7 @@
 
 
 
-                    <article class="tool-card" data-name="nd video studio video editor trim cut convert export audio">
-                        <div class="tool-icon nd-tool-icon" aria-hidden="true">
-                            <svg viewBox="0 0 64 64" focusable="false"><defs><linearGradient id="ndVideoStudioIcon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#42e8ff"/><stop offset=".55" stop-color="#5578ff"/><stop offset="1" stop-color="#c06cff"/></linearGradient></defs><rect x="7" y="13" width="50" height="38" rx="8" fill="none" stroke="url(#ndVideoStudioIcon)" stroke-width="3"/><path d="M27 22 43 32 27 42Z" fill="url(#ndVideoStudioIcon)"/><path d="M14 8v5m12-5v5m12-5v5m12-5v5" stroke="#7deaff" stroke-width="2" stroke-linecap="round"/></svg>
-                        </div>
-                        <h3>ND Video Studio</h3>
-                        <p>Edit, trim and export videos directly in your browser.</p>
-                        <a href="nd-ai/video-studio.html" class="tool-link">Open Studio →</a>
-                    </article>
+
 
                     <article class="tool-card" data-name="word counter text">
                         <div class="tool-icon nd-tool-icon" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><defs><linearGradient id="ndIconGradient1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#45e6c2"/><stop offset=".52" stop-color="#34a6ff"/><stop offset="1" stop-color="#8b78ff"/></linearGradient><filter id="ndIconGlow1" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g fill="none" stroke="url(#ndIconGradient1)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#ndIconGlow1)"><path d='M18 9h22l8 8v38H18zM25 23h16M25 31h16M25 39h12M25 47h8'/></g><circle cx="53" cy="10" r="2" fill="#45e6c2"/><circle cx="10" cy="54" r="1.5" fill="#8b78ff"/></svg></div>
@@ -1621,7 +1613,7 @@
     <script src="mobile-accessibility.js"></script>
     <script type="module" src="app-update.js"></script>
 
-<script>(function(){var intro=document.getElementById("ndCinematic");var overlay=document.getElementById("ndChristmasIntro");var video=document.getElementById("ndChristmasVideo");var giftScreen=document.getElementById("ndChristmasGiftScreen");var openButton=document.getElementById("ndChristmasSoundStart");if(!intro||!overlay||!video||!giftScreen||!openButton)return;var nav=navigator||{};var conn=nav.connection||nav.mozConnection||nav.webkitConnection;var type=conn&&conn.effectiveType||"";var low=!!(conn&&conn.saveData)||/^(slow-2g|2g)$/.test(type)||!!(nav.deviceMemory&&nav.deviceMemory<=2)||!!(nav.hardwareConcurrency&&nav.hardwareConcurrency<=2);if(low)intro.classList.add("nd-lite");var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;var duration=reduced?450:(low?1250:2450);var closed=false;var fadeOut=function(){if(closed)return;closed=true;overlay.classList.add("is-fading");window.setTimeout(function(){if(overlay.parentNode)overlay.remove()},900)};video.addEventListener("ended",fadeOut,{once:true});video.addEventListener("error",function(){if(overlay.classList.contains("is-video-playing"))fadeOut()});openButton.addEventListener("click",function(event){event.preventDefault();event.stopPropagation();if(openButton.dataset.started==="1")return;openButton.dataset.started="1";video.muted=false;video.currentTime=0;giftScreen.classList.add("is-hidden");overlay.classList.add("is-video-playing");var playPromise=video.play();if(playPromise&&playPromise.catch)playPromise.catch(function(){openButton.dataset.started="0";giftScreen.classList.remove("is-hidden");overlay.classList.remove("is-video-playing");openButton.classList.add("is-retry");openButton.querySelector(".nd-gift-tap").textContent="TAP TO PLAY WITH SOUND"})});openButton.addEventListener("pointerdown",function(event){event.stopPropagation()});window.setTimeout(function(){intro.classList.add("is-exiting");window.setTimeout(function(){if(intro.parentNode)intro.remove();window.setTimeout(function(){if(!closed)overlay.classList.add("is-playing")},500)},680)},duration)})();</script>
+
     
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
