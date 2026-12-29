@@ -2,7 +2,7 @@
   "use strict";
 
   const CHECK_URL = "https://nd-tools.auraecho360.workers.dev/security/vpn-check";
-  const POLL_MS = 15000;
+  const POLL_MS = 5000;
   let overlay = null;
   let checking = false;
   let pollTimer = null;
@@ -77,10 +77,17 @@
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || result.ok !== true) throw new Error("VPN check unavailable");
-      if (result.detected === true) showWarning(result);
+      const detected = result.detected === true || String(result.detected).toLowerCase() === "yes" ||
+        (Array.isArray(result.types) && result.types.length > 0);
+      if (detected) showWarning(result);
       else hideWarning();
     } catch (error) {
+      if (overlay) {
+        const message = overlay.querySelector(".nd-vpn-message");
+        if (message) message.textContent = "Unable to verify this connection. Website access is paused until the security check succeeds.";
+      }
       if (status) status.textContent = "Connection check unavailable. Automatic retry will continue.";
+      else showWarning({ types: ["Security check unavailable"], country: null });
       console.warn("ND TOOLS VPN check:", error);
     } finally {
       checking = false;
@@ -93,9 +100,14 @@
   }
 
   function start() {
+    showWarning({ types: ["Security check"], country: null });
+    overlay.querySelector(".nd-vpn-message").textContent = "Checking your connection before opening ND TOOLS…";
+    overlay.querySelector(".nd-vpn-status").textContent = "Website access is paused during the check.";
     checkConnection();
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = setInterval(checkConnection, POLL_MS);
+    window.addEventListener("online", checkConnection);
+    window.addEventListener("pageshow", checkConnection);
     window.addEventListener("focus", checkConnection);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) checkConnection();
