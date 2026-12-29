@@ -238,6 +238,86 @@ async function handleNdToolsAccount(request, env, url) {
   return json({ error: "Account endpoint not found." }, 404);
 }
 
+
+async function handleVpnCheck(request, env) {
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  const validV4 = /^(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(ip);
+  const validV6 = ip.length <= 45 && ip.includes(":") && /^[0-9a-f:.]+$/i.test(ip);
+  if (!validV4 && !validV6) return json({ ok: false, error: "Could not identify the visitor IP." }, 503);
+
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+  const cacheId = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const cacheKey = new Request("https://nd-vpn-cache.invalid/" + cacheId);
+  try {
+    const cached = await caches.default.match(cacheKey);
+    if (cached) return cached;
+  } catch (_) {}
+
+  const apiUrl = new URL("https://proxycheck.io/v2/" + encodeURIComponent(ip));
+  apiUrl.searchParams.set("vpn", "1");
+  apiUrl.searchParams.set("asn", "1");
+  apiUrl.searchParams.set("tag", "0");
+  if (env.PROXYCHECK_API_KEY) apiUrl.searchParams.set("key", env.PROXYCHECK_API_KEY);
+
+  let upstream;
+  try {
+    upstream = await fetch(apiUrl.toString(), {
+      headers: { "Accept": "application/json" },
+      signal: AbortSignal.timeout(8000)
+    });
+  } catch (error) {
+    console.error("ND VPN provider request failed:", error);
+    return json({ ok: false, error: "VPN verification is temporarily unavailable." }, 503);
+  }
+  if (!upstream.ok) {
+    console.error("ND VPN provider returned:", upstream.status);
+    return json({ ok: false, error: "VPN verification provider is temporarily unavailable." }, 503);
+  }
+
+  let payload;
+  try { payload = await upstream.json(); }
+  catch { return json({ ok: false, error: "VPN verification returned an invalid response." }, 502); }
+
+  if (!["ok", "warning"].includes(String(payload.status || "").toLowerCase())) {
+    console.error("ND VPN provider status:", String(payload.status || "unknown"));
+    return json({ ok: false, error: "VPN verification could not complete." }, 503);
+  }
+
+  const record = payload[ip] || Object.entries(payload).find(([key]) =>
+    !["status", "node", "query time"].includes(key.toLowerCase())
+  )?.[1];
+  if (!record || typeof record !== "object") {
+    return json({ ok: false, error: "VPN verification returned no IP result." }, 502);
+  }
+
+  const proxyDetected = String(record.proxy || "").toLowerCase() === "yes";
+  const type = String(record.type || "").toUpperCase();
+  const vpnDetected = type.includes("VPN");
+  const torDetected = type.includes("TOR");
+  const detected = proxyDetected || vpnDetected || torDetected;
+  const types = [];
+  if (vpnDetected) types.push("VPN");
+  if (torDetected) types.push("Tor");
+  if (proxyDetected && !vpnDetected && !torDetected) types.push("Proxy");
+  const country = String(record.isocode || request.headers.get("CF-IPCountry") || request.cf?.country || "").toUpperCase();
+
+  const response = new Response(JSON.stringify({
+    ok: true,
+    detected,
+    types,
+    country: country && country !== "XX" ? country : null
+  }), {
+    status: 200,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "access-control-allow-origin": "*",
+      "cache-control": "public, max-age=600"
+    }
+  });
+  try { await caches.default.put(cacheKey, response.clone()); } catch (_) {}
+  return response;
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -307,6 +387,10 @@ export default {
         console.error("ND CALL push error:", error);
         return json({error:"ND CALL notification service is temporarily unavailable."}, 502);
       }
+    }
+
+    if (url.pathname === "/security/vpn-check" && request.method === "GET") {
+      return handleVpnCheck(request, env);
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
