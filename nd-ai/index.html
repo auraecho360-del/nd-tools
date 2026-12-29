@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self' https://cdnjs.cloudflare.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; connect-src https://*.supabase.co https://nd-tools2.auraecho360.workers.dev https://cdnjs.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co https://nd-tools2.auraecho360.workers.dev https://cdnjs.cloudflare.com https://cdn.jsdelivr.net">
 <title>ND AI — Independent AI Assistant</title>
 <link rel="stylesheet" href="style.css?v=20261225-preview-response-render-fix-5">
 <link rel="stylesheet" href="jarvis-interface.css?v=20261226-jarvis-1">
@@ -16,7 +16,6 @@
     <button class="nav active" data-page="chat"><span>✦</span> AI Chat</button>
     <button class="nav" data-page="image"><span>▧</span> Image Maker</button>
     <button class="nav" data-page="video"><span>▶</span> Video Maker</button>
-    <a class="nav" href="video-studio.html"><span>✂</span> Video Studio</a>
     <button class="nav" data-page="studio"><span>⌘</span> Code Studio</button>
     <button class="nav" data-page="tasks"><span>✓</span> Task Agent</button>
     <button class="nav" data-page="about"><span>ⓘ</span> About ND AI</button>
@@ -42,6 +41,8 @@
         <button id="webSearchToggle" class="secondary" type="button" aria-pressed="false" title="Live search may use Cloudflare AI Gateway credits or a provider key">Live Web Search: Off</button>
         <button id="attachFile" class="secondary" type="button">Attach File</button>
         <input id="fileInput" type="file" hidden accept=".pdf,.docx,.txt,.md,.csv,.json,.js,.html,.css,.py,.xml,.log,.yaml,.yml">
+        <button id="attachVideo" class="secondary" type="button">Attach Video</button>
+        <input id="videoInput" type="file" hidden accept="video/*">
         <button id="attachImage" class="secondary" type="button">Attach Image</button>
         <input id="imageInput" type="file" hidden accept="image/png,image/jpeg,image/webp">
         <button id="voiceInput" class="secondary" type="button" title="Dictate a message">Voice Input</button>
