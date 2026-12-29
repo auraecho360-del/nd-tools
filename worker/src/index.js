@@ -241,17 +241,9 @@ async function handleNdToolsAccount(request, env, url) {
 
 async function handleVpnCheck(request, env) {
   const ip = request.headers.get("CF-Connecting-IP") || "";
-  const validV4 = /^(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(ip);
+  const validV4 = /^(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)){3}$/.test(ip);
   const validV6 = ip.length <= 45 && ip.includes(":") && /^[0-9a-f:.]+$/i.test(ip);
   if (!validV4 && !validV6) return json({ ok: false, error: "Could not identify the visitor IP." }, 503);
-
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
-  const cacheId = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-  const cacheKey = new Request("https://nd-vpn-cache.invalid/" + cacheId);
-  try {
-    const cached = await caches.default.match(cacheKey);
-    if (cached) return cached;
-  } catch (_) {}
 
   const apiUrl = new URL("https://proxycheck.io/v2/" + encodeURIComponent(ip));
   apiUrl.searchParams.set("vpn", "1");
@@ -301,7 +293,7 @@ async function handleVpnCheck(request, env) {
   if (proxyDetected && !vpnDetected && !torDetected) types.push("Proxy");
   const country = String(record.isocode || request.headers.get("CF-IPCountry") || request.cf?.country || "").toUpperCase();
 
-  const response = new Response(JSON.stringify({
+  return new Response(JSON.stringify({
     ok: true,
     detected,
     types,
@@ -311,11 +303,9 @@ async function handleVpnCheck(request, env) {
     headers: {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
-      "cache-control": "public, max-age=600"
+      "cache-control": "no-store, no-cache, must-revalidate"
     }
   });
-  try { await caches.default.put(cacheKey, response.clone()); } catch (_) {}
-  return response;
 }
 
 export default {
