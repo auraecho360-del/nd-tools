@@ -14,6 +14,10 @@ let pendingFileContext = "";
 let pendingFileName = "";
 let pendingImageData = "";
 let pendingImageName = "";
+let pendingVideoFile = null;
+let pendingVideoDuration = 0;
+let ndFfmpegInstance = null;
+let ndFfmpegReady = false;
 
 async function ndAiRequest(route, payload, method = "POST") {
   // Never fall back to POST /: the root is a health endpoint, not a chat API.
@@ -414,6 +418,33 @@ $("fileInput").addEventListener("change", async () => {
   }
 });
 
+
+$("attachVideo").addEventListener("click", () => $("videoInput").click());
+$("videoInput").addEventListener("change", async () => {
+  const file = $("videoInput").files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("video/")) {
+    setAttachmentStatus("Please choose a supported video file.");
+    $("videoInput").value = "";
+    return;
+  }
+  if (file.size > 100 * 1024 * 1024) {
+    setAttachmentStatus("This video is larger than 100 MB. Choose a smaller video to avoid browser memory problems.");
+    $("videoInput").value = "";
+    return;
+  }
+  pendingVideoFile = file;
+  pendingVideoDuration = await new Promise(resolve => {
+    const probe = document.createElement("video");
+    probe.preload = "metadata";
+    probe.onloadedmetadata = () => { const duration = probe.duration || 0; URL.revokeObjectURL(probe.src); resolve(duration); };
+    probe.onerror = () => resolve(0);
+    probe.src = URL.createObjectURL(file);
+  });
+  setAttachmentStatus("Video attached: " + file.name + " · " + (pendingVideoDuration ? pendingVideoDuration.toFixed(1) + " seconds" : "duration unavailable") + ". Tell ND AI what edit you want, then press Send. The video stays on this device.");
+  $("videoInput").value = "";
+});
+
 $("attachImage").addEventListener("click", () => $("imageInput").click());
 $("imageInput").addEventListener("change", async () => {
   const file = $("imageInput").files?.[0];
@@ -741,14 +772,97 @@ function isStudyQuizRequest(value){
   });
 })();
 
+
+async function ndLoadFfmpeg() {
+  if (ndFfmpegReady) return ndFfmpegInstance;
+  setAttachmentStatus("Loading the local video editing engine for the first time…");
+  const { FFmpeg } = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js");
+  const { toBlobURL } = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js");
+  ndFfmpegInstance = new FFmpeg();
+  ndFfmpegInstance.on("progress", ({ progress }) => {
+    setAttachmentStatus("Editing video on this device… " + Math.round(Math.max(0, Math.min(1, progress)) * 100) + "%");
+  });
+  const base = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
+  await ndFfmpegInstance.load({
+    coreURL: await toBlobURL(base + "/ffmpeg-core.js", "text/javascript"),
+    wasmURL: await toBlobURL(base + "/ffmpeg-core.wasm", "application/wasm")
+  });
+  ndFfmpegReady = true;
+  return ndFfmpegInstance;
+}
+function ndParseVideoPlan(raw) {
+  const cleaned = String(raw || "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  const first = cleaned.indexOf("{"), last = cleaned.lastIndexOf("}");
+  if (first < 0 || last <= first) throw new Error("ND AI could not create a valid video edit plan. Please describe the edit more clearly.");
+  const plan = JSON.parse(cleaned.slice(first, last + 1));
+  const allowed = ["trim", "compress", "mute", "extract_audio", "convert_mp4", "speed"];
+  if (!allowed.includes(plan.operation)) throw new Error("This video edit is not supported yet. Try trim, compress, mute, audio extraction, MP4 conversion or speed change.");
+  return plan;
+}
+async function ndRenderEditedVideo(file, plan, messageNode) {
+  const ff = await ndLoadFfmpeg();
+  const ext = (file.name.match(/\.([a-z0-9]{2,5})$/i)?.[1] || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const input = "nd-source-" + ext;
+  let output = "nd-edited-video.mp4";
+  const args = ["-i", input];
+  if (plan.operation === "trim") {
+    const start = Math.max(0, Number(plan.start_seconds) || 0);
+    const end = Number(plan.end_seconds);
+    if (!Number.isFinite(end) || end <= start || (pendingVideoDuration && end > pendingVideoDuration + 0.5)) throw new Error("ND AI's trim times are invalid for this video. Please specify valid start and end seconds.");
+    output = "nd-trimmed-video.mp4";
+    args.unshift("-ss", String(start));
+    args.push("-t", String(end - start), "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23", "-c:a", "aac", "-movflags", "+faststart", output);
+  } else if (plan.operation === "compress") {
+    const crf = Math.min(35, Math.max(25, Number(plan.quality) || 30));
+    output = "nd-compressed-video.mp4";
+    args.push("-c:v", "libx264", "-preset", "ultrafast", "-crf", String(crf), "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", output);
+  } else if (plan.operation === "mute") {
+    output = "nd-muted-video.mp4";
+    args.push("-c:v", "copy", "-an", output);
+  } else if (plan.operation === "extract_audio") {
+    output = "nd-extracted-audio.mp3";
+    args.push("-vn", "-codec:a", "libmp3lame", "-q:a", "2", output);
+  } else if (plan.operation === "convert_mp4") {
+    output = "nd-converted-video.mp4";
+    args.push("-c:v", "libx264", "-preset", "ultrafast", "-crf", "23", "-c:a", "aac", "-movflags", "+faststart", output);
+  } else if (plan.operation === "speed") {
+    const speed = Math.min(4, Math.max(0.25, Number(plan.speed) || 1.5));
+    output = "nd-speed-video.mp4";
+    args.push("-filter:v", "setpts=" + (1 / speed).toFixed(4) + "*PTS", "-filter:a", "atempo=" + speed, "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23", "-c:a", "aac", output);
+  }
+  setAttachmentStatus("Preparing video for local editing…");
+  await ff.writeFile(input, new Uint8Array(await file.arrayBuffer()));
+  const exitCode = await ff.exec([...args.slice(0, args.length - 1), output]);
+  if (exitCode !== 0) throw new Error("FFmpeg could not edit this video. Try a smaller file or a different format.");
+  const data = await ff.readFile(output);
+  const isAudio = output.endsWith(".mp3");
+  const blob = new Blob([data.buffer], { type: isAudio ? "audio/mpeg" : "video/mp4" });
+  const url = URL.createObjectURL(blob);
+  const wrap = document.createElement("div");
+  wrap.className = "video-edit-result";
+  wrap.style.cssText = "margin-top:14px;padding:14px;border:1px solid #405b89;border-radius:13px;background:#0b1427";
+  const title = document.createElement("strong");
+  title.textContent = "Edited file ready";
+  wrap.appendChild(title);
+  const media = document.createElement(isAudio ? "audio" : "video");
+  media.controls = true; media.src = url; media.style.cssText = "display:block;width:100%;max-height:360px;margin-top:10px";
+  wrap.appendChild(media);
+  const link = document.createElement("a");
+  link.href = url; link.download = output; link.textContent = "↓ Download " + output;
+  link.style.cssText = "display:inline-block;margin-top:12px;color:#8de8ff;font-weight:700";
+  wrap.appendChild(link);
+  messageNode.appendChild(wrap);
+  return output;
+}
+
 $("chatForm").addEventListener("submit", async event => {
   event.preventDefault();
   if (isSending) return;
   const text = $("chatInput").value.trim();
-  if (!text && !pendingFileContext && !pendingImageData) return;
+  if (!text && !pendingFileContext && !pendingImageData && !pendingVideoFile) return;
   let conversation = currentConversation();
   if (!conversation) { makeConversation(); conversation = currentConversation(); }
-  const displayText = text || (pendingImageData ? "Please describe the attached image." : "Please read and summarize the attached file.");
+  const displayText = text || (pendingVideoFile ? "Please edit the attached video." : (pendingImageData ? "Please describe the attached image." : "Please read and summarize the attached file."));
   $("chatInput").value = "";
   conversation.messages.push({ role: "user", content: displayText });
   if (conversation.title === "New chat") {
@@ -787,6 +901,28 @@ $("chatForm").addEventListener("submit", async event => {
       pendingImageData = "";
       pendingImageName = "";
       setAttachmentStatus("Image analysis completed. Attach another file or image when needed.");
+
+    } else if (pendingVideoFile) {
+      const videoFile = pendingVideoFile;
+      var videoFileForRender = videoFile;
+      const videoDuration = pendingVideoDuration;
+      const planPrompt = [
+        "You are ND AI's video editing planner. The uploaded video remains on the user's device; you cannot directly inspect its frames.",
+        "Convert the user's natural-language editing request into ONE safe FFmpeg edit plan. Return ONLY valid JSON, no markdown and no explanation.",
+        "Allowed JSON operations: trim {operation:'trim',start_seconds:number,end_seconds:number}; compress {operation:'compress',quality:number 25-35}; mute {operation:'mute'}; extract_audio {operation:'extract_audio'}; convert_mp4 {operation:'convert_mp4'}; speed {operation:'speed',speed:number 0.25-4}.",
+        "Use trim only when the user requests a segment. If user asks to remove audio, choose mute. If they ask to get audio only, choose extract_audio. If they ask to make the video smaller, choose compress. If unclear, default to convert_mp4.",
+        "Never claim visual edits such as object removal, face changes, AI effects, captions, stabilization or color grading are supported. If requested, choose convert_mp4 only and explain the current supported operations in a separate field named note.",
+        "Video file: " + videoFile.name + ". Duration seconds: " + (videoDuration || "unknown") + ".",
+        "User request: " + (text || "Convert this video to MP4.")
+      ].join("\n");
+      const planResult = await ndChat([{ role: "user", content: planPrompt }], getPersonalMemory(), { webSearch: false });
+      const plan = ndParseVideoPlan(planResult.response || planResult.result || "");
+      answer = "I prepared the edit plan: " + plan.operation.replace(/_/g, " ") + ". The video is processed locally in your browser; it is not uploaded to ND AI.";
+      pendingFileContext = ""; pendingFileName = "";
+      pendingImageData = ""; pendingImageName = "";
+      pendingVideoFile = null; pendingVideoDuration = 0;
+      setAttachmentStatus("ND AI prepared the edit. Processing the video on this device…");
+      var ndVideoPlan = plan;
     } else if (isStudyQuizRequest(text)) {
       const notes = pendingFileContext ? "\n\nStudy notes:\n" + pendingFileContext.slice(0,30000) : "";
       const quizPrompt = "Create an interactive multiple-choice study quiz from the user's study notes. Return ONLY valid JSON with this shape: {\"title\":string,\"questions\":[{\"question\":string,\"options\":[string,string,string,string],\"answer\":string,\"explanation\":string}]}. Make 5 questions unless the user asks for a different count; use only facts in the notes when notes are supplied. Keep the answer exact and one of the options. User request: " + text + notes;
@@ -815,6 +951,7 @@ $("chatForm").addEventListener("submit", async event => {
     pending.remove();
     const completedMessage = addMessage("assistant", answer);
     if (typeof ndStudyQuiz !== "undefined" && ndStudyQuiz) renderStudyQuiz(completedMessage, ndStudyQuiz);
+    if (typeof ndVideoPlan !== "undefined" && ndVideoPlan) { await ndRenderEditedVideo(videoFileForRender, ndVideoPlan, completedMessage); setAttachmentStatus("Video edit completed. Preview or download the exported file."); }
     if (typeof ndAiSources !== "undefined") addSourceLinks(completedMessage, ndAiSources);
     conversation.messages.push({ role: "assistant", content: answer });
     conversation.updatedAt = Date.now();
