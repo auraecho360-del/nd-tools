@@ -784,6 +784,7 @@ async function ndLoadFfmpeg() {
   });
   const base = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
   await ndFfmpegInstance.load({
+    classWorkerURL: await toBlobURL("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/worker.js", "text/javascript"),
     coreURL: await toBlobURL(base + "/ffmpeg-core.js", "text/javascript"),
     wasmURL: await toBlobURL(base + "/ffmpeg-core.wasm", "application/wasm")
   });
@@ -920,7 +921,6 @@ $("chatForm").addEventListener("submit", async event => {
       answer = "I prepared the edit plan: " + plan.operation.replace(/_/g, " ") + ". The video is processed locally in your browser; it is not uploaded to ND AI.";
       pendingFileContext = ""; pendingFileName = "";
       pendingImageData = ""; pendingImageName = "";
-      pendingVideoFile = null; pendingVideoDuration = 0;
       setAttachmentStatus("ND AI prepared the edit. Processing the video on this device…");
       var ndVideoPlan = plan;
     } else if (isStudyQuizRequest(text)) {
@@ -951,7 +951,7 @@ $("chatForm").addEventListener("submit", async event => {
     pending.remove();
     const completedMessage = addMessage("assistant", answer);
     if (typeof ndStudyQuiz !== "undefined" && ndStudyQuiz) renderStudyQuiz(completedMessage, ndStudyQuiz);
-    if (typeof ndVideoPlan !== "undefined" && ndVideoPlan) { await ndRenderEditedVideo(videoFileForRender, ndVideoPlan, completedMessage); setAttachmentStatus("Video edit completed. Preview or download the exported file."); }
+    if (typeof ndVideoPlan !== "undefined" && ndVideoPlan) { await ndRenderEditedVideo(videoFileForRender, ndVideoPlan, completedMessage); pendingVideoFile = null; pendingVideoDuration = 0; setAttachmentStatus("Video edit completed. Preview or download the exported file."); }
     if (typeof ndAiSources !== "undefined") addSourceLinks(completedMessage, ndAiSources);
     conversation.messages.push({ role: "assistant", content: answer });
     conversation.updatedAt = Date.now();
@@ -962,7 +962,7 @@ $("chatForm").addEventListener("submit", async event => {
     conversation.messages.pop();
     persistConversations();
     addMessage("assistant", "Error: " + (error.message || "Could not reach ND AI."));
-    if (pendingFileContext || pendingImageData) setAttachmentStatus("Attachment kept. Fix the error, then press Send again.");
+    if (pendingFileContext || pendingImageData || pendingVideoFile) setAttachmentStatus("Attachment kept. Fix the error, then press Send again.");
   } finally {
     isSending = false;
     $("chatInput").disabled = false;
