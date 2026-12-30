@@ -1,0 +1,35 @@
+name: Validate ND AI Unified Support
+
+on:
+  pull_request:
+    paths:
+      - "nd-ai/worker/**"
+      - "nd-ai/renderer.js"
+      - "nd-ai/admin-support.html"
+      - "nd-ai-android/www/**"
+      - "nd-ai/supabase-support-setup.sql"
+      - ".github/workflows/validate-nd-ai-support.yml"
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker module syntax
+        run: node --input-type=module --check < nd-ai/worker/src/index.js
+      - name: Check Web and Android JavaScript syntax
+        run: |
+          node --check nd-ai/renderer.js
+          node --check nd-ai-android/www/app.js
+      - name: Check inline admin dashboard JavaScript syntax
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('nd-ai/admin-support.html', 'utf8');
+          const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(x => x[1]);
+          if (!scripts.length) throw new Error('No inline dashboard script found');
+          for (const script of scripts) new Function(script);
+          NODE
