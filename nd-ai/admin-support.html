@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1020"><title>ND AI · Live Support Admin</title>
+<style>
+:root{color-scheme:dark;--bg:#080c16;--panel:#101827;--line:#26354d;--muted:#93a4bf;--text:#edf4ff;--blue:#67d9ff;--violet:#a78bfa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0,#172744 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.5 system-ui,Segoe UI,sans-serif}
+button,input,textarea{font:inherit}button{cursor:pointer;border:1px solid #426184;background:linear-gradient(120deg,#17638a,#5140a2);color:white;border-radius:12px;padding:11px 16px;font-weight:700}button:disabled{opacity:.5;cursor:wait}
+input,textarea{width:100%;background:#080f1d;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px;outline:none}input:focus,textarea:focus{border-color:var(--blue)}
+header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}header strong{font-size:19px;letter-spacing:.04em}header span{color:var(--muted);font-size:12px}
+main{max-width:1200px;margin:24px auto;padding:0 16px}.panel{background:rgba(16,24,39,.94);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 20px 60px #0005}
+#login{max-width:440px;margin:8vh auto}h1{font-size:23px;margin:0 0 6px}p,.muted{color:var(--muted)}.field{margin:14px 0}.field label{display:block;font-size:13px;color:#b9c8df;margin-bottom:6px}
+#desk{display:none;grid-template-columns:minmax(260px,360px) 1fr;gap:16px}#list{max-height:72vh;overflow:auto}.ticket{display:block;width:100%;text-align:left;background:#0b1423;border:1px solid var(--line);margin:8px 0;padding:13px;border-radius:12px}.ticket.active{border-color:var(--blue);background:#10243a}.ticket b{display:block}.ticket small{color:var(--muted)}.status{color:#7ee7bd;font-size:12px}
+#messages{height:54vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:8px 2px}.msg{max-width:82%;padding:11px 13px;border-radius:13px;background:#17243a;white-space:pre-wrap;overflow-wrap:anywhere}.msg.agent{align-self:flex-end;background:#173c50}.msg.ai{background:#252044}.msg small{display:block;color:#a7bad5;font-size:11px;margin-bottom:4px}
+#replyForm{display:flex;gap:8px;align-items:end}#reply{min-height:48px;max-height:130px;resize:vertical}.toolbar{display:flex;gap:8px;align-items:center}.error{color:#ff9ca9}.hidden{display:none!important}
+@media(max-width:760px){#desk{grid-template-columns:1fr}#list{max-height:32vh}#messages{height:42vh}header{padding:14px}}
+</style>
+</head>
+<body>
+<header><div><strong>ND AI <span>LIVE SUPPORT</span></strong><div class="muted">Unified inbox · Web · EXE · APK · WhatsApp</div></div><div class="toolbar"><span id="adminEmail"></span><button id="logout" class="hidden" type="button">Sign out</button></div></header>
+<main>
+<section id="login" class="panel">
+<h1>Admin sign in</h1><p>Use an ND AI account that has been added to the support-admin allow-list.</p>
+<div class="field" id="emailBox"><label for="email">Account email</label><input id="email" type="email" autocomplete="email" placeholder="admin@example.com"></div>
+<div class="field hidden" id="codeBox"><label for="code">Email verification code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter the code"></div>
+<button id="sendCode" type="button">Send sign-in code</button><button id="verify" class="hidden" type="button">Verify & open inbox</button>
+<p id="loginMessage" role="status"></p>
+</section>
+<section id="desk">
+<aside class="panel"><div class="toolbar"><h1 style="flex:1">Inbox</h1><button id="refresh" type="button">Refresh</button></div><p class="muted">Pending requests appear at the top. New requests are checked every 10 seconds.</p><div id="list"></div></aside>
+<section class="panel"><div class="toolbar"><div style="flex:1"><h1 id="chatTitle">Select a conversation</h1><p id="chatMeta" class="muted">Choose a request from the inbox.</p></div><button id="closeTicket" class="hidden" type="button">Close chat</button></div><div id="messages"></div><form id="replyForm" class="hidden"><textarea id="reply" placeholder="Write a reply…" required></textarea><button id="sendReply">Send</button></form><p id="chatMessage" role="status"></p></section>
+</section>
+</main>
+<script src="supabase-config.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id),API="https://nd-tools2.auraecho360.workers.dev";
+const cfg=window.ND_SUPABASE_CONFIG||{};let email="",session=null,selected=null,known=new Set(),poller=null;
+async function supa(path,body){const r=await fetch(cfg.url.replace(/\\/$/,"")+path,{method:body?"POST":"GET",headers:{"apikey":cfg.anonKey,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.msg||d.message||d.error_description||"Account request failed ("+r.status+")");return d;}
+async function api(path,body){const r=await fetch(API+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Support request failed ("+r.status+")");return d;}
+function say(id,msg,bad=false){$(id).textContent=msg;$(id).className=bad?"error":"";}
+$("sendCode").onclick=async()=>{try{email=$("email").value.trim();if(!email)throw new Error("Enter your account email.");await supa("/auth/v1/otp",{email,create_user:false});$("emailBox").classList.add("hidden");$("codeBox").classList.remove("hidden");$("sendCode").classList.add("hidden");$("verify").classList.remove("hidden");say("loginMessage","Verification code sent. Check your email.");}catch(e){say("loginMessage",e.message,true);}};
+$("verify").onclick=async()=>{try{const s=await supa("/auth/v1/verify",{email,token:$("code").value.trim(),type:"email"});if(!s.access_token)throw new Error("Verification failed.");session=s;await loadInbox();$("login").classList.add("hidden");$("desk").style.display="grid";$("logout").classList.remove("hidden");$("adminEmail").textContent=s.user?.email||email;if("Notification"in window&&Notification.permission==="default")await Notification.requestPermission();poller=setInterval(()=>loadInbox().catch(e=>say("chatMessage",e.message,true)),10000);}catch(e){say("loginMessage",e.message,true);}};
+$("logout").onclick=()=>{session=null;selected=null;if(poller)clearInterval(poller);location.reload();};
+$("refresh").onclick=()=>loadInbox().catch(e=>say("chatMessage",e.message,true));
+async function loadInbox(){const d=await api("/api/support/admin/conversations");const rows=d.conversations||[];const list=$("list");list.replaceChildren();rows.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="ticket"+(selected===c.id?" active":"");const title=document.createElement("b");title.textContent=(c.display_name||c.external_user_id)+" · "+c.channel.toUpperCase();const meta=document.createElement("small");meta.textContent=c.status+" · "+new Date(c.updated_at).toLocaleString();b.append(title,meta);b.onclick=()=>openConversation(c);list.append(b);if(c.status==="pending"&&!known.has(c.id)){known.add(c.id);if("Notification"in window&&Notification.permission==="granted")new Notification("ND AI · Live Agent request",{body:(c.display_name||"Customer")+" needs support ("+c.channel+")"});}});if(selected){const current=rows.find(c=>c.id===selected);if(current)await loadMessages(selected);else{selected=null;showEmpty();}}}
+async function openConversation(c){selected=c.id;$("chatTitle").textContent=c.display_name||c.external_user_id;$("chatMeta").textContent=c.channel.toUpperCase()+" · "+c.status+" · "+c.external_user_id;$("replyForm").classList.remove("hidden");$("closeTicket").classList.remove("hidden");await loadMessages(c.id);document.querySelectorAll(".ticket").forEach(b=>b.classList.remove("active"));event?.currentTarget?.classList.add("active");}
+async function loadMessages(id){const d=await api("/api/support/admin/messages?conversation_id="+encodeURIComponent(id));const box=$("messages");box.replaceChildren();(d.messages||[]).forEach(m=>{const el=document.createElement("div");el.className="msg "+m.sender_type;const who=document.createElement("small");who.textContent=m.sender_type.toUpperCase()+" · "+new Date(m.created_at).toLocaleTimeString();const body=document.createElement("div");body.textContent=m.body;el.append(who,body);box.append(el);});box.scrollTop=box.scrollHeight;}
+function showEmpty(){$("chatTitle").textContent="Select a conversation";$("chatMeta").textContent="Choose a request from the inbox.";$("messages").replaceChildren();$("replyForm").classList.add("hidden");$("closeTicket").classList.add("hidden");}
+$("replyForm").onsubmit=async e=>{e.preventDefault();if(!selected)return;const message=$("reply").value.trim();if(!message)return;const b=$("sendReply");b.disabled=true;try{await api("/api/support/admin/reply",{conversation_id:selected,message});$("reply").value="";await loadMessages(selected);await loadInbox();say("chatMessage","Reply sent.");}catch(e){say("chatMessage",e.message,true);}finally{b.disabled=false;}};
+$("closeTicket").onclick=async()=>{if(!selected)return;try{await api("/api/support/admin/close",{conversation_id:selected});await loadInbox();showEmpty();say("chatMessage","Conversation closed.");}catch(e){say("chatMessage",e.message,true);}};
+function showEmpty(){ $("chatTitle").textContent="Select a conversation";$("chatMeta").textContent="Choose a request from the inbox.";$("messages").replaceChildren();$("replyForm").classList.add("hidden");$("closeTicket").classList.add("hidden");}
+})();
+</script>
+</body></html>
