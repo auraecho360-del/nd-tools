@@ -344,6 +344,14 @@ export default {
     // cause valid ND AI requests to fall through to HTTP 404.
     const route = (url.pathname.replace(/\/+$/, "") || "/").toLowerCase();
     const routeParts = route.split("/").filter(Boolean);
+    if (route.startsWith("/api/support/")) {
+      try { return await handleSupportApi(request, env, route, url); }
+      catch (error) {
+        console.error("ND AI support API failed:", String(error?.message || error).slice(0, 400));
+        return json({ error: "ND AI support service is temporarily unavailable." }, 503);
+      }
+    }
+
     // Meta WhatsApp Cloud API webhook verification handshake.
     if (route === "/webhook" && request.method === "GET") {
       const mode = url.searchParams.get("hub.mode");
