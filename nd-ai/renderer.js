@@ -948,7 +948,7 @@ $("chatForm").addEventListener("submit", async event => {
   $("newChat").disabled = true;
   try {
     const messages = conversation.messages.slice(-12);
-    const wantsLiveAgent = /\\b(live\\s*agent|human\\s*agent|talk\\s*to\\s*(a\\s*)?(person|human|agent)|customer\\s*support)\\b|සජීවී\\s*නියෝජිත|නියෝජිතයෙක්\\s*සමඟ|මනුෂ්‍ය\\s*සහාය/i.test(displayText);
+    const wantsLiveAgent = /\b(live\s*agent|human\s*agent|talk\s*to\s*(a\s*)?(person|human|agent)|customer\s*support)\b|සජීවී\s*නියෝජිත|නියෝජිතයෙක්\s*සමඟ|මනුෂ්‍ය\s*සහාය/i.test(displayText);
     if (wantsLiveAgent) {
       if (!authSession?.access_token) {
         pending.textContent = "Live Agent සම්බන්ධ කරගැනීමට පළමුව ND AI ගිණුමට Sign in වන්න.";
