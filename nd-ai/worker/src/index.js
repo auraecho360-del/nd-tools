@@ -136,7 +136,7 @@ async function processWhatsAppWebhookEvent(payload, env) {
               continue;
             }
           }
-          const wantsLiveAgent = /\\b(live\\s*agent|human\\s*agent|agent|representative|customer\\s*care|support\\s*person)\\b|සජීවී\\s*(නියෝජිත|සහාය)|නියෝජිතයෙක්|මනුෂ්‍ය\\s*සහාය/i.test(textBody);
+          const wantsLiveAgent = /\b(live\s*agent|human\s*agent|agent|representative|customer\s*care|support\s*person)\b|සජීවී\s*(නියෝජිත|සහාය)|නියෝජිතයෙක්|මනුෂ්‍ය\s*සහාය/i.test(textBody);
           if (wantsLiveAgent) {
             await supportRecordWhatsApp(env, message.from, customerName, textBody.trim(), "customer", "pending");
             const notice = "ඔබගේ Live Agent ඉල්ලීම ලැබුණා. අපගේ සහායකයෙකු සම්බන්ධ වන තුරු කරුණාකර රැඳී සිටින්න.";
