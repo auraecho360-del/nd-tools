@@ -276,3 +276,18 @@ body{background:var(--bg-color);color:var(--text-color)}
 .attach-menu button span{width:22px;color:#a9a0ff;text-align:center;font-size:17px}
 .composer textarea{min-width:0;flex:1}
 @media(max-width:520px){.attach-menu{width:190px}.attach-plus,.send{width:38px;height:38px}}
+
+/* Chat-style attachment card inside the message composer */
+.composer{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.composer-row{display:flex;align-items:flex-end;gap:10px;width:100%}
+.composer-attach{align-self:flex-end}
+.composer textarea{min-width:0;flex:1}
+.attachment-preview{display:flex;align-items:center;gap:8px;max-width:100%;padding:3px 2px 5px}
+.attachment-preview[hidden]{display:none}
+.attachment-tile{position:relative;display:flex;align-items:center;gap:10px;max-width:min(340px,100%);min-width:0;padding:9px 34px 9px 10px;border:1px solid #354564;border-radius:13px;background:#17243b;color:#eef2ff}
+.attachment-tile>img{width:48px;height:48px;object-fit:cover;border-radius:8px;background:#0b1020}
+.attachment-glyph{width:48px;height:48px;display:grid;place-items:center;border-radius:8px;background:#27365a;color:#bcb2ff;font-size:21px;flex-shrink:0}
+.attachment-meta{min-width:0;display:flex;flex-direction:column;gap:4px}
+.attachment-meta strong{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.attachment-meta small{font-size:10px;color:#9aa9c6}
+.attachment-remove{position:absolute;right:6px;top:6px;width:23px;height:23px;border:0;border-radius:50%;background:#303d57;color:#e8edff;font-size:18px;line-height:1;cursor:pointer}
