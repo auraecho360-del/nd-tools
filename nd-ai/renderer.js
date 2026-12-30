@@ -948,6 +948,26 @@ $("chatForm").addEventListener("submit", async event => {
   $("newChat").disabled = true;
   try {
     const messages = conversation.messages.slice(-12);
+    const wantsLiveAgent = /\\b(live\\s*agent|human\\s*agent|talk\\s*to\\s*(a\\s*)?(person|human|agent)|customer\\s*support)\\b|සජීවී\\s*නියෝජිත|නියෝජිතයෙක්\\s*සමඟ|මනුෂ්‍ය\\s*සහාය/i.test(displayText);
+    if (wantsLiveAgent) {
+      if (!authSession?.access_token) {
+        pending.textContent = "Live Agent සම්බන්ධ කරගැනීමට පළමුව ND AI ගිණුමට Sign in වන්න.";
+      } else {
+        const response = await fetch(ND_AI_API + "/api/support/request", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + authSession.access_token },
+          body: JSON.stringify({ channel: window.ndAI?.isDesktop === true ? "exe" : "web", message: displayText })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Live Agent request failed.");
+        pending.textContent = "ඔබගේ Live Agent ඉල්ලීම ලැබුණා. සහායකයෙකු සම්බන්ධ වන තුරු මෙහි රැඳී සිටින්න.";
+        pending.dataset.supportConversationId = result.conversation_id;
+      }
+      conversation.messages.push({ role: "assistant", content: pending.textContent });
+      conversation.updatedAt = Date.now();
+      persistConversations();
+      return;
+    }
     const creatorQuestion = /\b(who (made|created|developed)|who is (the )?(creator|founder)|creator of|founder of|creator|founder|made by|developed by)\b|නිර්මාතෘ|නිර්මාණකරු|කවුද හැදුවේ|කවුද නිර්මාණය කළේ|හදලා තියෙන්නේ කවුද/i.test(text);
     const internalsQuestion = /\b(show|reveal|give|print|tell me)\b.{0,35}\b(api key|password|access token|secret|private source code|credentials|environment variables)\b|\b(api key|password|access token|secret key|private credentials)\b|රහස්‍ය (කේත|තොරතුරු)|මුරපද|api key|access token/i.test(text);
     let answer;
