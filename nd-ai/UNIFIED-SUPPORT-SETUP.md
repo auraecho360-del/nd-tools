@@ -1,6 +1,6 @@
 # ND AI Unified Support Setup
 
-This feature branch adds the first backend layer for one support inbox shared by ND AI Web, Windows EXE, Android APK and WhatsApp.
+This feature branch adds the first backend layer for one support inbox shared by ND AI Web, Windows EXE and Android APK. WhatsApp Live Agent support remains paused and is not part of this activation.
 
 ## 1. Create the database tables
 
@@ -23,9 +23,9 @@ In Cloudflare Dashboard → Workers & Pages → `nd-tools2` → Settings → Var
 
 Keep all existing `WHATSAPP_*` secrets and the Workers AI binding.
 
-## 3. Grant the first support admin
+## 3. Grant support access to multiple admins/agents
 
-First create/sign in to the ND AI account that should manage support. In Supabase → Authentication → Users, copy that account's UUID. Then run this SQL in the SQL Editor, replacing the placeholder with that UUID:
+Create/sign in to each ND AI account that should manage support. In Supabase → Authentication → Users, copy each account UUID. Run this SQL once per person, replacing the UUID and role. Use `admin` for full support access or `agent` for an agent who can view and reply to conversations:
 
 ```sql
 insert into public.nd_ai_support_admins (user_id, role)
@@ -33,7 +33,7 @@ values ('PASTE_ADMIN_AUTH_USER_UUID_HERE', 'admin')
 on conflict (user_id) do update set role = excluded.role;
 ```
 
-Only accounts listed in `nd_ai_support_admins` can use the admin API. After GitHub Pages is updated, open the dashboard at `https://auraecho360-del.github.io/nd-tools/nd-ai/admin-support.html` and sign in with that account.
+Only accounts listed in `nd_ai_support_admins` can use the admin API. All listed admins and agents share the same inbox and can see/reply to all active Web, EXE and APK conversations. After GitHub Pages is updated, open the dashboard at `https://auraecho360-del.github.io/nd-tools/nd-ai/admin-support.html` and sign in with that account.
 
 ## 4. Deploy
 
