@@ -74,6 +74,39 @@ async function ndVideoStatus(videoId) {
   return ndAiRequest("/video/status?video_id=" + encodeURIComponent(videoId), null, "GET");
 }
 
+
+let ndSupportPollTimer = null;
+let ndSupportSeenMessages = new Set();
+function startSupportReplyPolling(conversationId) {
+  if (ndSupportPollTimer) clearInterval(ndSupportPollTimer);
+  ndSupportSeenMessages = new Set();
+  const poll = async () => {
+    if (!authSession?.access_token) return;
+    try {
+      const response = await fetch(ND_AI_API + "/api/support/messages?conversation_id=" + encodeURIComponent(conversationId), {
+        headers: { Authorization: "Bearer " + authSession.access_token }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) return;
+      for (const item of (data.messages || [])) {
+        if (item.sender_type === "agent" && !ndSupportSeenMessages.has(item.id)) {
+          ndSupportSeenMessages.add(item.id);
+          addMessage("assistant", "Live Agent: " + item.body);
+        }
+      }
+      if (data.conversation?.status === "closed") {
+        clearInterval(ndSupportPollTimer);
+        ndSupportPollTimer = null;
+        addMessage("assistant", "මෙම Live Agent සංවාදය අවසන් කර ඇත. නැවත අවශ්‍ය නම් Live Agent ඉල්ලන්න.");
+        const key = authSession?.user?.id ? "nd-ai-support-conversation:" + authSession.user.id : "";
+        if (key) localStorage.removeItem(key);
+      }
+    } catch (_) {}
+  };
+  poll();
+  ndSupportPollTimer = setInterval(poll, 6000);
+}
+
 const pages = { chat: $("chatPage"), image: $("imagePage"), video: $("videoPage"), studio: $("studioPage"), tasks: $("tasksPage"), about: $("aboutPage") };
 document.querySelectorAll(".nav").forEach(button => button.addEventListener("click", () => {
   document.querySelectorAll(".nav").forEach(item => item.classList.toggle("active", item === button));
@@ -949,7 +982,9 @@ $("chatForm").addEventListener("submit", async event => {
   try {
     const messages = conversation.messages.slice(-12);
     const wantsLiveAgent = /\b(live\s*agent|human\s*agent|talk\s*to\s*(a\s*)?(person|human|agent)|customer\s*support)\b|සජීවී\s*නියෝජිත|නියෝජිතයෙක්\s*සමඟ|මනුෂ්‍ය\s*සහාය/i.test(displayText);
-    if (wantsLiveAgent) {
+    const activeSupportKey = authSession?.user?.id ? "nd-ai-support-conversation:" + authSession.user.id : "";
+    const activeSupportId = activeSupportKey ? localStorage.getItem(activeSupportKey) : "";
+    if (wantsLiveAgent || activeSupportId) {
       if (!authSession?.access_token) {
         pending.textContent = "Live Agent සම්බන්ධ කරගැනීමට පළමුව ND AI ගිණුමට Sign in වන්න.";
       } else {
@@ -960,8 +995,10 @@ $("chatForm").addEventListener("submit", async event => {
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || "Live Agent request failed.");
-        pending.textContent = "ඔබගේ Live Agent ඉල්ලීම ලැබුණා. සහායකයෙකු සම්බන්ධ වන තුරු මෙහි රැඳී සිටින්න.";
+        pending.textContent = "ඔබගේ පණිවිඩය Live Agent වෙත යොමු කළා. Agent පිළිතුර ලැබෙන තුරු මෙහි රැඳී සිටින්න.";
         pending.dataset.supportConversationId = result.conversation_id;
+        if (activeSupportKey) localStorage.setItem(activeSupportKey, result.conversation_id);
+        startSupportReplyPolling(result.conversation_id);
       }
       conversation.messages.push({ role: "assistant", content: pending.textContent });
       conversation.updatedAt = Date.now();
