@@ -745,6 +745,11 @@ if (activeConversationId) {
   makeConversation();
 }
 
+$("liveAgentButton")?.addEventListener("click", () => {
+  $("chatInput").value = "Live Agent";
+  if ($("chatForm").requestSubmit) $("chatForm").requestSubmit();
+});
+
 // Enter sends the message; Shift+Enter inserts a new line.
 $("chatInput").addEventListener("keydown", event => {
   if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
