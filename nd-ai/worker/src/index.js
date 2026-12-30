@@ -8,7 +8,7 @@ function json(data, status = 200) {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, POST, OPTIONS",
-      "access-control-allow-headers": "Content-Type",
+      "access-control-allow-headers": "Content-Type, Authorization",
       "cache-control": "no-store"
     }
   });
@@ -120,8 +120,34 @@ async function processWhatsAppWebhookEvent(payload, env) {
         }
 
         try {
-          const answer = await createWhatsAppReply(env, textBody.trim());
-          await sendWhatsAppText(env, message.from, answer);
+          const contact = Array.isArray(value?.contacts)
+            ? value.contacts.find(item => item?.wa_id === message.from)
+            : null;
+          const customerName = contact?.profile?.name || "WhatsApp customer";
+          if (env.WHATSAPP_SUPPORT_ENABLED === "true" && supportConfigured(env)) {
+            const existing = await supportDb(env, "nd_ai_support_conversations?channel=eq.whatsapp&external_user_id=eq." + encodeURIComponent(message.from) + "&select=id,status&limit=1");
+            if (existing?.[0] && ["pending", "assigned"].includes(existing[0].status)) {
+              await supportInsertMessage(env, existing[0].id, "customer", textBody.trim());
+              await supportDb(env, "nd_ai_support_conversations?id=eq." + encodeURIComponent(existing[0].id), {
+                method: "PATCH", headers: { Prefer: "return=minimal" },
+                body: JSON.stringify({ updated_at: new Date().toISOString(), expires_at: new Date(Date.now() + 30 * 86400000).toISOString() })
+              });
+              if (env.WHATSAPP_DEDUPE) await env.WHATSAPP_DEDUPE.put("wamid:" + message.id, "sent", { expirationTtl: 86400 });
+              continue;
+            }
+          }
+          const wantsLiveAgent = /\b(live\s*agent|human\s*agent|agent|representative|customer\s*care|support\s*person)\b|සජීවී\s*(නියෝජිත|සහාය)|නියෝජිතයෙක්|මනුෂ්‍ය\s*සහාය/i.test(textBody);
+          if (wantsLiveAgent) {
+            await supportRecordWhatsApp(env, message.from, customerName, textBody.trim(), "customer", "pending");
+            const notice = "ඔබගේ Live Agent ඉල්ලීම ලැබුණා. අපගේ සහායකයෙකු සම්බන්ධ වන තුරු කරුණාකර රැඳී සිටින්න.";
+            await sendWhatsAppText(env, message.from, notice);
+            await supportRecordWhatsApp(env, message.from, customerName, notice, "system", "pending");
+          } else {
+            await supportRecordWhatsApp(env, message.from, customerName, textBody.trim(), "customer", "ai_handled");
+            const answer = await createWhatsAppReply(env, textBody.trim());
+            await sendWhatsAppText(env, message.from, answer);
+            await supportRecordWhatsApp(env, message.from, customerName, answer, "ai", "ai_handled");
+          }
           if (env.WHATSAPP_DEDUPE) {
             await env.WHATSAPP_DEDUPE.put("wamid:" + message.id, "sent", { expirationTtl: 86400 });
           }
@@ -136,7 +162,186 @@ async function processWhatsAppWebhookEvent(payload, env) {
   }
 }
 
+
+/* Unified ND AI customer support API.
+   Required Worker secrets: SUPABASE_URL, SUPABASE_ANON_KEY,
+   SUPABASE_SERVICE_ROLE_KEY. Never expose the service-role key to clients. */
+function supportConfigured(env) {
+  return Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY && env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+async function supportDb(env, resource, options = {}) {
+  if (!supportConfigured(env)) throw new Error("ND AI support database is not configured.");
+  const base = String(env.SUPABASE_URL).replace(/\/$/, "");
+  const response = await fetch(base + "/rest/v1/" + resource, {
+    ...options,
+    headers: {
+      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY,
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  });
+  const raw = await response.text().catch(() => "");
+  if (!response.ok) {
+    console.error("ND AI support database error:", response.status, raw.slice(0, 400));
+    throw new Error("ND AI support database request failed.");
+  }
+  return raw ? JSON.parse(raw) : null;
+}
+
+async function supportAuthUser(request, env) {
+  const authorization = request.headers.get("Authorization") || "";
+  if (!/^Bearer\s+\S+/i.test(authorization) || !supportConfigured(env)) return null;
+  const response = await fetch(String(env.SUPABASE_URL).replace(/\/$/, "") + "/auth/v1/user", {
+    headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: authorization }
+  });
+  if (!response.ok) return null;
+  const user = await response.json().catch(() => null);
+  return user && typeof user.id === "string" ? user : null;
+}
+
+async function supportRequireAdmin(request, env) {
+  const user = await supportAuthUser(request, env);
+  if (!user) return null;
+  const rows = await supportDb(env, "nd_ai_support_admins?user_id=eq." + encodeURIComponent(user.id) + "&select=role&limit=1");
+  return rows?.length ? { user, role: rows[0].role } : null;
+}
+
+async function supportGetConversation(env, id) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(id || ""))) return null;
+  const rows = await supportDb(env, "nd_ai_support_conversations?id=eq." + encodeURIComponent(id) + "&select=*&limit=1");
+  return rows?.[0] || null;
+}
+
+async function supportInsertMessage(env, conversationId, senderType, body) {
+  return supportDb(env, "nd_ai_support_messages", {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ conversation_id: conversationId, sender_type: senderType, body: String(body).slice(0, 12000) })
+  });
+}
+
+async function supportUpsertConversation(env, channel, externalUserId, displayName, status = "ai_handled") {
+  const rows = await supportDb(env,
+    "nd_ai_support_conversations?on_conflict=channel%2Cexternal_user_id",
+    {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+      body: JSON.stringify({
+        channel, external_user_id: String(externalUserId).slice(0, 200),
+        display_name: String(displayName || "").slice(0, 120) || null,
+        status, updated_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 30 * 86400000).toISOString()
+      })
+    }
+  );
+  return rows?.[0] || null;
+}
+
+async function handleSupportApi(request, env, route, url) {
+  if (!supportConfigured(env)) return json({ error: "ND AI support database is not configured yet." }, 503);
+
+  if (route === "/api/support/request" && request.method === "POST") {
+    const user = await supportAuthUser(request, env);
+    if (!user) return json({ error: "Please sign in to request a live agent." }, 401);
+    const body = await request.json().catch(() => ({}));
+    const message = typeof body.message === "string" ? body.message.trim() : "";
+    const channel = ["web", "exe", "apk"].includes(body.channel) ? body.channel : "web";
+    if (!message || message.length > 4000) return json({ error: "Please enter a message under 4,000 characters." }, 400);
+    const conversation = await supportUpsertConversation(env, channel, user.id, user.user_metadata?.name || user.email || "Customer", "pending");
+    if (!conversation) return json({ error: "Could not create a support request." }, 502);
+    await supportInsertMessage(env, conversation.id, "customer", message);
+    return json({ ok: true, conversation_id: conversation.id, status: conversation.status });
+  }
+
+  if (route === "/api/support/messages" && request.method === "GET") {
+    const user = await supportAuthUser(request, env);
+    if (!user) return json({ error: "Please sign in to view support messages." }, 401);
+    const id = url.searchParams.get("conversation_id");
+    const conversation = await supportGetConversation(env, id);
+    if (!conversation || conversation.external_user_id !== user.id || !["web", "exe", "apk"].includes(conversation.channel)) {
+      return json({ error: "Support conversation not found." }, 404);
+    }
+    const messages = await supportDb(env, "nd_ai_support_messages?conversation_id=eq." + encodeURIComponent(id) + "&select=id,sender_type,body,created_at&order=created_at.asc&limit=200");
+    return json({ ok: true, conversation, messages });
+  }
+
+  if (route.startsWith("/api/support/admin/")) {
+    const admin = await supportRequireAdmin(request, env);
+    if (!admin) return json({ error: "Admin access is required." }, 403);
+
+    if (route === "/api/support/admin/conversations" && request.method === "GET") {
+      const rows = await supportDb(env, "nd_ai_support_conversations?channel=in.(web,exe,apk)&select=*&order=updated_at.desc&limit=100");
+      return json({ ok: true, conversations: rows || [], role: admin.role });
+    }
+
+    if (route === "/api/support/admin/messages" && request.method === "GET") {
+      const id = url.searchParams.get("conversation_id");
+      const conversation = await supportGetConversation(env, id);
+      if (!conversation) return json({ error: "Support conversation not found." }, 404);
+      const messages = await supportDb(env, "nd_ai_support_messages?conversation_id=eq." + encodeURIComponent(id) + "&select=id,sender_type,body,created_at&order=created_at.asc&limit=300");
+      return json({ ok: true, conversation, messages });
+    }
+
+    if (route === "/api/support/admin/reply" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const message = typeof body.message === "string" ? body.message.trim() : "";
+      const conversation = await supportGetConversation(env, body.conversation_id);
+      if (!conversation || !message || message.length > 4000) return json({ error: "A valid conversation and message are required." }, 400);
+      if (conversation.status === "closed") return json({ error: "This conversation is closed." }, 409);
+      if (conversation.channel === "whatsapp") {
+        if (env.WHATSAPP_SUPPORT_ENABLED !== "true") return json({ error: "WhatsApp Live Agent support is paused." }, 409);
+        await sendWhatsAppText(env, conversation.external_user_id, message);
+      }
+      await supportInsertMessage(env, conversation.id, "agent", message);
+      await supportDb(env, "nd_ai_support_conversations?id=eq." + encodeURIComponent(conversation.id), {
+        method: "PATCH", headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ status: "assigned", assigned_admin: admin.user.id, updated_at: new Date().toISOString(), expires_at: new Date(Date.now() + 30 * 86400000).toISOString() })
+      });
+      return json({ ok: true });
+    }
+
+    if (route === "/api/support/admin/close" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const conversation = await supportGetConversation(env, body.conversation_id);
+      if (!conversation) return json({ error: "Support conversation not found." }, 404);
+      await supportDb(env, "nd_ai_support_conversations?id=eq." + encodeURIComponent(conversation.id), {
+        method: "PATCH", headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ status: "closed", updated_at: new Date().toISOString() })
+      });
+      return json({ ok: true });
+    }
+  }
+
+  return json({ error: "Support route not found." }, 404);
+}
+
+async function supportRecordWhatsApp(env, phone, displayName, body, senderType = "customer", status = "ai_handled") {
+  // WhatsApp Live Agent handoff remains paused until the user explicitly enables it.
+  if (env.WHATSAPP_SUPPORT_ENABLED !== "true" || !supportConfigured(env)) return null;
+  const conversation = await supportUpsertConversation(env, "whatsapp", phone, displayName, status);
+  if (!conversation) return null;
+  await supportInsertMessage(env, conversation.id, senderType, body);
+  return conversation;
+}
+
+async function supportCleanupExpired(env) {
+  if (!supportConfigured(env)) return;
+  const now = encodeURIComponent(new Date().toISOString());
+  await supportDb(env, "nd_ai_support_messages?expires_at=lt." + now, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  await supportDb(env, "nd_ai_support_conversations?expires_at=lt." + now, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+}
+
 export default {
+  async scheduled(controller, env, ctx) {
+    const cleanup = supportCleanupExpired(env).catch(error => {
+      console.error("ND AI 30-day support cleanup failed:", String(error?.message || error).slice(0, 300));
+    });
+    if (ctx?.waitUntil) ctx.waitUntil(cleanup);
+    else await cleanup;
+  },
+
   async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") {
       return new Response(null, {
@@ -144,7 +349,7 @@ export default {
         headers: {
           "access-control-allow-origin": "*",
           "access-control-allow-methods": "GET, POST, OPTIONS",
-          "access-control-allow-headers": "Content-Type",
+          "access-control-allow-headers": "Content-Type, Authorization",
           "access-control-max-age": "86400"
         }
       });
@@ -155,6 +360,14 @@ export default {
     // cause valid ND AI requests to fall through to HTTP 404.
     const route = (url.pathname.replace(/\/+$/, "") || "/").toLowerCase();
     const routeParts = route.split("/").filter(Boolean);
+    if (route.startsWith("/api/support/")) {
+      try { return await handleSupportApi(request, env, route, url); }
+      catch (error) {
+        console.error("ND AI support API failed:", String(error?.message || error).slice(0, 400));
+        return json({ error: "ND AI support service is temporarily unavailable." }, 503);
+      }
+    }
+
     // Meta WhatsApp Cloud API webhook verification handshake.
     if (route === "/webhook" && request.method === "GET") {
       const mode = url.searchParams.get("hub.mode");
@@ -182,7 +395,7 @@ export default {
     }
 
     if ((route === "/" || route === "/health" || route === "/api/health") && request.method === "GET") {
-      return json({ ok: true, service: "ND AI API", model: MODEL, routes: ["/api/chat", "/chat", "/api/vision", "/generate", "/webhook"] });
+      return json({ ok: true, service: "ND AI API", model: MODEL, routes: ["/api/chat", "/chat", "/api/vision", "/generate", "/webhook", "/api/support/*"] });
     }
 
     // Explicitly support current and legacy ND AI chat paths.

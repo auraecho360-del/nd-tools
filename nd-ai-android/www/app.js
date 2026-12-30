@@ -100,3 +100,73 @@ $("makeVideo").addEventListener("click",async()=>{const prompt=$("videoPrompt").
 
 document.getElementById("checkUpdates")?.addEventListener("click",()=>checkForUpdates(true));
 checkForUpdates();
+
+
+/* ND AI unified live support for Android. */
+let supportSession=null,supportConversationId=localStorage.getItem("nd-ai-support-conversation")||"",supportPollTimer=null,supportEmailPending="";
+try{supportSession=JSON.parse(localStorage.getItem("nd-ai-support-session")||"null");}catch(_){supportSession=null;}
+async function supportAuth(path,body){
+  const cfg=window.ND_SUPABASE_CONFIG||{};
+  const response=await fetch(cfg.url.replace(/\/$/,"")+path,{method:"POST",headers:{apikey:cfg.anonKey,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.msg||data.message||data.error_description||"Account verification failed.");
+  return data;
+}
+async function refreshSupportSession(){
+  if(!supportSession?.refresh_token)throw new Error("Please sign in again.");
+  const cfg=window.ND_SUPABASE_CONFIG||{};
+  const response=await fetch(cfg.url.replace(/\/$/,"")+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:cfg.anonKey,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:supportSession.refresh_token})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.access_token)throw new Error("Your support session expired. Please sign in again.");
+  supportSession=data;localStorage.setItem("nd-ai-support-session",JSON.stringify(supportSession));return supportSession;
+}
+async function supportApi(path,body){
+  if(!supportSession?.access_token)throw new Error("Please sign in first.");
+  const send=()=>fetch(API+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json",Authorization:"Bearer "+supportSession.access_token},body:body?JSON.stringify(body):undefined});
+  let response=await send();
+  if(response.status===401&&supportSession.refresh_token){await refreshSupportSession();response=await send();}
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Live Support is unavailable.");
+  return data;
+}
+function supportError(message){$("supportError").textContent=message||"";}
+$("supportSendCode")?.addEventListener("click",async()=>{
+  try{supportEmailPending=$("supportEmail").value.trim();if(!supportEmailPending)throw new Error("Enter your account email.");await supportAuth("/auth/v1/otp",{email:supportEmailPending,create_user:true});supportError("Verification code sent. Check your email.");}
+  catch(e){supportError(e.message);}
+});
+$("supportVerify")?.addEventListener("click",async()=>{
+  try{
+    supportSession=await supportAuth("/auth/v1/verify",{email:supportEmailPending,token:$("supportCode").value.trim(),type:"email"});
+    if(!supportSession.access_token)throw new Error("Email verification failed.");
+    localStorage.setItem("nd-ai-support-session",JSON.stringify(supportSession));
+    $("supportLogin").hidden=true;$("supportChat").hidden=false;
+    $("supportSignedIn").textContent="Signed in as "+(supportSession.user?.email||supportEmailPending);
+    supportError("");if(supportConversationId)await refreshSupportMessages();
+    if(supportPollTimer)clearInterval(supportPollTimer);
+    supportPollTimer=setInterval(()=>refreshSupportMessages().catch(e=>supportError(e.message)),7000);
+  }catch(e){supportError(e.message);}
+});
+async function refreshSupportMessages(){
+  if(!supportConversationId)return;
+  const d=await supportApi("/api/support/messages?conversation_id="+encodeURIComponent(supportConversationId));
+  const box=$("supportMessages");box.replaceChildren();
+  (d.messages||[]).forEach(m=>{const el=document.createElement("div");el.className="message "+m.sender_type;el.textContent=(m.sender_type==="agent"?"LIVE AGENT: ":m.sender_type==="ai"?"ND AI: ":"")+m.body;box.append(el);});
+  box.scrollTop=box.scrollHeight;
+}
+$("supportSend")?.addEventListener("click",async()=>{
+  const message=$("supportText").value.trim();if(!message)return;
+  const button=$("supportSend");button.disabled=true;
+  try{
+    const d=await supportApi("/api/support/request",{channel:"apk",message});
+    supportConversationId=d.conversation_id;localStorage.setItem("nd-ai-support-conversation",supportConversationId);
+    $("supportText").value="";supportError("Message sent. You can continue chatting here.");await refreshSupportMessages();
+  }catch(e){supportError(e.message);}finally{button.disabled=false;}
+});
+// Restore a previously verified customer session and support conversation.
+if(supportSession?.access_token){
+  $("supportLogin").hidden=true;$("supportChat").hidden=false;
+  $("supportSignedIn").textContent="Signed in as "+(supportSession.user?.email||"ND AI account");
+  if(supportConversationId)refreshSupportMessages().catch(e=>supportError(e.message));
+  supportPollTimer=setInterval(()=>refreshSupportMessages().catch(e=>supportError(e.message)),7000);
+}
+

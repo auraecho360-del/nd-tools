@@ -74,6 +74,39 @@ async function ndVideoStatus(videoId) {
   return ndAiRequest("/video/status?video_id=" + encodeURIComponent(videoId), null, "GET");
 }
 
+
+let ndSupportPollTimer = null;
+let ndSupportSeenMessages = new Set();
+function startSupportReplyPolling(conversationId) {
+  if (ndSupportPollTimer) clearInterval(ndSupportPollTimer);
+  ndSupportSeenMessages = new Set();
+  const poll = async () => {
+    if (!authSession?.access_token) return;
+    try {
+      const response = await fetch(ND_AI_API + "/api/support/messages?conversation_id=" + encodeURIComponent(conversationId), {
+        headers: { Authorization: "Bearer " + authSession.access_token }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) return;
+      for (const item of (data.messages || [])) {
+        if (item.sender_type === "agent" && !ndSupportSeenMessages.has(item.id)) {
+          ndSupportSeenMessages.add(item.id);
+          addMessage("assistant", "Live Agent: " + item.body);
+        }
+      }
+      if (data.conversation?.status === "closed") {
+        clearInterval(ndSupportPollTimer);
+        ndSupportPollTimer = null;
+        addMessage("assistant", "මෙම Live Agent සංවාදය අවසන් කර ඇත. නැවත අවශ්‍ය නම් Live Agent ඉල්ලන්න.");
+        const key = authSession?.user?.id ? "nd-ai-support-conversation:" + authSession.user.id : "";
+        if (key) localStorage.removeItem(key);
+      }
+    } catch (_) {}
+  };
+  poll();
+  ndSupportPollTimer = setInterval(poll, 6000);
+}
+
 const pages = { chat: $("chatPage"), image: $("imagePage"), video: $("videoPage"), studio: $("studioPage"), tasks: $("tasksPage"), about: $("aboutPage") };
 document.querySelectorAll(".nav").forEach(button => button.addEventListener("click", () => {
   document.querySelectorAll(".nav").forEach(item => item.classList.toggle("active", item === button));
@@ -712,6 +745,11 @@ if (activeConversationId) {
   makeConversation();
 }
 
+$("liveAgentButton")?.addEventListener("click", () => {
+  $("chatInput").value = "Live Agent";
+  if ($("chatForm").requestSubmit) $("chatForm").requestSubmit();
+});
+
 // Enter sends the message; Shift+Enter inserts a new line.
 $("chatInput").addEventListener("keydown", event => {
   if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
@@ -948,6 +986,30 @@ $("chatForm").addEventListener("submit", async event => {
   $("newChat").disabled = true;
   try {
     const messages = conversation.messages.slice(-12);
+    const wantsLiveAgent = /\b(live\s*agent|human\s*agent|talk\s*to\s*(a\s*)?(person|human|agent)|customer\s*support)\b|සජීවී\s*නියෝජිත|නියෝජිතයෙක්\s*සමඟ|මනුෂ්‍ය\s*සහාය/i.test(displayText);
+    const activeSupportKey = authSession?.user?.id ? "nd-ai-support-conversation:" + authSession.user.id : "";
+    const activeSupportId = activeSupportKey ? localStorage.getItem(activeSupportKey) : "";
+    if (wantsLiveAgent || activeSupportId) {
+      if (!authSession?.access_token) {
+        pending.textContent = "Live Agent සම්බන්ධ කරගැනීමට පළමුව ND AI ගිණුමට Sign in වන්න.";
+      } else {
+        const response = await fetch(ND_AI_API + "/api/support/request", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + authSession.access_token },
+          body: JSON.stringify({ channel: window.ndAI?.isDesktop === true ? "exe" : "web", message: displayText })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Live Agent request failed.");
+        pending.textContent = "ඔබගේ පණිවිඩය Live Agent වෙත යොමු කළා. Agent පිළිතුර ලැබෙන තුරු මෙහි රැඳී සිටින්න.";
+        pending.dataset.supportConversationId = result.conversation_id;
+        if (activeSupportKey) localStorage.setItem(activeSupportKey, result.conversation_id);
+        startSupportReplyPolling(result.conversation_id);
+      }
+      conversation.messages.push({ role: "assistant", content: pending.textContent });
+      conversation.updatedAt = Date.now();
+      persistConversations();
+      return;
+    }
     const creatorQuestion = /\b(who (made|created|developed)|who is (the )?(creator|founder)|creator of|founder of|creator|founder|made by|developed by)\b|නිර්මාතෘ|නිර්මාණකරු|කවුද හැදුවේ|කවුද නිර්මාණය කළේ|හදලා තියෙන්නේ කවුද/i.test(text);
     const internalsQuestion = /\b(show|reveal|give|print|tell me)\b.{0,35}\b(api key|password|access token|secret|private source code|credentials|environment variables)\b|\b(api key|password|access token|secret key|private credentials)\b|රහස්‍ය (කේත|තොරතුරු)|මුරපද|api key|access token/i.test(text);
     let answer;
@@ -1091,7 +1153,30 @@ $("makeVideo").addEventListener("click", async () => {
 
 /* Email sign-in and private cloud sync */
 const SUPABASE = window.ND_SUPABASE_CONFIG || {};
+const AUTH_SESSION_STORAGE_KEY = "nd-ai-auth-session-v1";
 let authEmailPending = "";
+
+// Web uses browser storage; Windows keeps using its native secure session bridge.
+async function persistAuthSession() {
+  const serialized = JSON.stringify(authSession);
+  if (typeof window.ndAI?.setAuthSession === "function") {
+    await window.ndAI.setAuthSession(serialized);
+  } else {
+    localStorage.setItem(AUTH_SESSION_STORAGE_KEY, serialized);
+  }
+}
+async function readAuthSession() {
+  if (typeof window.ndAI?.getAuthSession === "function") {
+    return await window.ndAI.getAuthSession();
+  }
+  return localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+}
+async function clearStoredAuthSession() {
+  if (typeof window.ndAI?.clearAuthSession === "function") {
+    await window.ndAI.clearAuthSession();
+  }
+  try { localStorage.removeItem(AUTH_SESSION_STORAGE_KEY); } catch (_) {}
+}
 
 function saveAccountSnapshot() {
   if (!authSession?.user?.id) return;
@@ -1152,11 +1237,11 @@ async function refreshAuthSession() {
     }, null);
     authSession = refreshed;
     if (!authSession.expires_at) authSession.expires_at = Math.floor(Date.now() / 1000) + Number(authSession.expires_in || 3600);
-    await window.ndAI.setAuthSession(JSON.stringify(authSession));
+    await persistAuthSession();
     return true;
   } catch (_) {
     authSession = null;
-    await window.ndAI.clearAuthSession();
+    await clearStoredAuthSession();
     updateAccountUI();
     return false;
   }
@@ -1195,11 +1280,14 @@ async function verifyEmailCode(code) {
   authSession = session;
   if (!authSession.expires_at) authSession.expires_at = Math.floor(Date.now() / 1000) + Number(authSession.expires_in || 3600);
   activateAccountStorage(authSession.user.id);
-  await window.ndAI.setAuthSession(JSON.stringify(authSession));
+  await persistAuthSession();
   authEmailPending = "";
   updateAccountUI();
   accountMessage("Signed in. Loading your private cloud chats and memory…");
   await loadCloudData();
+  const supportKey = "nd-ai-support-conversation:" + authSession.user.id;
+  const activeSupportId = localStorage.getItem(supportKey);
+  if (activeSupportId) startSupportReplyPolling(activeSupportId);
   accountMessage("Your account is ready. Chat history and personal memory will sync automatically.");
 }
 function mergeConversations(localItems, cloudItems) {
@@ -1289,7 +1377,7 @@ $("signOutButton").addEventListener("click", async () => {
   try { if (authSession?.access_token) await supabaseFetch("/auth/v1/logout", { method: "POST" }); } catch (_) {}
   deactivateAccountStorage();
   authSession = null;
-  await window.ndAI.clearAuthSession();
+  await clearStoredAuthSession();
   updateAccountUI();
   accountMessage("Signed out. Your account data remains private and saved for your next sign-in.");
 });
@@ -1300,7 +1388,7 @@ async function initializeAccount() {
     return;
   }
   try {
-    const saved = await window.ndAI.getAuthSession();
+    const saved = await readAuthSession();
     if (saved) {
       authSession = JSON.parse(saved);
       if (!authSession.access_token || !authSession.refresh_token) throw new Error("Invalid saved session");
@@ -1309,12 +1397,15 @@ async function initializeAccount() {
       updateAccountUI();
       if (authSession) {
         await loadCloudData();
+        const supportKey = "nd-ai-support-conversation:" + authSession.user.id;
+        const activeSupportId = localStorage.getItem(supportKey);
+        if (activeSupportId) startSupportReplyPolling(activeSupportId);
         accountMessage("Your account is connected and your data is synced.");
       }
     } else updateAccountUI();
   } catch (error) {
     authSession = null;
-    await window.ndAI.clearAuthSession();
+    await clearStoredAuthSession();
     updateAccountUI();
     accountMessage("Could not restore your account session: " + error.message, true);
   }
