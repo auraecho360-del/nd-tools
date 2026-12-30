@@ -1,4 +1,4 @@
--- ND AI unified support: Web, Windows EXE, Android APK and WhatsApp.
+-- ND AI unified support: Web, Windows EXE and Android APK. WhatsApp channel is reserved for a later activation.
 -- Run this migration in Supabase SQL Editor before enabling the support API.
 -- Chat content is retained for 30 days; the Worker performs hourly cleanup.
 
@@ -53,6 +53,6 @@ grant all on public.nd_ai_support_messages to service_role;
 grant all on public.nd_ai_support_admins to service_role;
 
 comment on table public.nd_ai_support_conversations is
-  'ND AI support conversations across web, desktop, Android and WhatsApp; metadata expires after 30 days of inactivity.';
+  'ND AI support conversations across web, desktop and Android; metadata expires after 30 days of inactivity.';
 comment on table public.nd_ai_support_messages is
   'ND AI support messages; each message expires 30 days after creation.';
