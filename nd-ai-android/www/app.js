@@ -106,7 +106,7 @@ checkForUpdates();
 let supportSession=null,supportConversationId=sessionStorage.getItem("nd-ai-support-conversation")||"",supportPollTimer=null,supportEmailPending="";
 async function supportAuth(path,body){
   const cfg=window.ND_SUPABASE_CONFIG||{};
-  const response=await fetch(cfg.url.replace(/\\/$/,"")+path,{method:"POST",headers:{apikey:cfg.anonKey,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const response=await fetch(cfg.url.replace(/\/$/,"")+path,{method:"POST",headers:{apikey:cfg.anonKey,"Content-Type":"application/json"},body:JSON.stringify(body)});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.msg||data.message||data.error_description||"Account verification failed.");
   return data;
