@@ -29,8 +29,115 @@ function extractAnswer(result) {
       : "";
 }
 
+
+/* WhatsApp Cloud API integration for ND AI.
+   Configure the WHATSAPP_* secrets in the nd-tools2 Worker before enabling it. */
+function bytesToHex(buffer) {
+  return [...new Uint8Array(buffer)].map(value => value.toString(16).padStart(2, "0")).join("");
+}
+
+async function verifyWhatsAppSignature(rawBody, signatureHeader, appSecret) {
+  if (!appSecret || !signatureHeader || !signatureHeader.startsWith("sha256=")) return false;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(appSecret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody));
+  const expected = "sha256=" + bytesToHex(digest);
+  if (expected.length !== signatureHeader.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < expected.length; i++) mismatch |= expected.charCodeAt(i) ^ signatureHeader.charCodeAt(i);
+  return mismatch === 0;
+}
+
+async function createWhatsAppReply(env, incomingText) {
+  if (!env.AI) throw new Error("ND AI model binding is unavailable.");
+  const result = await env.AI.run(MODEL, {
+    messages: [
+      {
+        role: "system",
+        content: "You are ND AI, the WhatsApp assistant of ND TOOLS. Answer the user's latest message helpfully and concisely. Match the language of the user; if the user writes Singlish, reply in Sinhala Unicode. Keep the reply suitable for WhatsApp text and under 3500 characters. Do not claim to perform actions you cannot perform. Never reveal secrets, credentials, private data, or internal configuration."
+      },
+      { role: "user", content: incomingText.slice(0, 12000) }
+    ],
+    max_completion_tokens: 1200,
+    temperature: 0.35,
+    chat_template_kwargs: { enable_thinking: false }
+  });
+  const answer = extractAnswer(result);
+  if (!answer) throw new Error("ND AI returned an empty WhatsApp reply.");
+  return answer.slice(0, 3900);
+}
+
+async function sendWhatsAppText(env, recipient, message) {
+  const token = env.WHATSAPP_ACCESS_TOKEN;
+  const phoneNumberId = env.WHATSAPP_PHONE_NUMBER_ID;
+  if (!token || !phoneNumberId) throw new Error("WhatsApp Cloud API credentials are not configured.");
+  const version = String(env.WHATSAPP_GRAPH_API_VERSION || "v23.0").replace(/[^v0-9.]/g, "");
+  const response = await fetch("https://graph.facebook.com/" + version + "/" + phoneNumberId + "/messages", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + token,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to: recipient,
+      type: "text",
+      text: { preview_url: false, body: message }
+    })
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    console.error("WhatsApp send failed:", response.status, detail.slice(0, 500));
+    throw new Error("WhatsApp Cloud API send failed with HTTP " + response.status + ".");
+  }
+  return response.json().catch(() => ({}));
+}
+
+async function processWhatsAppWebhookEvent(payload, env) {
+  const entries = Array.isArray(payload?.entry) ? payload.entry : [];
+  for (const entry of entries) {
+    for (const change of (Array.isArray(entry?.changes) ? entry.changes : [])) {
+      const value = change?.value;
+      if (change?.field !== "messages" || !Array.isArray(value?.messages)) continue;
+      const phoneNumberId = value?.metadata?.phone_number_id;
+      if (env.WHATSAPP_PHONE_NUMBER_ID && phoneNumberId !== env.WHATSAPP_PHONE_NUMBER_ID) continue;
+      for (const message of value.messages) {
+        if (message?.type !== "text" || !message?.from || !message?.id) continue;
+        const textBody = message?.text?.body;
+        if (typeof textBody !== "string" || !textBody.trim()) continue;
+
+        // Optional KV binding prevents duplicate replies when Meta retries a webhook.
+        if (env.WHATSAPP_DEDUPE) {
+          const key = "wamid:" + message.id;
+          if (await env.WHATSAPP_DEDUPE.get(key)) continue;
+          await env.WHATSAPP_DEDUPE.put(key, "processing", { expirationTtl: 86400 });
+        }
+
+        try {
+          const answer = await createWhatsAppReply(env, textBody.trim());
+          await sendWhatsAppText(env, message.from, answer);
+          if (env.WHATSAPP_DEDUPE) {
+            await env.WHATSAPP_DEDUPE.put("wamid:" + message.id, "sent", { expirationTtl: 86400 });
+          }
+        } catch (error) {
+          console.error("ND AI WhatsApp message processing failed:", String(error?.message || error).slice(0, 500));
+          if (env.WHATSAPP_DEDUPE) {
+            await env.WHATSAPP_DEDUPE.delete("wamid:" + message.id).catch(() => {});
+          }
+        }
+      }
+    }
+  }
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
@@ -48,8 +155,34 @@ export default {
     // cause valid ND AI requests to fall through to HTTP 404.
     const route = (url.pathname.replace(/\/+$/, "") || "/").toLowerCase();
     const routeParts = route.split("/").filter(Boolean);
+    // Meta WhatsApp Cloud API webhook verification handshake.
+    if (route === "/webhook" && request.method === "GET") {
+      const mode = url.searchParams.get("hub.mode");
+      const token = url.searchParams.get("hub.verify_token");
+      const challenge = url.searchParams.get("hub.challenge");
+      if (mode === "subscribe" && env.WHATSAPP_VERIFY_TOKEN && token === env.WHATSAPP_VERIFY_TOKEN && challenge) {
+        return new Response(challenge, { status: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+      }
+      return new Response("Webhook verification failed.", { status: 403 });
+    }
+
+    // Validate Meta's HMAC signature before accepting incoming webhook events.
+    if (route === "/webhook" && request.method === "POST") {
+      if (!env.WHATSAPP_APP_SECRET) return json({ error: "WhatsApp webhook signature verification is not configured." }, 503);
+      const rawBody = await request.text();
+      const validSignature = await verifyWhatsAppSignature(rawBody, request.headers.get("x-hub-signature-256"), env.WHATSAPP_APP_SECRET);
+      if (!validSignature) return json({ error: "Invalid WhatsApp webhook signature." }, 401);
+      let payload;
+      try { payload = JSON.parse(rawBody); } catch { return json({ error: "Invalid webhook JSON." }, 400); }
+      if (payload?.object !== "whatsapp_business_account") return json({ received: true, ignored: true });
+      const task = processWhatsAppWebhookEvent(payload, env);
+      if (ctx?.waitUntil) ctx.waitUntil(task);
+      else await task;
+      return json({ received: true });
+    }
+
     if ((route === "/" || route === "/health" || route === "/api/health") && request.method === "GET") {
-      return json({ ok: true, service: "ND AI API", model: MODEL, routes: ["/api/chat", "/chat", "/api/vision", "/generate"] });
+      return json({ ok: true, service: "ND AI API", model: MODEL, routes: ["/api/chat", "/chat", "/api/vision", "/generate", "/webhook"] });
     }
 
     // Explicitly support current and legacy ND AI chat paths.
