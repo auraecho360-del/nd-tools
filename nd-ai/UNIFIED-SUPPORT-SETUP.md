@@ -33,7 +33,7 @@ values ('PASTE_ADMIN_AUTH_USER_UUID_HERE', 'admin')
 on conflict (user_id) do update set role = excluded.role;
 ```
 
-Only accounts listed in `nd_ai_support_admins` can use the admin API.
+Only accounts listed in `nd_ai_support_admins` can use the admin API. After GitHub Pages is updated, open the dashboard at `https://auraecho360-del.github.io/nd-tools/nd-ai/admin-support.html` and sign in with that account.
 
 ## 4. Deploy
 
