@@ -55,6 +55,8 @@
       <div class="chat-intro" id="chatIntro"><div class="orb">✦</div><h2>What can I help you with?</h2><p>Ask questions, learn something new, or build your next idea.</p></div>
       <div class="chat-log" id="chatLog" aria-live="polite"></div>
       <form class="composer" id="chatForm">
+        <div id="attachmentPreview" class="attachment-preview" hidden aria-live="polite"></div>
+        <div class="composer-row">
         <div class="composer-attach">
           <button id="attachMenuToggle" class="attach-plus" type="button" aria-label="Add attachment" aria-expanded="false" aria-controls="attachMenu" title="Attach files">＋</button>
           <div id="attachMenu" class="attach-menu" role="menu" hidden>
@@ -65,6 +67,7 @@
         </div>
         <textarea id="chatInput" rows="2" placeholder="ඔබේ ප්‍රශ්නය මෙතැන ලියන්න... / Message ND AI..."></textarea>
         <button class="send" type="submit" aria-label="Send message">↑</button>
+        </div>
       </form>
       <p class="hint">ND AI can make mistakes. Check important information.</p>
     </section>
