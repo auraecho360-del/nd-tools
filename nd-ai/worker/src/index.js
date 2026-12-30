@@ -124,7 +124,7 @@ async function processWhatsAppWebhookEvent(payload, env) {
             ? value.contacts.find(item => item?.wa_id === message.from)
             : null;
           const customerName = contact?.profile?.name || "WhatsApp customer";
-          if (supportConfigured(env)) {
+          if (env.WHATSAPP_SUPPORT_ENABLED === "true" && supportConfigured(env)) {
             const existing = await supportDb(env, "nd_ai_support_conversations?channel=eq.whatsapp&external_user_id=eq." + encodeURIComponent(message.from) + "&select=id,status&limit=1");
             if (existing?.[0] && ["pending", "assigned"].includes(existing[0].status)) {
               await supportInsertMessage(env, existing[0].id, "customer", textBody.trim());
@@ -272,7 +272,7 @@ async function handleSupportApi(request, env, route, url) {
     if (!admin) return json({ error: "Admin access is required." }, 403);
 
     if (route === "/api/support/admin/conversations" && request.method === "GET") {
-      const rows = await supportDb(env, "nd_ai_support_conversations?select=*&order=updated_at.desc&limit=100");
+      const rows = await supportDb(env, "nd_ai_support_conversations?channel=in.(web,exe,apk)&select=*&order=updated_at.desc&limit=100");
       return json({ ok: true, conversations: rows || [], role: admin.role });
     }
 
@@ -290,7 +290,10 @@ async function handleSupportApi(request, env, route, url) {
       const conversation = await supportGetConversation(env, body.conversation_id);
       if (!conversation || !message || message.length > 4000) return json({ error: "A valid conversation and message are required." }, 400);
       if (conversation.status === "closed") return json({ error: "This conversation is closed." }, 409);
-      if (conversation.channel === "whatsapp") await sendWhatsAppText(env, conversation.external_user_id, message);
+      if (conversation.channel === "whatsapp") {
+        if (env.WHATSAPP_SUPPORT_ENABLED !== "true") return json({ error: "WhatsApp Live Agent support is paused." }, 409);
+        await sendWhatsAppText(env, conversation.external_user_id, message);
+      }
       await supportInsertMessage(env, conversation.id, "agent", message);
       await supportDb(env, "nd_ai_support_conversations?id=eq." + encodeURIComponent(conversation.id), {
         method: "PATCH", headers: { Prefer: "return=minimal" },
@@ -315,7 +318,8 @@ async function handleSupportApi(request, env, route, url) {
 }
 
 async function supportRecordWhatsApp(env, phone, displayName, body, senderType = "customer", status = "ai_handled") {
-  if (!supportConfigured(env)) return null;
+  // WhatsApp Live Agent handoff remains paused until the user explicitly enables it.
+  if (env.WHATSAPP_SUPPORT_ENABLED !== "true" || !supportConfigured(env)) return null;
   const conversation = await supportUpsertConversation(env, "whatsapp", phone, displayName, status);
   if (!conversation) return null;
   await supportInsertMessage(env, conversation.id, senderType, body);
@@ -391,7 +395,7 @@ export default {
     }
 
     if ((route === "/" || route === "/health" || route === "/api/health") && request.method === "GET") {
-      return json({ ok: true, service: "ND AI API", model: MODEL, routes: ["/api/chat", "/chat", "/api/vision", "/generate", "/webhook"] });
+      return json({ ok: true, service: "ND AI API", model: MODEL, routes: ["/api/chat", "/chat", "/api/vision", "/generate", "/webhook", "/api/support/*"] });
     }
 
     // Explicitly support current and legacy ND AI chat paths.
