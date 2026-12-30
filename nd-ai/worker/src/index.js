@@ -120,8 +120,22 @@ async function processWhatsAppWebhookEvent(payload, env) {
         }
 
         try {
-          const answer = await createWhatsAppReply(env, textBody.trim());
-          await sendWhatsAppText(env, message.from, answer);
+          const contact = Array.isArray(value?.contacts)
+            ? value.contacts.find(item => item?.wa_id === message.from)
+            : null;
+          const customerName = contact?.profile?.name || "WhatsApp customer";
+          const wantsLiveAgent = /\\b(live\\s*agent|human\\s*agent|agent|representative|customer\\s*care|support\\s*person)\\b|සජීවී\\s*(නියෝජිත|සහාය)|නියෝජිතයෙක්|මනුෂ්‍ය\\s*සහාය/i.test(textBody);
+          if (wantsLiveAgent) {
+            await supportRecordWhatsApp(env, message.from, customerName, textBody.trim(), "customer", "pending");
+            const notice = "ඔබගේ Live Agent ඉල්ලීම ලැබුණා. අපගේ සහායකයෙකු සම්බන්ධ වන තුරු කරුණාකර රැඳී සිටින්න.";
+            await sendWhatsAppText(env, message.from, notice);
+            await supportRecordWhatsApp(env, message.from, customerName, notice, "system", "pending");
+          } else {
+            await supportRecordWhatsApp(env, message.from, customerName, textBody.trim(), "customer", "ai_handled");
+            const answer = await createWhatsAppReply(env, textBody.trim());
+            await sendWhatsAppText(env, message.from, answer);
+            await supportRecordWhatsApp(env, message.from, customerName, answer, "ai", "ai_handled");
+          }
           if (env.WHATSAPP_DEDUPE) {
             await env.WHATSAPP_DEDUPE.put("wamid:" + message.id, "sent", { expirationTtl: 86400 });
           }
