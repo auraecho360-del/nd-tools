@@ -29,8 +29,9 @@ jobs:
           node - <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('nd-ai/admin-support.html', 'utf8');
-          const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(match => match[1]);
-          if (!scripts.length) throw new Error('No inline dashboard script found');
-          fs.writeFileSync('/tmp/nd-ai-admin-inline.js', scripts.join('\\n'));
+          const start = html.lastIndexOf('<script>');
+          const end = html.indexOf('</script>', start);
+          if (start < 0 || end < 0) throw new Error('No inline dashboard script found');
+          fs.writeFileSync('/tmp/nd-ai-admin-inline.js', html.slice(start + 8, end));
           NODE
           node --check /tmp/nd-ai-admin-inline.js
