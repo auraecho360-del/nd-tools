@@ -124,6 +124,18 @@ async function processWhatsAppWebhookEvent(payload, env) {
             ? value.contacts.find(item => item?.wa_id === message.from)
             : null;
           const customerName = contact?.profile?.name || "WhatsApp customer";
+          if (supportConfigured(env)) {
+            const existing = await supportDb(env, "nd_ai_support_conversations?channel=eq.whatsapp&external_user_id=eq." + encodeURIComponent(message.from) + "&select=id,status&limit=1");
+            if (existing?.[0] && ["pending", "assigned"].includes(existing[0].status)) {
+              await supportInsertMessage(env, existing[0].id, "customer", textBody.trim());
+              await supportDb(env, "nd_ai_support_conversations?id=eq." + encodeURIComponent(existing[0].id), {
+                method: "PATCH", headers: { Prefer: "return=minimal" },
+                body: JSON.stringify({ updated_at: new Date().toISOString(), expires_at: new Date(Date.now() + 30 * 86400000).toISOString() })
+              });
+              if (env.WHATSAPP_DEDUPE) await env.WHATSAPP_DEDUPE.put("wamid:" + message.id, "sent", { expirationTtl: 86400 });
+              continue;
+            }
+          }
           const wantsLiveAgent = /\\b(live\\s*agent|human\\s*agent|agent|representative|customer\\s*care|support\\s*person)\\b|සජීවී\\s*(නියෝජිත|සහාය)|නියෝජිතයෙක්|මනුෂ්‍ය\\s*සහාය/i.test(textBody);
           if (wantsLiveAgent) {
             await supportRecordWhatsApp(env, message.from, customerName, textBody.trim(), "customer", "pending");
