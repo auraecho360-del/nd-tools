@@ -1173,7 +1173,7 @@ async function readAuthSession() {
 }
 async function clearStoredAuthSession() {
   if (typeof window.ndAI?.clearAuthSession === "function") {
-    await clearStoredAuthSession();
+    await window.ndAI.clearAuthSession();
   }
   try { localStorage.removeItem(AUTH_SESSION_STORAGE_KEY); } catch (_) {}
 }
