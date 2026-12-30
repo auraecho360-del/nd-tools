@@ -1153,7 +1153,30 @@ $("makeVideo").addEventListener("click", async () => {
 
 /* Email sign-in and private cloud sync */
 const SUPABASE = window.ND_SUPABASE_CONFIG || {};
+const AUTH_SESSION_STORAGE_KEY = "nd-ai-auth-session-v1";
 let authEmailPending = "";
+
+// Web uses browser storage; Windows keeps using its native secure session bridge.
+async function persistAuthSession() {
+  const serialized = JSON.stringify(authSession);
+  if (typeof window.ndAI?.setAuthSession === "function") {
+    await window.ndAI.setAuthSession(serialized);
+  } else {
+    localStorage.setItem(AUTH_SESSION_STORAGE_KEY, serialized);
+  }
+}
+async function readAuthSession() {
+  if (typeof window.ndAI?.getAuthSession === "function") {
+    return await window.ndAI.getAuthSession();
+  }
+  return localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+}
+async function clearStoredAuthSession() {
+  if (typeof window.ndAI?.clearAuthSession === "function") {
+    await clearStoredAuthSession();
+  }
+  try { localStorage.removeItem(AUTH_SESSION_STORAGE_KEY); } catch (_) {}
+}
 
 function saveAccountSnapshot() {
   if (!authSession?.user?.id) return;
@@ -1214,11 +1237,11 @@ async function refreshAuthSession() {
     }, null);
     authSession = refreshed;
     if (!authSession.expires_at) authSession.expires_at = Math.floor(Date.now() / 1000) + Number(authSession.expires_in || 3600);
-    await window.ndAI.setAuthSession(JSON.stringify(authSession));
+    await persistAuthSession();
     return true;
   } catch (_) {
     authSession = null;
-    await window.ndAI.clearAuthSession();
+    await clearStoredAuthSession();
     updateAccountUI();
     return false;
   }
@@ -1257,11 +1280,14 @@ async function verifyEmailCode(code) {
   authSession = session;
   if (!authSession.expires_at) authSession.expires_at = Math.floor(Date.now() / 1000) + Number(authSession.expires_in || 3600);
   activateAccountStorage(authSession.user.id);
-  await window.ndAI.setAuthSession(JSON.stringify(authSession));
+  await persistAuthSession();
   authEmailPending = "";
   updateAccountUI();
   accountMessage("Signed in. Loading your private cloud chats and memory…");
   await loadCloudData();
+  const supportKey = "nd-ai-support-conversation:" + authSession.user.id;
+  const activeSupportId = localStorage.getItem(supportKey);
+  if (activeSupportId) startSupportReplyPolling(activeSupportId);
   accountMessage("Your account is ready. Chat history and personal memory will sync automatically.");
 }
 function mergeConversations(localItems, cloudItems) {
@@ -1351,7 +1377,7 @@ $("signOutButton").addEventListener("click", async () => {
   try { if (authSession?.access_token) await supabaseFetch("/auth/v1/logout", { method: "POST" }); } catch (_) {}
   deactivateAccountStorage();
   authSession = null;
-  await window.ndAI.clearAuthSession();
+  await clearStoredAuthSession();
   updateAccountUI();
   accountMessage("Signed out. Your account data remains private and saved for your next sign-in.");
 });
@@ -1362,7 +1388,7 @@ async function initializeAccount() {
     return;
   }
   try {
-    const saved = await window.ndAI.getAuthSession();
+    const saved = await readAuthSession();
     if (saved) {
       authSession = JSON.parse(saved);
       if (!authSession.access_token || !authSession.refresh_token) throw new Error("Invalid saved session");
@@ -1371,12 +1397,15 @@ async function initializeAccount() {
       updateAccountUI();
       if (authSession) {
         await loadCloudData();
+        const supportKey = "nd-ai-support-conversation:" + authSession.user.id;
+        const activeSupportId = localStorage.getItem(supportKey);
+        if (activeSupportId) startSupportReplyPolling(activeSupportId);
         accountMessage("Your account is connected and your data is synced.");
       }
     } else updateAccountUI();
   } catch (error) {
     authSession = null;
-    await window.ndAI.clearAuthSession();
+    await clearStoredAuthSession();
     updateAccountUI();
     accountMessage("Could not restore your account session: " + error.message, true);
   }
