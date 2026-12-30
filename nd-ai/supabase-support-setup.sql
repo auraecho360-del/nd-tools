@@ -7,7 +7,7 @@ create table if not exists public.nd_ai_support_conversations (
   channel text not null check (channel in ('web','exe','apk','whatsapp')),
   external_user_id text not null,
   display_name text,
-  status text not null default 'pending' check (status in ('pending','assigned','closed')),
+  status text not null default 'pending' check (status in ('pending','assigned','closed','ai_handled')),
   assigned_admin uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
