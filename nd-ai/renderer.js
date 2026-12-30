@@ -356,6 +356,49 @@ function savePersonalMemory() {
 }
 $("memoryInput").value = getPersonalMemory();
 
+function setAttachmentPreview(kind, name, detail = "", imageData = "") {
+  const tray = $("attachmentPreview");
+  if (!tray) return;
+  tray.replaceChildren();
+  if (!kind || !name) { tray.hidden = true; return; }
+  const tile = document.createElement("div");
+  tile.className = "attachment-tile";
+  if (kind === "image" && imageData) {
+    const thumb = document.createElement("img");
+    thumb.src = imageData;
+    thumb.alt = "";
+    tile.appendChild(thumb);
+  } else {
+    const glyph = document.createElement("span");
+    glyph.className = "attachment-glyph";
+    glyph.textContent = kind === "video" ? "▶" : "▤";
+    tile.appendChild(glyph);
+  }
+  const meta = document.createElement("div");
+  meta.className = "attachment-meta";
+  const title = document.createElement("strong");
+  title.textContent = name;
+  const subtitle = document.createElement("small");
+  subtitle.textContent = detail || (kind === "video" ? "Video attached" : kind === "image" ? "Image attached" : "File attached");
+  meta.append(title, subtitle);
+  tile.appendChild(meta);
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "attachment-remove";
+  remove.setAttribute("aria-label", "Remove attachment");
+  remove.title = "Remove attachment";
+  remove.textContent = "×";
+  remove.addEventListener("click", () => {
+    pendingFileContext = ""; pendingFileName = "";
+    pendingImageData = ""; pendingImageName = "";
+    pendingVideoFile = null; pendingVideoDuration = 0;
+    setAttachmentPreview("", "");
+    setAttachmentStatus("Attachment removed.");
+  });
+  tile.appendChild(remove);
+  tray.appendChild(tile);
+  tray.hidden = false;
+}
 function setAttachmentStatus(message) {
   const node = $("attachmentStatus");
   if (node) node.textContent = message;
@@ -431,10 +474,12 @@ $("fileInput").addEventListener("change", async () => {
     if (!extracted.trim()) throw new Error("No readable text was found in this file.");
     pendingFileContext = extracted.slice(0, 50000);
     pendingFileName = file.name;
+    setAttachmentPreview("file", file.name, "Document ready to send");
     setAttachmentStatus("Attached: " + file.name + (extracted.length > 50000 ? " (first 50,000 characters only)" : "") + ". Add your question and press Send.");
   } catch (error) {
     pendingFileContext = "";
     pendingFileName = "";
+    setAttachmentPreview("", "");
     setAttachmentStatus(error.message || "Could not read this file.");
   } finally {
     $("fileInput").value = "";
@@ -456,6 +501,7 @@ $("videoInput").addEventListener("change", async () => {
     return;
   }
   pendingVideoFile = file;
+  setAttachmentPreview("video", file.name, "Video · ready to edit");
   pendingVideoDuration = await new Promise(resolve => {
     const probe = document.createElement("video");
     probe.preload = "metadata";
@@ -488,10 +534,12 @@ $("imageInput").addEventListener("change", async () => {
       reader.readAsDataURL(file);
     });
     pendingImageName = file.name;
+    setAttachmentPreview("image", file.name, "Image ready to send", pendingImageData);
     setAttachmentStatus("Image attached: " + file.name + ". Add a question and press Send to ask ND AI about it.");
   } catch (error) {
     pendingImageData = "";
     pendingImageName = "";
+    setAttachmentPreview("", "");
     setAttachmentStatus(error.message);
   } finally {
     $("imageInput").value = "";
@@ -972,7 +1020,7 @@ $("chatForm").addEventListener("submit", async event => {
     pending.remove();
     const completedMessage = addMessage("assistant", answer);
     if (typeof ndStudyQuiz !== "undefined" && ndStudyQuiz) renderStudyQuiz(completedMessage, ndStudyQuiz);
-    if (typeof ndVideoPlan !== "undefined" && ndVideoPlan) { await ndRenderEditedVideo(videoFileForRender, ndVideoPlan, completedMessage); pendingVideoFile = null; pendingVideoDuration = 0; setAttachmentStatus("Video edit completed. Preview or download the exported file."); }
+    if (typeof ndVideoPlan !== "undefined" && ndVideoPlan) { await ndRenderEditedVideo(videoFileForRender, ndVideoPlan, completedMessage); pendingVideoFile = null; pendingVideoDuration = 0; setAttachmentPreview("", ""); setAttachmentStatus("Video edit completed. Preview or download the exported file."); }
     if (typeof ndAiSources !== "undefined") addSourceLinks(completedMessage, ndAiSources);
     conversation.messages.push({ role: "assistant", content: answer });
     conversation.updatedAt = Date.now();
