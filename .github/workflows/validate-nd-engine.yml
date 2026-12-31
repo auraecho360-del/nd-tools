@@ -58,6 +58,8 @@ jobs:
             ["existing engine stage loads runtime", stage.includes("./nd-engine.js") && stage.includes("engineViewport")],
             ["AI scene command bridge", runtime.includes("nd-engine:apply") && client.includes("nd-engine:apply")],
             ["AI semantic performance schema", movie.includes("performance:{primary_action:string") && movie.includes("action_beats") && movie.includes("camera_direction") && movie.includes("atmosphere")],
+    ["premium multi-character staging schema", movie.includes("stage_blocking") && movie.includes("relationship_to_other_actors") && movie.includes("screen_position")],
+    ["cinematic camera metadata", movie.includes("lens_mm") && movie.includes("depth_of_field") && movie.includes("camera_path")],
     ["engine interprets natural-language performance", runtime.includes("inferEngineMotion") && runtime.includes("applyAICamera") && runtime.includes("applyAIMovementPath") && runtime.includes("aiBeatTimers") && client.includes("performance.primary_action")],
     ["engine matches imported animation clips", runtime.includes("findImportedClipForAction") && runtime.includes("importedClips.findIndex")],
             ["worker module import", worker.includes('from "./movie-studio.js"') && existsSync("nd-ai/worker/src/movie-studio.js")],
