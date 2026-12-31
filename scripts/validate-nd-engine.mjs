@@ -15,7 +15,7 @@ const worker = read("nd-ai/worker/src/index.js");
 const movie = read("nd-ai/worker/src/movie-studio.js");
 const sitemap = read("sitemap.xml");
 const generateStart = client.indexOf("async function generateMovie()");
-const generateEnd = client.indexOf("\\nfunction resetStudio()", generateStart);
+const generateEnd = client.indexOf("function resetStudio()", generateStart);
 if (generateStart < 0 || generateEnd < 0) throw new Error("Could not locate the final movie render function.");
 const generate = client.slice(generateStart, generateEnd);
 
