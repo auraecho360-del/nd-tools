@@ -9,7 +9,10 @@ const state = {
   finalUrl: null,
   isGenerating: false,
   signedIn: false,
-  servicesReady: false
+  servicesReady: false,
+  engineReady: false,
+  engineActors: [],
+  pendingEngineRender: null
 };
 
 let authSessionCache = undefined;
@@ -592,15 +595,161 @@ async function assembleMovie(clipItems) {
   return new Blob([output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength)], { type: "video/mp4" });
 }
 
+function buildEngineShotCommand(shot, audioBlob = null) {
+  const performance = shot.performance || {};
+  const cameraDirection = shot.camera_direction || {};
+  const atmosphere = shot.atmosphere || {};
+  const ids = selectedCharacterIds(shot);
+  const stageActors = Array.isArray(shot.stage_blocking?.actors) && shot.stage_blocking.actors.length
+    ? shot.stage_blocking.actors
+    : ids.map((character_id, index) => ({
+        character_id,
+        screen_position: { x: (index - (ids.length - 1) / 2) * 0.65, depth: 0 },
+        facing_target: shot.speaker_id === character_id ? "toward camera" : "toward scene partner",
+        gaze_target: shot.speaker_id === character_id ? "camera" : "speaking character",
+        body_pose: shot.speaker_id === character_id ? "speaking naturally" : "listening attentively",
+        relationship_to_other_actors: "Maintain cinematic eyeline continuity."
+      }));
+  const actorPerformances = Array.isArray(shot.actor_performances) && shot.actor_performances.length
+    ? shot.actor_performances
+    : ids.map((character_id) => ({
+        character_id,
+        primary_action: character_id === shot.speaker_id
+          ? (performance.primary_action || shot.action || "Speak naturally")
+          : "Listen and react silently to the speaking character",
+        body_language: character_id === shot.speaker_id
+          ? (performance.body_language || "")
+          : "Attentive listening posture",
+        facial_acting: character_id === shot.speaker_id
+          ? (performance.facial_acting || shot.emotion || "neutral")
+          : "Subtle attentive expression",
+        gaze_target: character_id === shot.speaker_id ? "scene partner or camera" : "speaking character",
+        action_beats: character_id === shot.speaker_id
+          ? (performance.action_beats || [])
+          : []
+      }));
+  const description = [
+    shot.action, performance.primary_action, performance.facial_acting,
+    ...(performance.action_beats || []).flatMap((beat) => [beat.action, beat.body_pose, beat.gesture])
+  ].filter(Boolean).join(" ").toLowerCase();
+  let expression = ["neutral", "happy", "sad", "angry", "surprised"].includes(shot.engine_expression)
+    ? shot.engine_expression : "neutral";
+  if (/happy|joy|smile|සතුට|හිනා/.test(description)) expression = "happy";
+  else if (/sad|sorrow|දුක/.test(description)) expression = "sad";
+  else if (/angry|rage|furious|කෝප/.test(description)) expression = "angry";
+  else if (/surpris|shock|astonish|පුදුම/.test(description)) expression = "surprised";
+  return {
+    duration_seconds: shot.seconds,
+    motion: shot.engine_motion || "custom",
+    expression,
+    environment: /sunset|dawn|golden hour/i.test((atmosphere.lighting || "") + " " + (atmosphere.environment || ""))
+      ? "sunset" : /studio|interior|bright/i.test((atmosphere.lighting || "") + " " + (atmosphere.environment || ""))
+        ? "studio" : "night",
+    dialogue: shot.dialogue || "",
+    speaker_id: shot.speaker_id || null,
+    performance: {
+      primary_action: performance.primary_action || shot.action || "",
+      preparation: performance.preparation || "",
+      action_beats: Array.isArray(performance.action_beats) ? performance.action_beats.slice(0, 5) : [],
+      body_language: performance.body_language || "",
+      facial_acting: performance.facial_acting || "",
+      gaze_target: performance.gaze_target || "",
+      movement_path: performance.movement_path || {},
+      interaction: performance.interaction || "",
+      recovery: performance.recovery || ""
+    },
+    stage_blocking: { actors: stageActors },
+    actor_performances: actorPerformances,
+    camera_direction: {
+      shot_size: cameraDirection.shot_size || "medium shot",
+      angle: cameraDirection.angle || "eye level",
+      movement: cameraDirection.movement || shot.camera || "",
+      focus_target: cameraDirection.focus_target || "",
+      transition: cameraDirection.transition || "cut"
+    },
+    atmosphere: {
+      lighting: atmosphere.lighting || "",
+      environment: atmosphere.environment || "",
+      visual_effects: Array.isArray(atmosphere.visual_effects) ? atmosphere.visual_effects : [],
+      sound_cues: Array.isArray(atmosphere.sound_cues) ? atmosphere.sound_cues : []
+    },
+    audio_blob: audioBlob
+  };
+}
+
+async function waitForEngineReady() {
+  const frame = $("engineStageFrame");
+  if (!frame?.contentWindow) throw new Error("ND ENGINE 3D stage is not available.");
+  if (state.engineReady) return;
+  await new Promise((resolve, reject) => {
+    const timeout = window.setTimeout(() => {
+      window.removeEventListener("message", onMessage);
+      reject(new Error("ND ENGINE 3D stage did not become ready. Reload the movie studio."));
+    }, 25000);
+    const onMessage = (event) => {
+      if (event.origin !== location.origin || event.source !== frame.contentWindow || event.data?.type !== "nd-engine:ready") return;
+      clearTimeout(timeout);
+      window.removeEventListener("message", onMessage);
+      state.engineReady = true;
+      resolve();
+    };
+    window.addEventListener("message", onMessage);
+  });
+}
+
+function renderWithExistingEngine(commands) {
+  const frame = $("engineStageFrame");
+  return new Promise((resolve, reject) => {
+    const totalSeconds = commands.reduce((sum, shot) => sum + (Number(shot.duration_seconds) || 5), 0);
+    const timeout = window.setTimeout(() => {
+      state.pendingEngineRender = null;
+      reject(new Error("ND ENGINE render timed out. The local browser may not have enough memory for this movie."));
+    }, totalSeconds * 1000 + 180000);
+    state.pendingEngineRender = {
+      resolve: (blob) => {
+        clearTimeout(timeout);
+        state.pendingEngineRender = null;
+        resolve(blob);
+      },
+      reject: (error) => {
+        clearTimeout(timeout);
+        state.pendingEngineRender = null;
+        reject(error);
+      }
+    };
+    frame.contentWindow.postMessage({
+      type: "nd-engine:render-timeline",
+      shots: commands
+    }, location.origin);
+  });
+}
+
+async function convertEngineCaptureToMp4(webmBlob) {
+  if (!(webmBlob instanceof Blob) || !webmBlob.size) throw new Error("ND ENGINE did not return a recorded movie.");
+  const ffmpeg = await getFFmpeg();
+  await writeBlob(ffmpeg, "nd-engine-capture.webm", webmBlob);
+  $("progressLabel").textContent = "ND ENGINE recording එක MP4 බවට පරිවර්තනය කරමින්…";
+  const exit = await ffmpeg.exec([
+    "-i", "nd-engine-capture.webm",
+    "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28", "-threads", "2",
+    "-c:a", "aac", "-b:a", "96k", "-pix_fmt", "yuv420p",
+    "-movflags", "+faststart", "nd-engine-final.mp4"
+  ]);
+  if (exit !== 0) throw new Error("ND ENGINE recording එක MP4 බවට පරිවර්තනය කළ නොහැකි විය.");
+  const output = await ffmpeg.readFile("nd-engine-final.mp4");
+  try { await ffmpeg.deleteFile("nd-engine-capture.webm"); } catch (_) {}
+  return new Blob([output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength)], { type: "video/mp4" });
+}
+
 async function generateMovie() {
   if (state.isGenerating || !state.plan) return;
   if (!$("paidConsent").checked) {
-    status($("generationStatus"), "ඉදිරියට යාමට පෙර ගෙවීම් සහ ගිණුම් හිමිකරුගේ අවසරය තහවුරු කරන්න.", "error");
+    status($("generationStatus"), "ඉදිරියට යාමට පෙර ගිණුම් හිමිකරුගේ/දෙමාපියන්ගේ අවසරය තහවුරු කරන්න.", "error");
     return;
   }
   for (const character of state.plan.characters) {
     if (!state.voiceAssignments.get(character.id)) {
-      status($("generationStatus"), character.name + " සඳහා හඬක් තෝරන්න.", "error");
+      status($("generationStatus"), character.name + " සඳහා වෙනම හඬක් තෝරන්න.", "error");
       return;
     }
   }
@@ -609,34 +758,40 @@ async function generateMovie() {
   $("createPlanBtn").disabled = true;
   reveal("progressPanel");
   $("progressLog").replaceChildren();
-  setProgress(0, "නිර්මාණය ආරම්භ කරමින්…");
-  const outputItems = [];
+  setProgress(0, "පවතින ND ENGINE එක සූදානම් කරමින්…");
   try {
-    await generateCharacterReferenceImages();
-    logProgress("සියලු චරිත සඳහා visual reference images සූදානම්.", "done");
-    const total = state.plan.shots.length;
-    for (let i = 0; i < total; i++) {
-      const shot = state.plan.shots[i];
-      const start = 15 + (i / total) * 58;
-      setProgress(start, "දර්ශනය " + (i + 1) + "/" + total + " නිර්මාණය කරමින්…");
-      logProgress("දර්ශනය " + (i + 1) + "/" + total + ": " + shot.scene_title);
-      const originalUrl = await createVideoShot(shot, i);
-      let finalUrl = originalUrl;
-      if (shot.speaker_id && shot.dialogue) {
-        logProgress("සිංහල දෙබස් හඬ නිර්මාණය කරමින්: " + shot.scene_title);
-        const audioFile = await generateVoiceForShot(shot);
-        finalUrl = await makeLipSyncedVideo(originalUrl, audioFile, shot);
-        logProgress("Lip Sync සාර්ථකයි: " + shot.scene_title, "done");
-      }
-      outputItems.push({
-        originalUrl,
-        finalUrl,
-        hasDialogue: Boolean(shot.speaker_id && shot.dialogue)
-      });
-      setProgress(15 + ((i + 1) / total) * 63, "දර්ශනය " + (i + 1) + "/" + total + " සම්පූර්ණයි");
-      logProgress("දර්ශනය " + (i + 1) + " සම්පූර්ණයි.", "done");
+    const frame = $("engineStageFrame");
+    if (!frame?.contentWindow) throw new Error("ND ENGINE 3D stage එක විවෘත නැහැ.");
+    frame.contentWindow.postMessage({ type: "nd-engine:audio-unlock" }, location.origin);
+    await waitForEngineReady();
+    const loaded = Array.isArray(state.engineActors) ? state.engineActors : [];
+    const primary = loaded.find((actor) => actor.primary);
+    const extraIds = new Set(loaded.filter((actor) => !actor.primary).map((actor) => actor.id));
+    const missing = state.plan.characters.slice(1).filter((character) => !extraIds.has(character.id));
+    if (!primary || primary.id === "primary" || missing.length) {
+      const needed = missing.map((character) => character.id + ".glb");
+      throw new Error("සම්පූර්ණ 3D චිත්‍රපටයට rigged GLB models අවශ්‍යයි. Lead model එක char-1.glb ලෙස load කර, අමතර cast models " + (needed.length ? needed.join(", ") : "එක් කරන්න") + " ලෙස load කරන්න.");
     }
-    const finalBlob = await assembleMovie(outputItems);
+
+    await generateCharacterReferenceImages();
+    logProgress("චරිත සඳහා visual reference images සූදානම්. ඒවා rigged 3D model වෙනුවට භාවිත නොකරයි.", "done");
+
+    const audioByShot = new Map();
+    const spokenShots = state.plan.shots.filter((shot) => shot.speaker_id && shot.dialogue);
+    for (let index = 0; index < spokenShots.length; index += 1) {
+      const shot = spokenShots[index];
+      setProgress(12 + ((index + 1) / Math.max(1, spokenShots.length)) * 20, "සිංහල character voice " + (index + 1) + "/" + spokenShots.length + " සකස් කරමින්…");
+      logProgress("වෙනම character voice: " + shot.scene_title);
+      audioByShot.set(shot.id, await generateVoiceForShot(shot));
+    }
+
+    const commands = state.plan.shots.map((shot) => buildEngineShotCommand(shot, audioByShot.get(shot.id) || null));
+    logProgress("සියලුම shots එකම ND ENGINE 3D stage එකට අනුපිළිවෙළින් යොමු කරමින්…", "done");
+    setProgress(35, "පවතින Three.js Engine එකෙන් සජීවී චිත්‍රපටය render කරමින්…");
+    const webmBlob = await renderWithExistingEngine(commands);
+    logProgress("ND ENGINE එකේ සම්පූර්ණ scene timeline recording එක ලැබුණා.", "done");
+    setProgress(82, "අවසාන MP4 ගොනුව සකස් කරමින්…");
+    const finalBlob = await convertEngineCaptureToMp4(webmBlob);
     if (state.finalUrl) URL.revokeObjectURL(state.finalUrl);
     state.finalUrl = URL.createObjectURL(finalBlob);
     $("finalVideo").src = state.finalUrl;
@@ -645,12 +800,13 @@ async function generateMovie() {
     setProgress(100, "චිත්‍රපටය සූදානම්!");
     reveal("outputPanel");
     $("outputPanel").scrollIntoView({ behavior: "smooth", block: "start" });
-    logProgress("සම්පූර්ණ චිත්‍රපටය MP4 ලෙස සකස් කළා.", "done");
-    status($("generationStatus"), "චිත්‍රපටය සාර්ථකව නිර්මාණය කළා.", "good");
+    logProgress("පවතින ND ENGINE animation code එකෙන් MP4 render කළා.", "done");
+    status($("generationStatus"), "ND ENGINE චිත්‍රපටය සාර්ථකව සකස් කළා.", "good");
   } catch (error) {
     console.error("ND ENGINE movie generation failed:", error);
+    if (state.pendingEngineRender) state.pendingEngineRender.reject(error);
     logProgress(error.message, "error");
-    status($("generationStatus"), error.message + " සාර්ථකව නිර්මාණය කළ දර්ශන නැවත භාවිත නොකරන අතර, මෙම උත්සාහය නතර කළා.", "error");
+    status($("generationStatus"), error.message, "error");
     $("progressLabel").textContent = "නිර්මාණය නතර විය";
   } finally {
     state.isGenerating = false;
@@ -750,6 +906,7 @@ function previewShotInExistingEngine(shot) {
 window.addEventListener("message", (event) => {
   if (event.origin !== location.origin || event.source !== $("engineStageFrame")?.contentWindow) return;
   if (event.data?.type === "nd-engine:ready") {
+    state.engineReady = true;
     $("engineBridgeStatus").textContent = "පවතින ND ENGINE 3D runtime එක සාර්ථකව සම්බන්ධයි.";
   }
   if (event.data?.type === "nd-engine:applied") {
@@ -757,7 +914,18 @@ window.addEventListener("message", (event) => {
   }
   if (event.data?.type === "nd-engine:cast-ready") {
     const actors = Array.isArray(event.data.actors) ? event.data.actors : [];
+    state.engineActors = actors;
     $("engineBridgeStatus").textContent = "Premium 3D Cast: " + actors.length + " independent rig(s) registered.";
+  }
+  if (event.data?.type === "nd-engine:timeline-progress") {
+    const progress = Math.round((Number(event.data.index) / Math.max(1, Number(event.data.total))) * 100);
+    setProgress(35 + progress * 0.44, "ND ENGINE shot " + event.data.index + "/" + event.data.total);
+  }
+  if (event.data?.type === "nd-engine:timeline-error") {
+    state.pendingEngineRender?.reject(new Error(event.data.error || "ND ENGINE timeline failed."));
+  }
+  if (event.data?.type === "nd-engine:recording-ready" && event.data.blob instanceof Blob) {
+    state.pendingEngineRender?.resolve(event.data.blob);
   }
 });
 
