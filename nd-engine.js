@@ -840,6 +840,37 @@ function inferEngineMotion(performancePlan) {
   return "idle";
 }
 
+function applyAIMovementPath(path) {
+  if (!activeRoot || !path || typeof path !== "object") return;
+  const start = String(path.start_position || "").toLowerCase();
+  const end = String(path.end_position || "").toLowerCase();
+  const facing = String(path.facing_direction || "").toLowerCase();
+  const travel = String(path.travel_style || "").toLowerCase();
+  const positionFor = (value) => {
+    const x = /far left|stage left|to the left|වම/.test(value) ? -2.2
+      : /far right|stage right|to the right|දකුණ/.test(value) ? 2.2
+      : /slightly left|left side/.test(value) ? -0.9
+      : /slightly right|right side/.test(value) ? 0.9 : 0;
+    const z = /back|behind|retreat|පසුපස/.test(value) ? -1.8
+      : /front|forward|approach|ඉදිරිය/.test(value) ? 1.0 : 0;
+    return { x, z };
+  };
+  const destination = positionFor(end);
+  if (end && !/current position|hold position|stationary|same place/.test(end)) {
+    activeRoot.position.x = destination.x;
+    activeRoot.position.z = destination.z;
+  } else if (start && /center|middle|centre/.test(start)) {
+    activeRoot.position.x = 0;
+    activeRoot.position.z = 0;
+  }
+  if (/left|වම/.test(facing)) activeRoot.rotation.y = -0.55;
+  else if (/right|දකුණ/.test(facing)) activeRoot.rotation.y = 0.55;
+  else if (/away|behind|පිටුපස/.test(facing)) activeRoot.rotation.y = Math.PI;
+  else if (/camera|front|audience|කැමරා|ඉදිරි/.test(facing)) activeRoot.rotation.y = 0;
+  if (/slow|careful|hesitant|gradual|සෙමින්/.test(travel)) aiMotionSpeed = Math.min(aiMotionSpeed, 0.78);
+  else if (/fast|rapid|sprint|sudden|ඉක්මනින්/.test(travel)) aiMotionSpeed = Math.max(aiMotionSpeed, 1.25);
+}
+
 function applyAICamera(direction) {
   if (!camera || !orbit || !direction) return;
   const size = String(direction.shot_size || "").toLowerCase();
@@ -900,6 +931,7 @@ function applyAICommand(command) {
     }
   }
   if (command.camera_direction) applyAICamera(command.camera_direction);
+  if (performancePlan?.movement_path) applyAIMovementPath(performancePlan.movement_path);
   if (environments.has(command.environment)) {
     $("backgroundSelect").value = command.environment;
     setEnvironment(command.environment);
