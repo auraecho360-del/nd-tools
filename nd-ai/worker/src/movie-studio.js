@@ -66,7 +66,7 @@ function allowedMediaUrl(value) {
   try { url = new URL(value); } catch { return null; }
   if (url.protocol !== "https:") return null;
   const host = url.hostname.toLowerCase();
-  const allowed = ["cloudfront.net", "aig.cloudflare.com", "elevenlabs.io", "elevenlabs-cdn.com", "amazonaws.com"];
+  const allowed = ["cloudfront.net", "aig.cloudflare.com", "r2.dev", "r2.cloudflarestorage.com", "cloudflarestorage.com", "elevenlabs.io", "elevenlabs-cdn.com", "cdn.elevenlabs.io", "storage.googleapis.com", "amazonaws.com"];
   if (!allowed.some(domain => host === domain || host.endsWith("." + domain))) return null;
   return url;
 }
