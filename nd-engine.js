@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { NDActorStage } from "./nd-engine-cast.js";
 
 const $ = (id) => document.getElementById(id);
 const viewport = $("engineViewport");
@@ -14,6 +15,7 @@ const progressNode = $("timelineProgress");
 const clockNode = $("timelineClock");
 
 let renderer, scene, camera, orbit, clock, floor, grid;
+let actorStage = null;
 let activeRoot = null;
 let mixer = null;
 let importedClips = [];
@@ -220,7 +222,7 @@ function populateClipSelect(clips) {
   });
 }
 
-function setModel(root, name, clips = []) {
+function setModel(root, name, clips = [], actorId = "primary") {
   clearCharacter();
   activeRoot = root;
   activeRoot.position.set(0, 0, 0);
@@ -230,6 +232,10 @@ function setModel(root, name, clips = []) {
   sampleFace = activeRoot.getObjectByName("Mouth") || null;
   importedClips = clips;
   if (clips.length) mixer = new THREE.AnimationMixer(activeRoot);
+  if (actorStage) {
+    actorStage.clearExtras();
+    actorStage.setPrimary(activeRoot, mixer, clips, actorId);
+  }
   populateClipSelect(clips);
   $("animationClip").value = "idle";
   modelNameNode.textContent = name;
@@ -470,6 +476,7 @@ function renderFrame() {
     if (mixer) mixer.update(delta);
     animateProcedural(clockElapsed());
   }
+  actorStage?.update(delta, clockElapsed());
   readAudioLevel();
   updateExpressions();
   orbit.update();
@@ -483,6 +490,7 @@ function renderFrame() {
 
 function initScene() {
   scene = new THREE.Scene();
+  actorStage = new NDActorStage(scene);
   scene.background = new THREE.Color(0x080f20);
   scene.fog = new THREE.Fog(0x080f20, 8, 22);
   camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
@@ -557,7 +565,8 @@ async function loadModel(file) {
   try {
     const loader = new GLTFLoader();
     const gltf = await loader.loadAsync(modelObjectUrl);
-    setModel(gltf.scene, file.name, gltf.animations || []);
+    const actorId = file.name.replace(/\.(glb|gltf)$/i, "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-");
+    setModel(gltf.scene, file.name, gltf.animations || [], actorId);
     if (ext === "gltf") modelInfoNode.textContent = "GLTF loaded · embedded assets recommended";
   } catch (error) {
     console.error("ND ENGINE model load failed:", error);
@@ -758,6 +767,21 @@ function resetCamera() {
 
 function bindControls() {
   $("modelFile").addEventListener("change", (event) => loadModel(event.target.files?.[0]));
+  $("castModelFiles").addEventListener("change", async (event) => {
+    const files = event.target.files;
+    if (!files?.length || !actorStage) return;
+    $("castStatus").textContent = "Loading independent 3D cast rigs…";
+    const results = await actorStage.loadFiles(files);
+    const ready = results.filter((item) => item.ok);
+    const failed = results.filter((item) => !item.ok);
+    $("castStatus").textContent = ready.length
+      ? "Loaded " + ready.length + " cast rig(s): " + ready.map((item) => item.id + " (" + item.clips + " clips)").join(", ") + (failed.length ? " · " + failed.length + " skipped" : "")
+      : "No cast rigs loaded. Use unique char-2.glb, char-3.glb… files with embedded animation clips.";
+    if (window.parent !== window) window.parent.postMessage({
+      type: "nd-engine:cast-ready",
+      actors: actorStage.status()
+    }, location.origin);
+  });
   $("useSampleCharacter").addEventListener("click", () => {
     setModel(createSampleCharacter(), "ND ENGINE Sample Character");
     applyMotion("idle");
@@ -960,6 +984,8 @@ function applyAICommand(command) {
       applyBeat(performancePlan.primary_action || "", 0.75, performancePlan.facial_acting);
     }
   }
+  if (command.stage_blocking) actorStage?.applyStageBlocking(command.stage_blocking);
+  if (Array.isArray(command.actor_performances)) actorStage?.applyPerformances(command.actor_performances);
   if (command.camera_direction) applyAICamera(command.camera_direction);
   if (performancePlan?.movement_path) applyAIMovementPath(performancePlan.movement_path);
   if (environments.has(command.environment)) {
