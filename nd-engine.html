@@ -1,147 +1,17 @@
 <!doctype html>
-<html lang="si">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#070b14">
-  <meta name="description" content="ND ENGINE — එක Prompt එකකින් කතාව, චරිත, සිංහල හඬ, Lip Sync සහ සම්පූර්ණ AI චිත්‍රපටයක් නිර්මාණය කරන්න.">
-  <link rel="canonical" href="https://auraecho360-del.github.io/nd-tools/nd-engine.html">
-  <title>ND ENGINE — AI Movie Studio | ND TOOLS</title>
-  <link rel="stylesheet" href="./nd-engine-movie.css">
-  <script type="module" src="./nd-engine-movie.js"></script>
-</head>
-<body>
-  <header class="movie-topbar">
-    <a class="brand" href="./index.html"><span class="brand-mark">ND</span><span>ND TOOLS</span></a>
-    <a class="back-link" href="./index.html">← ND TOOLS වෙත</a>
-  </header>
-
-  <main class="movie-shell">
-    <section class="hero">
-      <div>
-        <p class="eyebrow">AI FILM PRODUCTION STUDIO</p>
-        <h1>ND <span>ENGINE</span></h1>
-        <p class="hero-copy">ඔයාගේ එක අදහසකින් කතාව, චරිත, සිංහල දෙබස් සහ පවතින 3D Engine එකෙන් සම්පූර්ණ ඇනිමේෂන් චිත්‍රපටයක් නිර්මාණය කරන්න. හඬ විකල්පයි.</p>
-      </div>
-      <div class="service-pill"><span class="live-dot"></span><span id="serviceStatus">Login නැතුව Guest Mode සේවා පරීක්ෂා කරමින්…</span></div>
-    </section>
-
-    <section class="panel" id="ndEngineRuntimePanel">
-      <div class="panel-title">
-        <div><p class="step-label">ND ENGINE · 3D RUNTIME</p><h2>චරිත Models Load කරන්න</h2></div>
-        <span class="count-pill">Existing Three.js Engine</span>
-      </div>
-      <p class="small-note">චිත්‍රපටයේ සෑම Character එකකටම rigged GLB model එකක් අවශ්‍යයි. Lead Character එක char-1.glb ලෙසත් අනෙක් අය char-2.glb, char-3.glb ලෙසත් Load කරන්න. මෙය Account Login එකක් නොවේ.</p>
-      <iframe id="engineStageFrame" src="./nd-engine-stage.html" title="ND ENGINE 3D Runtime" loading="eager" allow="autoplay" style="display:block;width:100%;height:720px;border:1px solid #263955;border-radius:16px;background:#070b14"></iframe>
-    </section>
-
-    <section class="panel prompt-panel">
-      <div class="panel-title">
-        <div><p class="step-label">01 / ඔබේ අදහස</p><h2>ඔබට අවශ්‍ය චිත්‍රපටය විස්තර කරන්න</h2></div>
-        <span class="panel-icon">✦</span>
-      </div>
-      <textarea id="moviePrompt" rows="6" maxlength="5000" placeholder="ඔබේ චිත්‍රපටයේ කතාව මෙහි ලියන්න…">සෙයිරාන් නම් සුදු හිසකෙස් සහ නිල් ඇස් ඇති තරුණ සටන්කරුවෙක්, මීරා නම් නිර්භීත තරුණිය සහ වෝර්ක්ස් නම් අඳුරු බලයක් ඇති සතුරා සමඟ මුහුණ දෙන අද්භූත 3D ඇනිමේෂන් ෆැන්ටසි චිත්‍රපටයක් නිර්මාණය කරන්න. චරිත තුනේම පෙනුම සියලු දර්ශනවල එකම ලෙස තබන්න. සෑම දෙබසක්ම සිංහලෙන් විය යුතුයි.</textarea>
-      <div class="prompt-options">
-        <label class="field"><span>චිත්‍රපට කාලය</span><select id="durationSelect"><option value="60" selected>විනාඩි 1 · පරීක්ෂණය</option><option value="180">විනාඩි 3</option><option value="300">විනාඩි 5</option><option value="600">විනාඩි 10</option></select></label>
-        <label class="field"><span>තිර ආකෘතිය</span><select id="aspectSelect"><option value="16:9" selected>16:9 සිනමාත්මක</option><option value="9:16">9:16 සිරස්</option><option value="1:1">1:1 චතුරස්‍ර</option></select></label>
-        <label class="field"><span>වීඩියෝ තත්ත්වය</span><select id="resolutionSelect"><option value="480p" selected>480p · අඩු වියදම</option><option value="720p">720p HD</option></select></label>
-      </div>
-      <label class="consent-row"><input id="planConsent" type="checkbox"><span>AI කතාව සහ storyboard සකස් කිරීමට සේවා quota භාවිත විය හැක. ඉදිරියට යන්නේ ගිණුමේ හිමිකරුගේ/දෙමාපියන්ගේ අවසරය ඇති විට පමණයි.</span></label>
-      <div class="action-row">
-        <button class="primary-button" id="enhancePromptBtn" type="button" disabled>✦ Smart Prompt · AI Director</button>
-        <button class="secondary-button" id="createPlanBtn" type="button" disabled>⚡ කෙලින්ම සැලැස්ම හදන්න</button>
-      </div>
-      <p class="small-note">Smart Prompt එක AI Director මගින් ඔබේ අදහස සම්පූර්ණ චිත්‍රපට විස්තරයක් බවට පත් කරයි. අඩුවෙන් තිබෙන තොරතුරු ගැන පොප්අප් එකකින් අසා, ඔබ තෝරන දේ එකතු කර සම්පූර්ණ ඇනිමේෂන් චිත්‍රපටය සකසයි. පළමුව වීඩියෝ නිර්මාණය නොකර කතාව සහ දර්ශන සැලැස්ම පෙන්වයි.</p>
-      <p id="planStatus" class="status-line" role="status" aria-live="polite"></p>
-
-      <div id="smartBriefPanel" class="smart-brief-panel" hidden>
-        <div class="smart-brief-head">
-          <div>
-            <p class="step-label">SMART PROMPT · AI DIRECTOR</p>
-            <h3 id="smartBriefTitle">AI Director විස්තරය</h3>
-          </div>
-          <span class="count-pill" id="smartBriefPill">සකස් වුණා</span>
-        </div>
-        <div id="smartBriefChips" class="smart-chip-row"></div>
-        <p id="smartBriefLogline" class="smart-brief-logline"></p>
-        <div id="smartBriefCharacters" class="smart-brief-grid"></div>
-        <details class="smart-brief-outline">
-          <summary>දර්ශන සැලැස්ම සහ සම්පූර්ණ Smart Prompt එක බලන්න</summary>
-          <div id="smartBriefShots" class="smart-brief-shots"></div>
-          <label class="field">
-            <span>Smart Prompt (අවශ්‍ය නම් සංස්කරණය කරන්න)</span>
-            <textarea id="smartPromptText" rows="8" maxlength="5000"></textarea>
-          </label>
-        </details>
-        <div class="action-row">
-          <button class="secondary-button" id="buildPlanFromBriefBtn" type="button">⚡ Smart Prompt එකෙන් සැලැස්ම හදන්න</button>
-          <button class="secondary-button" id="editSmartBriefBtn" type="button">✎ අඩුවෙන් තිබෙන තෝරාගැනීම් නැවත වෙනස් කරන්න</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="planPanel" class="panel plan-panel" hidden>
-      <div class="panel-title">
-        <div><p class="step-label">02 / කතාව සහ චරිත</p><h2 id="movieTitle">චිත්‍රපට සැලැස්ම</h2></div>
-        <span id="shotCount" class="count-pill"></span>
-      </div>
-      <p id="movieLogline" class="logline"></p>
-      <div class="section-subtitle"><h3>චරිත සහ හඬ</h3><span>හඬ සේවාව තිබේ නම් පමණක් විකල්ප ලෙස භාවිත කරන්න</span></div>
-      <div id="characterGrid" class="character-grid"></div>
-      <div class="section-subtitle shots-heading"><h3>දර්ශන සහ සිංහල දෙබස්</h3><span>එක් shot එකක කතා කරන්නේ එක් චරිතයක් පමණි.</span></div>
-      <div id="shotList" class="shot-list"></div>
-      <button class="primary-button movie-generate-btn" id="generateMovieBtn" type="button" disabled>🎬 සම්පූර්ණ චිත්‍රපටය නිර්මාණය කරන්න</button>
-      <p id="generationStatus" class="status-line" role="status" aria-live="polite"></p>
-    </section>
-
-    <section id="progressPanel" class="panel progress-panel" hidden>
-      <div class="panel-title"><div><p class="step-label">03 / නිර්මාණය වෙමින් පවතී</p><h2>ND ENGINE Production</h2></div><span class="working-spinner"></span></div>
-      <div class="progress-track"><span id="progressBar"></span></div>
-      <div class="progress-meta"><span id="progressLabel">සූදානම් වෙමින්…</span><strong id="progressPercent">0%</strong></div>
-      <div id="progressLog" class="progress-log" aria-live="polite"></div>
-    </section>
-
-    <section id="outputPanel" class="panel output-panel" hidden>
-      <div class="panel-title"><div><p class="step-label">04 / අවසාන ප්‍රතිඵලය</p><h2>ඔබේ චිත්‍රපටය සූදානම්</h2></div><span class="success-mark">✓</span></div>
-      <video id="finalVideo" controls playsinline></video>
-      <div class="output-actions">
-        <a id="downloadFinal" class="primary-button download-button" download="ND-ENGINE-Movie.mp4">⬇ සම්පූර්ණ වීඩියෝව බාගන්න</a>
-        <button class="secondary-button" id="newMovieBtn" type="button">අලුත් චිත්‍රපටයක්</button>
-      </div>
-    </section>
-
-    <dialog id="smartDetailsDialog" class="smart-dialog" aria-labelledby="smartDialogTitle">
-      <form method="dialog" class="smart-dialog-form" id="smartDialogForm">
-        <div class="smart-dialog-head">
-          <div>
-            <p class="step-label">AI DIRECTOR · අඩුවෙන් තිබෙන තොරතුරු</p>
-            <h2 id="smartDialogTitle">ඔයාට වඩාත් ගැළපෙන විකල්ප තෝරන්න</h2>
-          </div>
-          <button class="icon-button" type="button" id="smartDialogClose" aria-label="වසන්න">✕</button>
-        </div>
-        <p class="small-note">පහත තෝරාගැනීම් සමඟ ඔබේ අදහස තවත් පැහැදිලි වේ. AI Director යෝජනා කරන විකල්පය සෑම ප්‍රශ්නයකම මුලින්ම දක්වා ඇත.</p>
-        <label class="smart-auto-row">
-          <input id="smartAutoPick" type="checkbox">
-          <span><strong>AI යෝජනා කරන දේම පාවිච්චි කරන්න</strong> — සෑම ප්‍රශ්නයකටම AI Director තෝරන වඩාත් ගැළපෙන විකල්පය ගනී.</span>
-        </label>
-        <div id="smartDialogQuestions" class="smart-question-list"></div>
-        <label class="field smart-extra-field">
-          <span>අමතර උපදෙස් (අවශ්‍ය නම් පමණක්)</span>
-          <textarea id="smartExtraInstructions" rows="3" maxlength="600" placeholder="උදා: අවසානයේ හැරවුමක් තිබිය යුතුයි, පසුබිම් සංගීතය ගැඹුරු විය යුතුයි…"></textarea>
-        </label>
-        <div class="smart-dialog-actions">
-          <button class="secondary-button" type="button" id="smartDialogCancel">අවලංගු කරන්න</button>
-          <button class="primary-button" type="submit" id="smartDialogApply">✓ තෝරාගැනීම් එකතු කරන්න</button>
-        </div>
-      </form>
-    </dialog>
-
-    <section class="workflow-note">
-      <strong>ND ENGINE එකේ ස්වයංක්‍රීය ක්‍රියාවලිය</strong>
-      <p>Prompt → AI කතාව සහ storyboard → rigged 3D චරිත → Three.js timeline render → MP4. හඬ තිබේ නම් විකල්ප audio-driven mouth animation.</p>
-      <small>වීඩියෝ ආකෘතිවල සීමා නිසා චිත්‍රපටය කෙටි දර්ශන ලෙස නිර්මාණය කර අවසානයේ එකතු කරයි. සෑම දර්ශනයකම චරිත පෙනුම එකසේ තබා ගැනීමට reference images භාවිත කරයි.</small>
-    </section>
-  </main>
-  <footer class="movie-footer">ND ENGINE · K.A Nethuja Dinsanda · ND TOOLS</footer>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#070b14"><meta name="description" content="ND ENGINE — Create animated movies from a single prompt using the existing local 3D engine."><link rel="canonical" href="https://auraecho360-del.github.io/nd-tools/nd-engine.html"><title>ND ENGINE — AI Movie Studio | ND TOOLS</title><link rel="stylesheet" href="./nd-engine-movie.css"><script type="module" src="./nd-engine-movie.js"></script></head>
+<body><header class="movie-topbar"><a class="brand" href="./index.html"><span class="brand-mark">ND</span><span>ND TOOLS</span></a><a class="back-link" href="./index.html">← Back to ND TOOLS</a></header>
+<main class="movie-shell">
+<section class="hero"><div><p class="eyebrow">AI FILM PRODUCTION STUDIO</p><h1>ND <span>ENGINE</span></h1><p class="hero-copy">Turn one idea into a complete animated movie with a screenplay, consistent characters, dialogue, and the existing Three.js 3D engine. Voice generation is optional.</p></div><div class="service-pill"><span class="live-dot"></span><span id="serviceStatus">Checking guest access…</span></div></section>
+<section class="panel" id="ndEngineRuntimePanel"><div class="panel-title"><div><p class="step-label">ND ENGINE · 3D RUNTIME</p><h2>Load Character Models</h2></div><span class="count-pill">Existing Three.js Engine</span></div><p class="small-note">Every character in the movie needs a rigged GLB model. Load the lead character as char-1.glb, followed by char-2.glb, char-3.glb, and so on. No account login is required.</p><iframe id="engineStageFrame" src="./nd-engine-stage.html" title="ND ENGINE 3D Runtime" loading="eager" allow="autoplay" style="display:block;width:100%;height:720px;border:1px solid #263955;border-radius:16px;background:#070b14"></iframe></section>
+<section class="panel prompt-panel"><div class="panel-title"><div><p class="step-label">01 / YOUR IDEA</p><h2>Describe the Movie You Want</h2></div><span class="panel-icon">✦</span></div>
+<textarea id="moviePrompt" rows="6" maxlength="5000" placeholder="Describe your movie story, characters, visual style, and any specific requirements. Include a duration or resolution only if you want to override the defaults.">Create an original cinematic 3D fantasy animation about Zeiran, a young hero with white hair and blue eyes, Mira, a brave young woman, and Vorks, a mysterious dark force. Keep all three character designs consistent across every scene. Write all dialogue in English.</textarea>
+<div class="prompt-options"><label class="field"><span>Aspect Ratio</span><select id="aspectSelect"><option value="16:9" selected>16:9 · Widescreen</option><option value="9:16">9:16 · Portrait</option><option value="1:1">1:1 · Square</option></select></label></div><input id="resolutionSelect" type="hidden" value="720p">
+<label class="consent-row"><input id="planConsent" type="checkbox"><span>AI story planning uses service quota. Continue only with permission from the account owner or parent/guardian.</span></label>
+<div class="action-row"><button class="primary-button" id="createPlanBtn" type="button" disabled>✦ Smart Prompt</button></div>
+<p class="small-note">Smart Prompt automatically creates the screenplay, character list, and complete scene plan. No extra question dialogs are required. Defaults: 1 minute and 720p. If your prompt explicitly requests a supported duration or resolution, ND ENGINE will use it. Supported output: up to 10 minutes and up to 720p.</p><p id="planStatus" class="status-line" role="status" aria-live="polite"></p></section>
+<section id="planPanel" class="panel plan-panel" hidden><div class="panel-title"><div><p class="step-label">02 / STORY AND CAST</p><h2 id="movieTitle">Movie Plan</h2></div><span id="shotCount" class="count-pill"></span></div><p id="movieLogline" class="logline"></p><div class="section-subtitle"><h3>Characters and Voices</h3><span>Voice generation is optional when a voice service is available.</span></div><div id="characterGrid" class="character-grid"></div><div class="section-subtitle shots-heading"><h3>Scenes and Dialogue</h3><span>Each shot has at most one assigned speaking character.</span></div><div id="shotList" class="shot-list"></div><button class="primary-button movie-generate-btn" id="generateMovieBtn" type="button" disabled>🎬 Generate Full Movie</button><p id="generationStatus" class="status-line" role="status" aria-live="polite"></p></section>
+<section id="progressPanel" class="panel progress-panel" hidden><div class="panel-title"><div><p class="step-label">03 / IN PRODUCTION</p><h2>ND ENGINE Production</h2></div><span class="working-spinner"></span></div><div class="progress-track"><span id="progressBar"></span></div><div class="progress-meta"><span id="progressLabel">Preparing…</span><strong id="progressPercent">0%</strong></div><div id="progressLog" class="progress-log" aria-live="polite"></div></section>
+<section id="outputPanel" class="panel output-panel" hidden><div class="panel-title"><div><p class="step-label">04 / FINAL OUTPUT</p><h2>Your Movie Is Ready</h2></div><span class="success-mark">✓</span></div><video id="finalVideo" controls playsinline></video><div class="output-actions"><a id="downloadFinal" class="primary-button download-button" download="ND-ENGINE-Movie.mp4">⬇ Download Full Video</a><button class="secondary-button" id="newMovieBtn" type="button">Create Another Movie</button></div></section>
+<section class="workflow-note"><strong>ND ENGINE Production Workflow</strong><p>Prompt → AI screenplay and storyboard → rigged 3D characters → Three.js timeline render → MP4 export. Optional voice audio can drive basic mouth movement.</p><small>The movie is rendered as connected scenes using the existing local 3D runtime. Consistent character appearance depends on loading the required rigged GLB models.</small></section>
+</main><footer class="movie-footer">ND ENGINE · K.A Nethuja Dinsanda · ND TOOLS</footer></body></html>
