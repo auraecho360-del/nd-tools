@@ -1,7 +1,32 @@
 const ELEVENLABS_BASE = "https://api.elevenlabs.io";
 const VIDEO_MODEL = "xai/grok-imagine-video";
-const MAX_VIDEO_BYTES = 35 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
+const ND_AUTH_SUPABASE_URL = "https://fajcgayhnbjdmvgohdsw.supabase.co";
+const ND_AUTH_SUPABASE_ANON_KEY = "sb_publishable_8lpxj-IpHiGB9jW30pQnxQ_ptWXFTn4";
+
+async function authorizeMovieRequest(request) {
+  const authorization = request.headers.get("authorization") || "";
+  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  if (!match) return { ok: false, status: 401, error: "Sign in to your ND AI account before using ND ENGINE." };
+  const token = match[1].trim();
+  if (!token || token.length > 8192) return { ok: false, status: 401, error: "Your ND AI sign-in session is invalid. Please sign in again." };
+  try {
+    const response = await fetch(ND_AUTH_SUPABASE_URL + "/auth/v1/user", {
+      headers: {
+        apikey: ND_AUTH_SUPABASE_ANON_KEY,
+        authorization: "Bearer " + token,
+        accept: "application/json"
+      }
+    });
+    if (!response.ok) return { ok: false, status: 401, error: "Your ND AI sign-in session expired. Please sign in again." };
+    const user = await response.json().catch(() => null);
+    if (!user?.id) return { ok: false, status: 401, error: "Could not verify your ND AI account. Please sign in again." };
+    return { ok: true, user_id: String(user.id) };
+  } catch (error) {
+    console.error("ND ENGINE auth verification failed:", String(error?.message || error).slice(0, 300));
+    return { ok: false, status: 503, error: "ND AI account verification is temporarily unavailable." };
+  }
+}
 
 function movieJson(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -10,7 +35,7 @@ function movieJson(data, status = 200) {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, POST, OPTIONS",
-      "access-control-allow-headers": "Content-Type",
+      "access-control-allow-headers": "Content-Type, Authorization",
       "cache-control": "no-store"
     }
   });
@@ -23,7 +48,7 @@ function movieAudio(bytes, contentType = "audio/mpeg") {
       "content-type": contentType,
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, POST, OPTIONS",
-      "access-control-allow-headers": "Content-Type",
+      "access-control-allow-headers": "Content-Type, Authorization",
       "cache-control": "no-store"
     }
   });
@@ -182,6 +207,22 @@ async function handlePlan(request, env) {
   } catch (error) {
     console.error("ND ENGINE movie plan failed:", String(error?.message || error).slice(0, 500));
     return movieJson({ error: "ND AI could not create a complete storyboard. Try a more specific story idea." }, 502);
+  }
+}
+
+async function handleCharacterImage(request, env) {
+  if (!env.AI) return movieJson({ error: "ND AI image service is not configured." }, 503);
+  let body;
+  try { body = await request.json(); } catch { return movieJson({ error: "Valid JSON is required." }, 400); }
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  if (!prompt || prompt.length > 1200) return movieJson({ error: "Enter a character image description of up to 1,200 characters." }, 400);
+  try {
+    const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt, steps: 4 });
+    if (!result?.image) throw new Error("No character image was returned.");
+    return movieJson({ ok: true, image: "data:image/jpeg;base64," + result.image, model: "FLUX.1 Schnell" });
+  } catch (error) {
+    console.error("ND ENGINE character image failed:", String(error?.message || error).slice(0, 350));
+    return movieJson({ error: "The character reference image could not be created." }, 502);
   }
 }
 
@@ -367,7 +408,24 @@ async function handleMediaProxy(url) {
 }
 
 export async function handleMovieStudioRequest(request, env, route, url) {
+  if (route === "/api/movie/status" && request.method === "GET") {
+    return movieJson({
+      ok: true,
+      service: "ND ENGINE Movie Studio",
+      screenplay_ai: Boolean(env.AI),
+      video_generation_model: VIDEO_MODEL,
+      elevenlabs_configured: Boolean(getElevenKey(env)),
+      login_required: true,
+      routes: ["/api/movie/plan", "/api/movie/character-image", "/api/movie/voices", "/api/movie/tts", "/api/movie/clip", "/api/movie/lipsync"]
+    });
+  }
+
+  if (!route.startsWith("/api/movie/")) return null;
+  const authorization = await authorizeMovieRequest(request);
+  if (!authorization.ok) return movieJson({ error: authorization.error }, authorization.status);
+
   if (route === "/api/movie/plan" && request.method === "POST") return handlePlan(request, env);
+  if (route === "/api/movie/character-image" && request.method === "POST") return handleCharacterImage(request, env);
   if (route === "/api/movie/voices" && request.method === "GET") return handleVoices(env);
   if (route === "/api/movie/tts" && request.method === "POST") return handleTts(request, env);
   if (route === "/api/movie/clip" && request.method === "POST") return handleVideoClip(request, env);
@@ -376,15 +434,5 @@ export async function handleMovieStudioRequest(request, env, route, url) {
     return handleLipSyncStatus(env, decodeURIComponent(route.slice("/api/movie/lipsync/".length)));
   }
   if (route === "/api/movie/media" && request.method === "GET") return handleMediaProxy(url);
-  if (route === "/api/movie/status" && request.method === "GET") {
-    return movieJson({
-      ok: true,
-      service: "ND ENGINE Movie Studio",
-      screenplay_ai: Boolean(env.AI),
-      video_generation_model: VIDEO_MODEL,
-      elevenlabs_configured: Boolean(getElevenKey(env)),
-      routes: ["/api/movie/plan", "/api/movie/voices", "/api/movie/tts", "/api/movie/clip", "/api/movie/lipsync"]
-    });
-  }
   return null;
 }
