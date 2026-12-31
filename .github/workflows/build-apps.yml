@@ -47,6 +47,8 @@ jobs:
   android:
     name: Build Android APK
     runs-on: ubuntu-latest
+    outputs:
+      signing_mode: ${{ steps.signing.outputs.mode }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -117,7 +119,8 @@ jobs:
         run: |
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
           sed -i "s/versionName \"1.0.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
-      - name: Configure permanent Android release signing
+      - name: Configure Android signing when a permanent key exists
+        id: signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -128,9 +131,15 @@ jobs:
           import base64, os
           from pathlib import Path
           values = ["ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD"]
-          missing = [name for name in values if not os.environ.get(name)]
-          if missing:
-              raise SystemExit("Missing GitHub Actions secrets: " + ", ".join(missing) + ". Add all four Android signing secrets in repository Settings > Secrets and variables > Actions.")
+          configured = [bool(os.environ.get(name)) for name in values]
+          if any(configured) and not all(configured):
+              missing = [name for name in values if not os.environ.get(name)]
+              raise SystemExit("Android signing is only partially configured. Missing: " + ", ".join(missing))
+          if not any(configured):
+              print("::notice::No permanent Android signing key configured. Building a debug-signed test APK; it will not be published as the official Android release.")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("mode=debug\n")
+              raise SystemExit(0)
           Path("android-release-key.jks").write_bytes(base64.b64decode(os.environ["ANDROID_KEYSTORE_BASE64"]))
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text()
@@ -150,17 +159,35 @@ jobs:
                       signingConfig signingConfigs.ndRelease
                   }""", 1)
           gradle.write_text(source)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("mode=release\n")
           PY
-      - name: Build signed Android APK
+      - name: Build Android APK
         working-directory: android
         run: ./gradlew assembleDebug
-      - name: Prepare APK release filename
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk ND-TOOLS-Android.apk
-      - name: Upload Android APK
+      - name: Prepare Android APK filename
+        env:
+          ANDROID_SIGNING_MODE: ${{ steps.signing.outputs.mode }}
+        run: |
+          if [ "$ANDROID_SIGNING_MODE" = "release" ]; then
+            cp android/app/build/outputs/apk/debug/app-debug.apk ND-TOOLS-Android.apk
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk ND-TOOLS-Android-TEST.apk
+          fi
+      - name: Upload permanently signed Android APK
+        if: steps.signing.outputs.mode == 'release'
         uses: actions/upload-artifact@v4
         with:
           name: ND-TOOLS-Android-APK
           path: ND-TOOLS-Android.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload debug-signed Android test APK
+        if: steps.signing.outputs.mode == 'debug'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ND-TOOLS-Android-TEST-APK
+          path: ND-TOOLS-Android-TEST.apk
           if-no-files-found: error
           retention-days: 30
   publish:
@@ -170,18 +197,23 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: ND-*
+          name: ND-TOOLS-Windows-Installer
           path: release-assets
-          merge-multiple: true
+      - name: Download permanently signed Android APK
+        if: needs.android.outputs.signing_mode == 'release'
+        uses: actions/download-artifact@v4
+        with:
+          name: ND-TOOLS-Android-APK
+          path: release-assets
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: nd-tools-build-${{ github.run_number }}
           name: ND TOOLS Build ${{ github.run_number }}
           body: |
-            Official ND TOOLS installers for Windows and Android.
-            Windows includes electron-updater metadata and blockmaps for differential updates.
-            Android web features load from the official ND TOOLS website; a new APK is only required for native Android changes.
+            Official ND TOOLS Windows installer and updater files.
+            Android signing mode: ${{ needs.android.outputs.signing_mode }}.
+            ${{ needs.android.outputs.signing_mode == 'release' && 'A permanently signed Android APK is included.' || 'A debug-signed Android test APK is available in the workflow artifacts. It is not included as an official release because no permanent signing key is configured.' }}
           files: release-assets/*
           fail_on_unmatched_files: true
           make_latest: true
