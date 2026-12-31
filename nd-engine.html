@@ -37,9 +37,10 @@
         <label class="field"><span>තිර ආකෘතිය</span><select id="aspectSelect"><option value="16:9" selected>16:9 සිනමාත්මක</option><option value="9:16">9:16 සිරස්</option><option value="1:1">1:1 චතුරස්‍ර</option></select></label>
         <label class="field"><span>වීඩියෝ තත්ත්වය</span><select id="resolutionSelect"><option value="480p">480p</option><option value="720p" selected>720p HD</option></select></label>
       </div>
+      <label class="consent-row"><input id="planConsent" type="checkbox"><span>කතාව සැලසුම් කිරීමේදීත් AI සේවා භාවිතය හෝ credits වැය විය හැකි බව මට වැටහේ. ගිණුමේ හිමිකරුගේ/දෙමාපියන්ගේ අවසරය ඇත.</span></label>
       <div class="action-row">
-        <button class="primary-button" id="createPlanBtn" type="button">✦ කතාව සහ චරිත සකස් කරන්න</button>
-        <span class="small-note">පළමුව කිසිදු වීඩියෝවක් නිර්මාණය නොකර කතාව සහ සැලැස්ම පෙන්වයි.</span>
+        <button class="primary-button" id="createPlanBtn" type="button" disabled>✦ කතාව සහ චරිත සකස් කරන්න</button>
+        <span class="small-note">පළමුව වීඩියෝ නිර්මාණය නොකර කතාව සහ දර්ශන සැලැස්ම පෙන්වයි.</span>
       </div>
       <p id="planStatus" class="status-line" role="status" aria-live="polite"></p>
     </section>
