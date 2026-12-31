@@ -1,5 +1,4 @@
 const ELEVENLABS_BASE = "https://api.elevenlabs.io";
-const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
 const ND_AUTH_SUPABASE_URL = "https://fajcgayhnbjdmvgohdsw.supabase.co";
 const ND_AUTH_SUPABASE_ANON_KEY = "sb_publishable_8lpxj-IpHiGB9jW30pQnxQ_ptWXFTn4";
 
@@ -91,16 +90,6 @@ function parseModelJson(raw) {
   const last = cleaned.lastIndexOf("}");
   if (first >= 0 && last > first) return JSON.parse(cleaned.slice(first, last + 1));
   throw new Error("The movie plan was not valid JSON.");
-}
-
-function allowedMediaUrl(value) {
-  let url;
-  try { url = new URL(value); } catch { return null; }
-  if (url.protocol !== "https:") return null;
-  const host = url.hostname.toLowerCase();
-  const allowed = ["cloudfront.net", "aig.cloudflare.com", "r2.dev", "r2.cloudflarestorage.com", "cloudflarestorage.com", "elevenlabs.io", "elevenlabs-cdn.com", "cdn.elevenlabs.io", "storage.googleapis.com", "amazonaws.com"];
-  if (!allowed.some(domain => host === domain || host.endsWith("." + domain))) return null;
-  return url;
 }
 
 async function handlePlan(request, env) {
@@ -378,89 +367,6 @@ async function handleTts(request, env) {
 }
 
 
-async function handleLipSyncCreate(request, env) {
-  const key = getElevenKey(env);
-  if (!key) return movieJson({ error: "ElevenLabs is not connected. Add the ELEVENLABS_API_KEY secret to the nd-tools2 Worker." }, 503);
-  let incoming;
-  try { incoming = await request.formData(); } catch { return movieJson({ error: "Upload a video and a dialogue audio file." }, 400); }
-  const videoUrl = incoming.get("video_url");
-  const audioFile = incoming.get("audio_file");
-  if (typeof videoUrl !== "string" || !allowedMediaUrl(videoUrl)) {
-    return movieJson({ error: "The generated video URL is not from a supported secure media host." }, 400);
-  }
-  if (!(audioFile instanceof File) || !audioFile.type.startsWith("audio/") || audioFile.size < 1 || audioFile.size > MAX_AUDIO_BYTES) {
-    return movieJson({ error: "Dialogue audio must be an audio file under 12 MB." }, 400);
-  }
-  try {
-    const form = new FormData();
-    form.append("video_url", videoUrl);
-    form.append("audio_file", audioFile, audioFile.name || "dialogue.mp3");
-    form.append("model_id", "eleven_lipsync_v1");
-    form.append("reference", "ND ENGINE automated character dialogue");
-    const response = await fetch(ELEVENLABS_BASE + "/v1/lipsync", {
-      method: "POST",
-      headers: { "xi-api-key": key },
-      body: form
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      console.error("ND ENGINE lip sync create failed:", response.status, JSON.stringify(payload).slice(0, 400));
-      return movieJson({ error: "ElevenLabs could not process the lip-sync shot.", detail: String(payload?.detail?.message || payload?.detail || response.status).slice(0, 250) }, response.status);
-    }
-    return movieJson({ ok: true, lipsync_id: payload.lipsync_id, status: payload.status });
-  } catch (error) {
-    console.error("ND ENGINE lip sync create failed:", String(error?.message || error).slice(0, 400));
-    return movieJson({ error: "Could not send this shot for lip synchronization." }, 502);
-  }
-}
-
-async function handleLipSyncStatus(env, lipsyncId) {
-  const key = getElevenKey(env);
-  if (!key) return movieJson({ error: "ElevenLabs is not connected." }, 503);
-  if (!/^lipsync_[a-zA-Z0-9]+$/.test(lipsyncId)) return movieJson({ error: "Invalid lip-sync job ID." }, 400);
-  try {
-    const response = await fetch(ELEVENLABS_BASE + "/v1/lipsync/" + encodeURIComponent(lipsyncId), {
-      headers: { "xi-api-key": key, "accept": "application/json" }
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) return movieJson({ error: "Could not read lip-sync job status.", detail: String(payload?.detail?.message || payload?.detail || response.status).slice(0, 200) }, response.status);
-    return movieJson({
-      ok: true,
-      lipsync_id: payload.lipsync_id,
-      status: payload.status,
-      synced_video_url: payload?.outputs?.synced_video || null,
-      error: payload?.error?.message || null
-    });
-  } catch (error) {
-    console.error("ND ENGINE lip sync status failed:", String(error?.message || error).slice(0, 300));
-    return movieJson({ error: "Could not check the lip-sync job." }, 502);
-  }
-}
-
-async function handleMediaProxy(url) {
-  const remoteUrl = allowedMediaUrl(url.searchParams.get("url") || "");
-  if (!remoteUrl) return movieJson({ error: "This media download URL is not supported." }, 400);
-  try {
-    const response = await fetch(remoteUrl.toString());
-    if (!response.ok) return movieJson({ error: "The generated media is no longer available." }, 502);
-    const type = response.headers.get("content-type") || "application/octet-stream";
-    const length = Number(response.headers.get("content-length") || 0);
-    if (length > 350 * 1024 * 1024) return movieJson({ error: "The generated media file is too large." }, 413);
-    return new Response(response.body, {
-      status: 200,
-      headers: {
-        "content-type": type,
-        "access-control-allow-origin": "*",
-        "access-control-allow-methods": "GET, OPTIONS",
-        "cache-control": "no-store"
-      }
-    });
-  } catch (error) {
-    console.error("ND ENGINE media proxy failed:", String(error?.message || error).slice(0, 300));
-    return movieJson({ error: "Could not download this generated media file." }, 502);
-  }
-}
-
 export async function handleMovieStudioRequest(request, env, route, url) {
   const access = getMovieEngineAccess(env);
   const enabled = access.enabled && access.allowedUserIds.length > 0;
@@ -505,9 +411,5 @@ export async function handleMovieStudioRequest(request, env, route, url) {
   if (route === "/api/movie/tts" && request.method === "POST") return handleTts(request, env);
   if (route === "/api/movie/clip") return movieJson({ error: "Hosted video clips are disabled. ND ENGINE renders movies with its existing local 3D runtime." }, 410);
   if (route === "/api/movie/lipsync") return movieJson({ error: "Hosted video lip-sync is disabled. ND ENGINE uses its existing rigged 3D runtime for audio-driven facial animation." }, 410);
-  if (route.startsWith("/api/movie/lipsync/") && request.method === "GET") {
-    return handleLipSyncStatus(env, decodeURIComponent(route.slice("/api/movie/lipsync/".length)));
-  }
-  if (route === "/api/movie/media" && request.method === "GET") return handleMediaProxy(url);
   return null;
 }
