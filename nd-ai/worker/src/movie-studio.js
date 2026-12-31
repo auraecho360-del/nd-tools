@@ -58,6 +58,14 @@ function getElevenKey(env) {
   return typeof env.ELEVENLABS_API_KEY === "string" ? env.ELEVENLABS_API_KEY.trim() : "";
 }
 
+function getMovieEngineAccess(env) {
+  const enabled = String(env.ND_ENGINE_ENABLED || "").trim().toLowerCase() === "true";
+  const allowedUserIds = typeof env.ND_ENGINE_ALLOWED_USER_IDS === "string"
+    ? env.ND_ENGINE_ALLOWED_USER_IDS.split(",").map(value => value.trim()).filter(Boolean)
+    : [];
+  return { enabled, allowedUserIds };
+}
+
 function extractModelText(result) {
   const raw = result?.choices?.[0]?.message?.content
     ?? result?.result?.choices?.[0]?.message?.content
@@ -408,6 +416,9 @@ async function handleMediaProxy(url) {
 }
 
 export async function handleMovieStudioRequest(request, env, route, url) {
+  const access = getMovieEngineAccess(env);
+  const enabled = access.enabled && access.allowedUserIds.length > 0;
+
   if (route === "/api/movie/status" && request.method === "GET") {
     return movieJson({
       ok: true,
@@ -416,13 +427,30 @@ export async function handleMovieStudioRequest(request, env, route, url) {
       video_generation_model: VIDEO_MODEL,
       elevenlabs_configured: Boolean(getElevenKey(env)),
       login_required: true,
-      routes: ["/api/movie/plan", "/api/movie/character-image", "/api/movie/voices", "/api/movie/tts", "/api/movie/clip", "/api/movie/lipsync"]
+      enabled,
+      routes: ["/api/movie/account-id", "/api/movie/plan", "/api/movie/character-image", "/api/movie/voices", "/api/movie/tts", "/api/movie/clip", "/api/movie/lipsync"]
     });
   }
 
   if (!route.startsWith("/api/movie/")) return null;
   const authorization = await authorizeMovieRequest(request);
   if (!authorization.ok) return movieJson({ error: authorization.error }, authorization.status);
+
+  if (route === "/api/movie/account-id" && request.method === "GET") {
+    return movieJson({
+      ok: true,
+      user_id: authorization.user_id,
+      enabled,
+      allowed: enabled && access.allowedUserIds.includes(authorization.user_id)
+    });
+  }
+
+  if (!enabled) {
+    return movieJson({ error: "ND ENGINE is safely locked. The account owner must enable it and add an approved ND AI account ID before generation." }, 503);
+  }
+  if (!access.allowedUserIds.includes(authorization.user_id)) {
+    return movieJson({ error: "This ND AI account is not on the ND ENGINE allowlist. Ask the account owner to review access." }, 403);
+  }
 
   if (route === "/api/movie/plan" && request.method === "POST") return handlePlan(request, env);
   if (route === "/api/movie/character-image" && request.method === "POST") return handleCharacterImage(request, env);
