@@ -660,6 +660,7 @@ function buildEngineShotCommand(shot, audioBlob = null) {
     },
     stage_blocking: { actors: stageActors },
     actor_performances: actorPerformances,
+    cinematic: shot.cinematic || {},
     camera_direction: {
       shot_size: cameraDirection.shot_size || "medium shot",
       angle: cameraDirection.angle || "eye level",
@@ -868,6 +869,8 @@ function previewShotInExistingEngine(shot) {
     requestId: String(shot.id || shot.scene_title || Date.now()),
     command: {
       motion, expression,
+      speaker_id: shot.speaker_id || null,
+      cinematic: shot.cinematic || {},
       environment: /sunset|dawn|golden hour/i.test(atmosphere.lighting + " " + atmosphere.environment) ? "sunset" : /studio|interior|bright/i.test(atmosphere.lighting + " " + atmosphere.environment) ? "studio" : "night",
       dialogue: shot.dialogue || "",
       performance: {
