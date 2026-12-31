@@ -7,6 +7,7 @@ on:
       - "nd-engine-movie.css"
       - "nd-engine-movie.js"
       - "nd-engine.js"
+      - "nd-engine-cast.js"
       - "nd-engine-stage.html"
       - "nd-ai/worker/src/index.js"
       - "nd-ai/worker/src/movie-studio.js"
@@ -32,10 +33,12 @@ jobs:
         run: |
           cp nd-engine-movie.js /tmp/nd-engine-movie.mjs
           cp nd-engine.js /tmp/nd-engine.mjs
+          cp nd-engine-cast.js /tmp/nd-engine-cast.mjs
           cp nd-ai/worker/src/index.js /tmp/nd-ai-worker.mjs
           cp nd-ai/worker/src/movie-studio.js /tmp/movie-studio.mjs
           node --check /tmp/nd-engine-movie.mjs
           node --check /tmp/nd-engine.mjs
+          node --check /tmp/nd-engine-cast.mjs
           node --check /tmp/nd-ai-worker.mjs
           node --check /tmp/movie-studio.mjs
       - name: Verify homepage card and movie studio wiring
@@ -46,6 +49,7 @@ jobs:
           const page = readFileSync("nd-engine.html", "utf8");
           const client = readFileSync("nd-engine-movie.js", "utf8");
           const runtime = readFileSync("nd-engine.js", "utf8");
+          const cast = readFileSync("nd-engine-cast.js", "utf8");
           const stage = readFileSync("nd-engine-stage.html", "utf8");
           const worker = readFileSync("nd-ai/worker/src/index.js", "utf8");
           const movie = readFileSync("nd-ai/worker/src/movie-studio.js", "utf8");
@@ -56,6 +60,9 @@ jobs:
             ["movie studio script", page.includes("nd-engine-movie.js") && existsSync("nd-engine-movie.js")],
             ["existing engine runtime embedded", page.includes("engineStageFrame") && page.includes("nd-engine-stage.html")],
             ["existing engine stage loads runtime", stage.includes("./nd-engine.js") && stage.includes("engineViewport")],
+            ["premium 3D cast file intake and reset", stage.includes('id="castModelFiles"') && stage.includes('id="clearCastModels"') && stage.includes('id="castStatus"')],
+            ["independent 3D actor runtime", cast.includes("export class NDActorStage") && cast.includes("new THREE.AnimationMixer(root)") && cast.includes("applyStageBlocking") && cast.includes("applyPerformances")],
+            ["speaker-specific facial animation", cast.includes("updateAudioLevel(characterId, level)") && runtime.includes("actorStage?.updateAudioLevel(activeSpeakerId, level)")],
             ["AI scene command bridge", runtime.includes("nd-engine:apply") && client.includes("nd-engine:apply")],
             ["AI semantic performance schema", movie.includes("performance:{primary_action:string") && movie.includes("action_beats") && movie.includes("camera_direction") && movie.includes("atmosphere")],
     ["premium multi-character staging schema", movie.includes("stage_blocking") && movie.includes("relationship_to_other_actors") && movie.includes("screen_position")],
@@ -65,8 +72,10 @@ jobs:
             ["worker module import", worker.includes('from "./movie-studio.js"') && existsSync("nd-ai/worker/src/movie-studio.js")],
             ["storyboard route", movie.includes("/api/movie/plan") && client.includes("/api/movie/plan")],
             ["ElevenLabs voice routes", movie.includes("/api/movie/voices") && movie.includes("/api/movie/tts")],
-            ["video generation route", movie.includes("/api/movie/clip") && movie.includes("xai/grok-imagine-video")],
-            ["lip-sync route", movie.includes("/api/movie/lipsync") && movie.includes("eleven_lipsync_v1")],
+            ["hosted video generation disabled", movie.includes("Hosted video clips are disabled") && movie.includes('hosted_video_generation: false') && !movie.includes("handleVideoClip")],
+            ["hosted video lip-sync disabled", movie.includes("Hosted video lip-sync is disabled") && !movie.includes("eleven_lipsync_v1")],
+            ["existing-engine movie timeline and MP4 export", client.includes("nd-engine:render-timeline") && client.includes("renderWithExistingEngine(commands)") && client.includes("convertEngineCaptureToMp4(webmBlob)")],
+            ["independent actor-performance storyboard", movie.includes("actor_performances") && client.includes("actor_performances: actorPerformances")],
             ["authenticated movie CORS", worker.includes('"access-control-allow-headers": "Content-Type, Authorization"')],
             ["locked-by-default account allowlist", movie.includes("ND_ENGINE_ALLOWED_USER_IDS") && movie.includes("/api/movie/account-id") && client.includes("/api/movie/account-id")],
             ["final video assembly", client.includes("concat-list.txt") && client.includes("nd-engine-final.mp4")],
