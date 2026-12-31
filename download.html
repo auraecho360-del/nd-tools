@@ -37,7 +37,7 @@
     footer{text-align:center;color:var(--muted);padding:34px 0 8px;font-size:.9rem}
 
 
-  
+
 /* ND premium launch experience */
 .ring-one{animation:ndRingSpin 5s linear infinite}.ring-two{width:166px;height:166px;top:-12px;border-color:#a98aff66;border-style:dashed;animation:ndRingSpin 9s linear infinite reverse}
 
@@ -213,11 +213,31 @@
 @media(prefers-reduced-motion:reduce){.card,.icon,.icon:after{transition:none!important}.card:hover{transform:none}}
 
   </style>
+<link rel="stylesheet" href="nd-design-system.css">
+<script src="nd-theme.js" defer></script>
 </head>
-<body>
+<body class="nd-subpage nd-tool-page">
+<header class="header nd-site-header">
+    <div class="container navbar">
+        <a href="index.html" class="logo" aria-label="ND TOOLS Home">
+            <span class="logo-icon" aria-hidden="true"><img src="nd-logo.svg" alt="" width="42" height="42"></span>
+            <span>ND TOOLS</span>
+        </a>
+        <nav class="nav-links" aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="index.html#tools">Tools</a>
+            <a href="index.html#categories">Categories</a>
+            <a href="index.html#about">About</a>
+            <a href="download.html" aria-current="page">Download</a>
+            <a href="https://nd-tools-feedback.auraecho360.workers.dev/" target="_blank" rel="noopener noreferrer">Feedback</a>
+        </nav>
+            <button class="theme-toggle nd-theme-toggle" type="button" data-nd-theme aria-label="Switch color theme" aria-pressed="false">☀ Light Mode</button>
+        <a class="nd-account-link" href="account.html" aria-label="Open ND TOOLS account" title="My Account"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5" fill="currentColor"></circle><path d="M4.5 20c.7-4 3.4-6 7.5-6s6.8 2 7.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></a>
+    </div>
+</header>
 <div class="nd-cinematic" id="ndCinematic" aria-hidden="true"><div class="nd-cine-aurora aurora-a"></div><div class="nd-cine-aurora aurora-b"></div><div class="nd-cine-grid"></div><div class="nd-cine-grain"></div><div class="nd-cine-stage"><div class="nd-cine-orbit orbit-a"><i></i></div><div class="nd-cine-orbit orbit-b"><i></i></div><div class="nd-cine-orbit orbit-c"><i></i></div><div class="nd-cine-emblem"><div class="nd-cine-emblem-glint"></div><img src="/nd-tools/nd-logo.svg" alt="ND TOOLS animated logo" width="160" height="160"></div><div class="nd-cine-wordmark"><span class="word-nd">ND</span><span class="word-brand">TOOLS</span></div><div class="nd-cine-rule"><i></i></div><div class="nd-cine-tagline">ONE PLATFORM. ENDLESS POSSIBILITIES.</div><div class="nd-cine-footer">A NEW DIGITAL EXPERIENCE</div></div></div>
   <div class="wrap">
-    <div class="top"><a class="brand" href="/nd-tools/"><img src="/nd-tools/nd-logo.svg" alt="ND TOOLS logo" width="42" height="42">ND TOOLS</a><a class="back" href="/nd-tools/"><span aria-hidden="true">←</span><span>Back to website</span></a></div>
+
     <header><div class="tag">OFFICIAL DOWNLOADS</div><h1>ND Downloads</h1><p>Download the official ND TOOLS and ND AI apps for your devices. Choose the app and platform below.</p></header>
 
     <div class="scroll-cue" aria-label="Scroll down to download ND AI">
@@ -267,8 +287,21 @@
 
 
     <div class="note">Downloads are delivered through official GitHub Releases. The Windows desktop app includes automatic update checks and a manual Check for Updates button. Android updates must be confirmed and installed through Android.</div>
-    <footer>© ND TOOLS &amp; ND AI · Official Downloads</footer>
+
   </div>
+<footer class="footer nd-site-footer">
+    <div class="container footer-content">
+        <div>
+            <a href="index.html" class="logo" aria-label="ND TOOLS Home">
+                <span class="logo-icon" aria-hidden="true"><img src="nd-logo.svg" alt="" width="42" height="42"></span>
+                <span>ND TOOLS</span>
+            </a>
+            <p>One Platform. Endless Possibilities.</p>
+            <a href="https://nd-tools-feedback.auraecho360.workers.dev/" target="_blank" rel="noopener noreferrer">Send Feedback</a>
+        </div>
+        <p class="copyright">© 2026 ND TOOLS. All rights reserved.</p>
+    </div>
+</footer>
   <script>
     // Clicking anywhere on a download card starts that card's download.
     document.querySelectorAll("[data-click-download]").forEach(card => {

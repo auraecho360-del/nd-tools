@@ -3,17 +3,34 @@
 <head>
 <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071b22">
+  <meta name="theme-color" content="#0b1020">
   <meta name="description" content="ND CALL - messaging and voice/video calling inside ND TOOLS.">
   <title>ND CALL — ND TOOLS</title>
   <link rel="stylesheet" href="nd-call.css">
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="stylesheet" href="nd-design-system.css">
+<script src="nd-theme.js" defer></script>
 </head>
-<body class="nd-app">
-  <header class="app-topbar">
-    <a class="brand" href="/nd-tools/"><span class="brand-mark">ND</span><span>ND CALL</span></a>
-    <div class="top-account-id" aria-live="polite"><span>YOUR ND CALL ID</span><strong id="topCallId">Sign in required</strong></div><a class="back-link" href="/nd-tools/">Back to ND TOOLS</a>
-  </header>
+<body class="nd-app nd-subpage nd-call-app">
+  <header class="header nd-site-header">
+    <div class="container navbar">
+        <a href="index.html" class="logo" aria-label="ND TOOLS Home">
+            <span class="logo-icon" aria-hidden="true"><img src="nd-logo.svg" alt="" width="42" height="42"></span>
+            <span>ND TOOLS</span>
+        </a>
+        <nav class="nav-links" aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="index.html#tools">Tools</a>
+            <a href="index.html#categories">Categories</a>
+            <a href="index.html#about">About</a>
+            <a href="download.html">Download</a>
+            <a href="https://nd-tools-feedback.auraecho360.workers.dev/" target="_blank" rel="noopener noreferrer">Feedback</a>
+        </nav>
+        <div class="nd-call-header-id" aria-live="polite"><span>YOUR ND CALL ID</span><strong id="topCallId">Sign in required</strong></div>
+            <button class="theme-toggle nd-theme-toggle" type="button" data-nd-theme aria-label="Switch color theme" aria-pressed="false">☀ Light Mode</button>
+        <a class="nd-account-link" href="account.html" aria-label="Open ND TOOLS account" title="My Account"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5" fill="currentColor"></circle><path d="M4.5 20c.7-4 3.4-6 7.5-6s6.8 2 7.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></a>
+    </div>
+</header>
 
   <section class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authGateTitle">
     <div class="auth-gate-card auth-login-card">
@@ -129,6 +146,19 @@
       </div>
     </div>
   </div>
+<footer class="footer nd-site-footer">
+    <div class="container footer-content">
+        <div>
+            <a href="index.html" class="logo" aria-label="ND TOOLS Home">
+                <span class="logo-icon" aria-hidden="true"><img src="nd-logo.svg" alt="" width="42" height="42"></span>
+                <span>ND TOOLS</span>
+            </a>
+            <p>One Platform. Endless Possibilities.</p>
+            <a href="https://nd-tools-feedback.auraecho360.workers.dev/" target="_blank" rel="noopener noreferrer">Send Feedback</a>
+        </div>
+        <p class="copyright">© 2026 ND TOOLS. All rights reserved.</p>
+    </div>
+</footer>
   <script src="nd-call.js"></script>
   <script type="module" src="nd-call-supabase.js"></script>
   <script type="module" src="nd-call-push.js"></script>

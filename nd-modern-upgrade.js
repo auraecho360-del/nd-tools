@@ -49,7 +49,7 @@
 
 
   // Give every native tool dialog the same reliable close and backdrop behavior.
-  $("dialog").forEach(dialog => {
+  $$("dialog").forEach(dialog => {
     if (dialog.dataset.ndCloseBehavior === "ready") return;
     dialog.dataset.ndCloseBehavior = "ready";
     dialog.addEventListener("click", event => {

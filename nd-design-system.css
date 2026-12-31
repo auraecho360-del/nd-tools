@@ -1,0 +1,1492 @@
+/* =========================================================
+   ND TOOLS — SHARED PREMIUM DESIGN SYSTEM
+   One Platform. Endless Possibilities.
+   Brings the homepage's neon-glass identity to every page.
+   ========================================================= */
+
+:root {
+    --nd-bg: #0b1020;
+    --nd-surface: #121a2e;
+    --nd-card: #151f35;
+    --nd-text: #f5f7ff;
+    --nd-muted: #b5c1d8;
+    --nd-primary: #6385ff;
+    --nd-secondary: #a16bff;
+    --nd-cyan: #42ddff;
+    --nd-border: rgba(128, 174, 255, 0.2);
+    --nd-border-strong: rgba(116, 220, 255, 0.68);
+    --nd-header: rgba(11, 16, 32, 0.88);
+    --nd-focus: #ffd166;
+    --nd-radius: 22px;
+    --nd-card-bg: linear-gradient(145deg, rgba(24, 39, 69, 0.96), rgba(13, 21, 40, 0.98) 72%);
+    --nd-card-shadow: 0 16px 42px rgba(0, 0, 0, 0.26), inset 0 1px rgba(255, 255, 255, 0.09);
+    --nd-gradient: linear-gradient(115deg, #547cff, #7959e9 55%, #37a9df);
+    --nd-gradient-text: linear-gradient(95deg, #7fe4ff 0%, #b47aff 55%, #6385ff 100%);
+    /* Aliases keep existing page styles on the same design tokens. */
+    --bg: var(--nd-bg);
+    --surface: var(--nd-surface);
+    --card: var(--nd-card);
+    --text: var(--nd-text);
+    --muted: var(--nd-muted);
+    --primary: var(--nd-primary);
+    --secondary: var(--nd-secondary);
+    --border: var(--nd-border);
+    --header: var(--nd-header);
+    --focus: var(--nd-focus);
+    color-scheme: dark;
+}
+
+body.light-mode {
+    --nd-bg: #f4f6fc;
+    --nd-surface: #ffffff;
+    --nd-card: #ffffff;
+    --nd-text: #17213a;
+    --nd-muted: #53617a;
+    --nd-primary: #3158c9;
+    --nd-secondary: #7040c5;
+    --nd-cyan: #0e91b8;
+    --nd-border: rgba(49, 88, 201, 0.2);
+    --nd-border-strong: rgba(49, 88, 201, 0.55);
+    --nd-header: rgba(255, 255, 255, 0.92);
+    --nd-focus: #b45309;
+    --nd-card-bg: linear-gradient(145deg, #ffffff, #edf3ff 78%);
+    --nd-card-shadow: 0 14px 34px rgba(28, 51, 100, 0.1), inset 0 1px #ffffff;
+    --nd-gradient: linear-gradient(115deg, #3158c9, #7040c5 60%, #1d8fb8);
+    --nd-gradient-text: linear-gradient(95deg, #1d79b8, #7040c5 60%, #3158c9);
+    --bg: var(--nd-bg);
+    --surface: var(--nd-surface);
+    --card: var(--nd-card);
+    --text: var(--nd-text);
+    --muted: var(--nd-muted);
+    --primary: var(--nd-primary);
+    --secondary: var(--nd-secondary);
+    --border: var(--nd-border);
+    --header: var(--nd-header);
+    --focus: var(--nd-focus);
+    color-scheme: light;
+}
+
+/* ---------- Ambient page canvas ---------- */
+
+body.nd-subpage,
+body.nd-subpage *,
+body.nd-subpage *::before,
+body.nd-subpage *::after {
+    box-sizing: border-box;
+}
+
+
+body.nd-subpage:not(.nd-ai-app) {
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    line-height: 1.6;
+    color: var(--nd-text);
+    background-color: var(--nd-bg);
+    background-image:
+        radial-gradient(ellipse 70% 42% at 50% -6%, rgba(99, 133, 255, 0.2), transparent 68%),
+        radial-gradient(ellipse 42% 32% at 0% 22%, rgba(66, 221, 255, 0.07), transparent 72%),
+        radial-gradient(ellipse 46% 34% at 100% 38%, rgba(161, 107, 255, 0.08), transparent 72%);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    min-height: 100vh;
+}
+
+body.light-mode.nd-subpage:not(.nd-ai-app) {
+    background-image:
+        radial-gradient(ellipse 70% 42% at 50% -6%, rgba(99, 133, 255, 0.12), transparent 68%),
+        radial-gradient(ellipse 42% 32% at 0% 22%, rgba(14, 145, 184, 0.06), transparent 72%),
+        radial-gradient(ellipse 46% 34% at 100% 38%, rgba(112, 64, 197, 0.06), transparent 72%);
+}
+
+.nd-subpage ::selection {
+    background: rgba(99, 133, 255, 0.42);
+    color: #ffffff;
+}
+
+/* ---------- Shared header & navigation ---------- */
+
+.nd-subpage .header,
+.nd-subpage .nd-header {
+    background: var(--nd-header);
+    border-bottom: 1px solid var(--nd-border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.16);
+}
+
+.nd-subpage .header::after {
+    content: "";
+    display: block;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(135, 228, 255, 0.55), rgba(174, 135, 255, 0.45), transparent);
+}
+
+.nd-subpage .navbar {
+    min-height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.nd-subpage .container {
+    width: 90%;
+    max-width: 1200px;
+    margin: auto;
+}
+
+.nd-subpage .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: var(--nd-text);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.nd-subpage .logo-icon,
+.nd-subpage .brand-mark {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: linear-gradient(135deg, var(--nd-primary), var(--nd-secondary));
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 900;
+    box-shadow: 0 8px 22px rgba(99, 133, 255, 0.32), inset 0 1px rgba(255, 255, 255, 0.3);
+    overflow: hidden;
+}
+
+.nd-subpage .logo-icon img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.nd-subpage .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+.nd-subpage .nav-links a {
+    color: var(--nd-muted);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+    position: relative;
+    padding: 4px 0;
+}
+
+.nd-subpage .nav-links a:hover,
+.nd-subpage .nav-links a:focus-visible,
+.nd-subpage .nav-links a[aria-current="page"] {
+    color: var(--nd-cyan);
+}
+
+.nd-subpage .nav-links a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--nd-gradient-text);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.25s ease;
+}
+
+.nd-subpage .nav-links a:hover::after,
+.nd-subpage .nav-links a[aria-current="page"]::after {
+    transform: scaleX(1);
+}
+
+.nd-subpage .theme-toggle,
+.nd-subpage .nd-theme-toggle {
+    padding: 10px 16px;
+    border: 1px solid var(--nd-border);
+    border-radius: 11px;
+    background: var(--nd-surface);
+    color: var(--nd-text);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.nd-subpage .theme-toggle:hover,
+.nd-subpage .nd-theme-toggle:hover {
+    transform: translateY(-2px);
+    border-color: var(--nd-border-strong);
+    box-shadow: 0 0 18px rgba(99, 133, 255, 0.28);
+}
+
+.nd-subpage .nd-back,
+.nd-subpage .ai-maker-back,
+.nd-subpage .ez-back,
+.nd-subpage .back-link,
+.nd-subpage .tool-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border: 1px solid var(--nd-border);
+    border-radius: 11px;
+    background: var(--nd-surface);
+    color: var(--nd-cyan);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.nd-subpage .nd-back:hover,
+.nd-subpage .ai-maker-back:hover,
+.nd-subpage .ez-back:hover,
+.nd-subpage .back-link:hover,
+.nd-subpage .tool-link:hover {
+    transform: translateY(-2px);
+    border-color: var(--nd-border-strong);
+    box-shadow: 0 0 18px rgba(66, 221, 255, 0.18);
+    text-decoration: none;
+}
+
+/* ---------- Premium glass panels ---------- */
+
+.nd-tool-page .card,
+.nd-tool-page .card.ai,
+.nd-tool-page .note,
+.nd-tool-page .legal-page,
+.nd-tool-page .account-panel,
+.nd-tool-page .ai-maker-panel,
+.nd-tool-page .ai-maker-result,
+.nd-tool-page .ndcam-panel,
+.nd-tool-page .ndcam-card,
+.nd-tool-page .ez-panel,
+.nd-tool-page .topup-panel,
+.nd-tool-page .package,
+.nd-tool-page .donate-card,
+.nd-tool-page .donate-note,
+.nd-tool-page .pdf-card,
+.nd-tool-page .pdf-status,
+.nd-tool-page .speed-panel,
+.nd-tool-page .speed-metric,
+.nd-tool-page .video-panel,
+.nd-tool-page .video-output,
+.nd-tool-page .nd-doc-card,
+.nd-tool-page .nd-legal-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid var(--nd-border);
+    border-radius: var(--nd-radius);
+    background: var(--nd-card-bg);
+    box-shadow: var(--nd-card-shadow);
+}
+
+.nd-tool-page .account-panel::before,
+.nd-tool-page .ai-maker-panel::before,
+.nd-tool-page .ndcam-panel::before,
+.nd-tool-page .ez-panel::before,
+.nd-tool-page .topup-panel::before,
+.nd-tool-page .donate-card::before,
+.nd-tool-page .pdf-card::before,
+.nd-tool-page .speed-panel::before,
+.nd-tool-page .video-panel::before,
+.nd-tool-page .nd-legal-card::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 92% 2%, rgba(66, 221, 255, 0.12), transparent 36%),
+        radial-gradient(circle at 0% 100%, rgba(130, 92, 255, 0.13), transparent 42%);
+}
+
+.nd-tool-page .account-panel::after,
+.nd-tool-page .ai-maker-panel::after,
+.nd-tool-page .ndcam-panel::after,
+.nd-tool-page .ez-panel::after,
+.nd-tool-page .topup-panel::after,
+.nd-tool-page .donate-card::after,
+.nd-tool-page .pdf-card::after,
+.nd-tool-page .speed-panel::after,
+.nd-tool-page .video-panel::after,
+.nd-tool-page .nd-legal-card::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 14%;
+    right: 14%;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(141, 234, 255, 0.75), rgba(182, 154, 255, 0.55), transparent);
+}
+
+.nd-tool-page .donate-card,
+.nd-tool-page .pdf-card,
+.nd-tool-page .package,
+.nd-tool-page .card,
+.nd-tool-page .ndcam-card {
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.nd-tool-page .donate-card:hover,
+.nd-tool-page .pdf-card:hover,
+.nd-tool-page .package:hover,
+.nd-tool-page .card:hover {
+    transform: translateY(-5px);
+    border-color: var(--nd-border-strong);
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.34), 0 0 26px rgba(67, 157, 255, 0.16);
+}
+
+.nd-tool-page .package[aria-pressed="true"] {
+    border-color: var(--nd-cyan);
+    box-shadow: 0 0 0 1px rgba(66, 221, 255, 0.35), 0 0 24px rgba(66, 221, 255, 0.18);
+}
+
+/* ---------- Consistent page rhythm ---------- */
+
+.nd-tool-page .account-wrap,
+.nd-tool-page .ai-maker,
+.nd-tool-page .video-maker,
+.nd-tool-page .ndcam-wrap,
+.nd-tool-page .ez-wrap,
+.nd-tool-page .topup-wrap {
+    width: min(900px, calc(100% - 32px));
+    margin: 42px auto 60px;
+}
+
+.nd-tool-page .donate-page {
+    min-height: auto;
+    padding: 48px 0 20px;
+}
+
+.nd-tool-page .donate-container {
+    width: min(950px, calc(100% - 32px));
+    margin: auto;
+}
+
+.nd-tool-page .pdf-page {
+    width: min(1050px, calc(100% - 30px));
+    margin: 42px auto 60px;
+}
+
+.nd-tool-page .speed-page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 42px 20px 60px;
+}
+
+.nd-tool-page .account-head,
+.nd-tool-page .ai-maker-head,
+.nd-tool-page .video-head,
+.nd-tool-page .topup-head,
+.nd-tool-page .donate-heading {
+    text-align: center;
+}
+
+.nd-tool-page .redirect-page {
+    max-width: 680px;
+    margin-top: 70px;
+    text-align: center;
+}
+
+.nd-tool-page .redirect-page .button {
+    width: auto;
+    min-width: 220px;
+    margin-top: 22px;
+}
+
+/* ---------- Section headings & kickers ---------- */
+
+.nd-tool-page .section-label,
+.nd-tool-page .nd-kicker,
+.nd-tool-page .ndcam-kicker,
+.nd-tool-page .ez-brand,
+.nd-tool-page .wa-kicker {
+    color: var(--nd-cyan);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: var(--nd-gradient-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.nd-tool-page h1 {
+    letter-spacing: -0.7px;
+    line-height: 1.2;
+}
+
+.nd-tool-page .nd-page-head {
+    text-align: center;
+    margin: 0 auto 30px;
+    max-width: 760px;
+}
+
+.nd-tool-page .nd-page-head h1 {
+    margin: 12px 0 10px;
+    font-size: clamp(30px, 5.5vw, 52px);
+    font-weight: 850;
+}
+
+.nd-tool-page .nd-page-head p {
+    color: var(--nd-muted);
+    font-size: 15px;
+}
+
+/* ---------- Neon gradient buttons ---------- */
+
+.nd-tool-page .account-btn,
+.nd-tool-page .ai-maker-button,
+.nd-tool-page .ndcam-btn,
+.nd-tool-page .ez-button,
+.nd-tool-page .topup-btn,
+.nd-tool-page .pdf-action,
+.nd-tool-page .pdf-top a,
+.nd-tool-page .speed-button,
+.nd-tool-page .video-button,
+.nd-tool-page .back-home,
+.nd-tool-page .button,
+.nd-tool-page .nd-btn,
+.nd-tool-page .wa-primary {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 13px 22px;
+    border: 1px solid rgba(168, 189, 255, 0.35);
+    border-radius: 12px;
+    background: var(--nd-gradient);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 9px 26px rgba(82, 111, 255, 0.3), inset 0 1px rgba(255, 255, 255, 0.28);
+    transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.nd-tool-page .account-btn:hover:not(:disabled),
+.nd-tool-page .ai-maker-button:hover:not(:disabled),
+.nd-tool-page .ndcam-btn:hover:not(:disabled),
+.nd-tool-page .ez-button:hover:not(:disabled),
+.nd-tool-page .topup-btn:hover:not(:disabled),
+.nd-tool-page .pdf-action:hover:not(:disabled),
+.nd-tool-page .pdf-top a:hover,
+.nd-tool-page .speed-button:hover:not(:disabled),
+.nd-tool-page .video-button:hover:not(:disabled),
+.nd-tool-page .back-home:hover,
+.nd-tool-page .button:hover,
+.nd-tool-page .nd-btn:hover,
+.nd-tool-page .wa-primary:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+    box-shadow: 0 14px 34px rgba(99, 133, 255, 0.45), 0 0 22px rgba(66, 221, 255, 0.2);
+}
+
+.nd-tool-page .account-btn:disabled,
+.nd-tool-page .ai-maker-button:disabled,
+.nd-tool-page .ndcam-btn:disabled,
+.nd-tool-page .ez-button:disabled,
+.nd-tool-page .topup-btn:disabled,
+.nd-tool-page .pdf-action:disabled,
+.nd-tool-page .speed-button:disabled {
+    opacity: 0.55;
+    cursor: wait;
+    transform: none;
+}
+
+.nd-tool-page .account-btn.secondary,
+.nd-tool-page .ndcam-btn.alt,
+.nd-tool-page .topup-btn.secondary,
+.nd-tool-page .video-download,
+.nd-tool-page .nd-btn-ghost {
+    background: var(--nd-surface);
+    color: var(--nd-text);
+    border: 1px solid var(--nd-border);
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.nd-tool-page .account-btn.secondary:hover,
+.nd-tool-page .ndcam-btn.alt:hover,
+.nd-tool-page .topup-btn.secondary:hover {
+    box-shadow: 0 0 20px rgba(99, 133, 255, 0.22);
+}
+
+/* ---------- Form fields ---------- */
+
+.nd-tool-page .account-field,
+.nd-tool-page .ai-maker-prompt,
+.nd-tool-page .ez-input,
+.nd-tool-page .topup-input,
+.nd-tool-page .pdf-card input,
+.nd-tool-page .video-input,
+.nd-tool-page .video-select,
+.nd-tool-page input[type="text"],
+.nd-tool-page input[type="email"],
+.nd-tool-page input[type="password"],
+.nd-tool-page input[type="tel"],
+.nd-tool-page select,
+.nd-tool-page textarea {
+    color: var(--nd-text);
+    background: rgba(10, 17, 34, 0.72);
+    border: 1px solid var(--nd-border);
+    border-radius: 12px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+body.light-mode.nd-tool-page .account-field,
+body.light-mode.nd-tool-page .ai-maker-prompt,
+body.light-mode.nd-tool-page .ez-input,
+body.light-mode.nd-tool-page .topup-input,
+body.light-mode.nd-tool-page .pdf-card input,
+body.light-mode.nd-tool-page .video-input,
+body.light-mode.nd-tool-page .video-select,
+body.light-mode.nd-tool-page input[type="text"],
+body.light-mode.nd-tool-page input[type="email"],
+body.light-mode.nd-tool-page input[type="password"],
+body.light-mode.nd-tool-page input[type="tel"],
+body.light-mode.nd-tool-page select,
+body.light-mode.nd-tool-page textarea {
+    background: #ffffff;
+}
+
+.nd-tool-page input:focus-visible,
+.nd-tool-page select:focus-visible,
+.nd-tool-page textarea:focus-visible,
+.nd-tool-page button:focus-visible,
+.nd-tool-page a:focus-visible {
+    outline: 3px solid var(--nd-focus);
+    outline-offset: 3px;
+}
+
+.nd-tool-page input:focus,
+.nd-tool-page select:focus,
+.nd-tool-page textarea:focus {
+    border-color: var(--nd-border-strong);
+    box-shadow: 0 0 0 3px rgba(66, 221, 255, 0.12);
+}
+
+/* ---------- Speed test gauge ---------- */
+
+.nd-tool-page .speed-gauge {
+    background: conic-gradient(#42ddff var(--progress, 0deg), #26334b 0);
+    box-shadow: 0 0 40px rgba(66, 221, 255, 0.14);
+}
+
+.nd-tool-page .speed-gauge::before {
+    background: var(--nd-card-bg);
+}
+
+.nd-tool-page .speed-reading strong {
+    background: var(--nd-gradient-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* ---------- Shared footer ---------- */
+
+.nd-subpage .footer,
+.nd-subpage .nd-footer {
+    margin-top: 60px;
+    padding: 30px 0;
+    border-top: 1px solid var(--nd-border);
+    background: var(--nd-surface);
+    color: var(--nd-muted);
+    text-align: center;
+    font-size: 13px;
+}
+
+.nd-subpage .footer::before,
+.nd-subpage .nd-footer::before {
+    content: "";
+    display: block;
+    height: 1px;
+    margin: -30px auto 28px;
+    max-width: 1200px;
+    background: linear-gradient(90deg, transparent, rgba(135, 228, 255, 0.45), rgba(174, 135, 255, 0.35), transparent);
+}
+
+.nd-subpage .footer-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    width: 90%;
+    max-width: 1200px;
+    margin: auto;
+}
+
+.nd-subpage .footer a {
+    color: var(--nd-cyan);
+    text-decoration: none;
+}
+
+.nd-subpage .footer .logo {
+    color: var(--nd-text);
+}
+
+.nd-subpage .footer a:hover {
+    text-decoration: underline;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 760px) {
+    .nd-subpage .navbar {
+        min-height: 66px;
+        padding: 10px 0;
+        justify-content: center;
+    }
+
+    .nd-subpage .nav-links {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        gap: 16px;
+        padding-bottom: 4px;
+    }
+
+    .nd-subpage .nav-links a {
+        font-size: 13px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nd-subpage *,
+    .nd-subpage *::before,
+    .nd-subpage *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .nd-subpage .donate-card:hover,
+    .nd-subpage .pdf-card:hover,
+    .nd-subpage .package:hover,
+    .nd-subpage .theme-toggle:hover {
+        transform: none;
+    }
+}
+
+
+/* ---------- Shared chrome details ---------- */
+
+.nd-subpage .header {
+    display: block;
+    padding: 0;
+}
+
+.nd-subpage .nd-account-link {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border: 1px solid var(--nd-border);
+    border-radius: 12px;
+    background: var(--nd-surface);
+    color: var(--nd-text);
+    font-size: 18px;
+    text-decoration: none;
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.nd-subpage .nd-account-link svg {
+    display: block;
+}
+
+.nd-subpage .nd-account-link:hover {
+    transform: translateY(-2px);
+    border-color: var(--nd-border-strong);
+    box-shadow: 0 0 18px rgba(99, 133, 255, 0.25);
+}
+
+.nd-call-header-id {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    color: var(--nd-muted);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.nd-call-header-id strong {
+    color: var(--nd-cyan);
+    font-size: 14px;
+    letter-spacing: 2px;
+}
+
+.nd-ai-site-header .navbar {
+    flex-wrap: wrap;
+}
+
+.nd-ai-site-header .header-actions {
+    flex-wrap: wrap;
+}
+
+.nd-ai-site-header .eyebrow {
+    color: var(--nd-cyan);
+}
+
+.nd-ai-site-header .version {
+    color: var(--nd-muted);
+    border-color: var(--nd-border);
+}
+
+/* ---------- Application shells: same identity, their own usable layout ---------- */
+
+body.nd-call-app,
+body.nd-ai-android-app {
+    background-color: var(--nd-bg);
+    background-image:
+        radial-gradient(ellipse 70% 42% at 50% -6%, rgba(99, 133, 255, 0.2), transparent 68%),
+        radial-gradient(ellipse 46% 34% at 100% 38%, rgba(161, 107, 255, 0.08), transparent 72%);
+    color: var(--nd-text);
+}
+
+body.light-mode.nd-call-app,
+body.light-mode.nd-ai-android-app {
+    background-image:
+        radial-gradient(ellipse 70% 42% at 50% -6%, rgba(99, 133, 255, 0.12), transparent 68%),
+        radial-gradient(ellipse 46% 34% at 100% 38%, rgba(112, 64, 197, 0.06), transparent 72%);
+}
+
+/* ND CALL keeps its messaging workspace, but uses the ND TOOLS colour system. */
+.nd-call-app .wa-shell {
+    height: calc(100svh - 160px);
+    min-height: 600px;
+    background: var(--nd-card-bg);
+    border-color: var(--nd-border);
+    border-radius: var(--nd-radius);
+    box-shadow: var(--nd-card-shadow);
+}
+
+.nd-call-app .wa-sidebar,
+.nd-call-app .wa-main,
+.nd-call-app .wa-chat-list-panel,
+.nd-call-app .wa-chat-panel,
+.nd-call-app .wa-view-head,
+.nd-call-app .wa-side-head {
+    background: var(--nd-surface);
+    border-color: var(--nd-border);
+    color: var(--nd-text);
+}
+
+.nd-call-app .wa-sidebar {
+    background: linear-gradient(180deg, var(--nd-surface), var(--nd-bg));
+}
+
+.nd-call-app .wa-nav-btn,
+.nd-call-app .wa-side-search,
+.nd-call-app .wa-list-title,
+.nd-call-app .wa-sidebar-foot,
+.nd-call-app .hint,
+.nd-call-app .help-text,
+.nd-call-app .notice {
+    color: var(--nd-muted);
+}
+
+.nd-call-app .wa-kicker {
+    color: var(--nd-cyan);
+}
+
+.nd-call-app .wa-nav-btn.active {
+    background: rgba(99, 133, 255, 0.18);
+    color: var(--nd-cyan);
+}
+
+.nd-call-app .wa-side-search,
+.nd-call-app .wa-list,
+.nd-call-app .wa-content-card,
+.nd-call-app .wa-profile-card,
+.nd-call-app .call-panel,
+.nd-call-app .id-card,
+.nd-call-app .incoming,
+.nd-call-app .auth-gate-card,
+.nd-call-app .wa-call-choice-card {
+    background: var(--nd-card-bg);
+    border-color: var(--nd-border);
+}
+
+.nd-call-app .wa-primary,
+.nd-call-app .btn-primary,
+.nd-call-app .btn {
+    border-color: rgba(168, 189, 255, 0.35);
+    background: var(--nd-gradient);
+    color: #ffffff;
+    box-shadow: 0 8px 22px rgba(82, 111, 255, 0.26);
+}
+
+.nd-call-app .btn-secondary,
+.nd-call-app .wa-signout {
+    background: var(--nd-surface);
+    border-color: var(--nd-border);
+    color: var(--nd-text);
+}
+
+
+.nd-call-app .btn-danger {
+    background: linear-gradient(135deg, #b84b62, #8f334d);
+    border-color: rgba(255, 170, 190, 0.35);
+    color: #ffffff;
+}
+
+.nd-call-app input,
+.nd-call-app textarea,
+.nd-call-app select {
+    background: var(--nd-surface);
+    border-color: var(--nd-border);
+    color: var(--nd-text);
+}
+
+.nd-call-app .video-card {
+    border-color: var(--nd-border);
+}
+
+/* ND AI desktop: preserve its theme selector and chat layout while adding the
+   shared ND TOOLS site header and footer. */
+.nd-ai-app .app-shell {
+    height: calc(100vh - 78px);
+    min-height: 600px;
+}
+
+.nd-ai-app .main {
+    padding-top: 24px;
+}
+
+/* ND AI Android: keep the mobile app shell and cinematic intro intact. */
+.nd-ai-android-app .app {
+    min-height: calc(100vh - 76px);
+}
+
+.nd-ai-android-app header,
+.nd-ai-android-app nav,
+.nd-ai-android-app footer {
+    border-color: var(--nd-border);
+}
+
+.nd-ai-android-app nav,
+.nd-ai-android-app footer {
+    background: var(--nd-header);
+}
+
+.nd-ai-android-app .tool,
+.nd-ai-android-app .intro,
+.nd-ai-android-app .composer {
+    border-color: var(--nd-border);
+    background: var(--nd-card-bg);
+    box-shadow: var(--nd-card-shadow);
+}
+
+.nd-ai-android-app .tool textarea,
+.nd-ai-android-app .tool select,
+.nd-ai-android-app .composer textarea {
+    background: var(--nd-surface);
+    border-color: var(--nd-border);
+    color: var(--nd-text);
+}
+
+.nd-ai-android-app .tool button,
+.nd-ai-android-app .composer button,
+.nd-ai-android-app .tab.active,
+.nd-ai-android-app .update-button {
+    background: var(--nd-gradient);
+    color: #ffffff;
+}
+
+/* Privacy policy reads as a premium document rather than a separate site. */
+.nd-tool-page .legal-page {
+    width: min(850px, calc(100% - 32px));
+    margin: 42px auto 70px;
+    padding: clamp(22px, 4vw, 42px);
+}
+
+.nd-tool-page .legal-page h1,
+.nd-tool-page .legal-page h2 {
+    color: var(--nd-text);
+    line-height: 1.35;
+}
+
+.nd-tool-page .legal-page h2 {
+    margin-top: 30px;
+    color: var(--nd-cyan);
+    font-size: 21px;
+}
+
+.nd-tool-page .legal-page p,
+.nd-tool-page .legal-page li {
+    color: var(--nd-muted);
+    line-height: 1.8;
+}
+
+.nd-tool-page .legal-page a {
+    color: var(--nd-cyan);
+}
+
+.nd-tool-page .legal-page .brand {
+    color: var(--nd-cyan);
+    font-weight: 800;
+}
+
+.nd-tool-page .legal-page footer {
+    margin-top: 35px;
+    padding-top: 20px;
+    border-top: 1px solid var(--nd-border);
+    color: var(--nd-muted);
+    font-size: 14px;
+}
+
+@media (max-width: 760px) {
+    .nd-ai-app .app-shell {
+        height: auto;
+        min-height: calc(100vh - 112px);
+    }
+
+    .nd-call-header-id {
+        order: 4;
+        width: 100%;
+    }
+}
+
+/* ---------- Final cross-page compatibility overrides ---------- */
+
+/* Some app stylesheets style every <nav>; keep the shared site navigation
+   transparent while leaving the ND AI tab bar intact. */
+.nd-subpage nav.nav-links {
+    position: static;
+    z-index: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+/* Download's launch animation used fixed light-purple colors. */
+body.light-mode.nd-tool-page .scroll-cue-arrow,
+body.light-mode.nd-tool-page .scroll-cue-text {
+    color: var(--nd-secondary);
+    text-shadow: none;
+}
+
+body.light-mode.nd-tool-page .scroll-cue-subtext,
+body.light-mode.nd-tool-page .version {
+    color: var(--nd-muted);
+}
+
+body.light-mode.nd-tool-page header .tag {
+    color: var(--nd-primary);
+}
+
+body.light-mode.nd-tool-page .click-hint {
+    border-color: var(--nd-border);
+    background: var(--nd-surface);
+    color: var(--nd-text);
+    box-shadow: none;
+}
+
+body.light-mode.nd-tool-page .click-hint .hint-icon {
+    color: var(--nd-primary);
+}
+
+body.light-mode.nd-tool-page .button.disabled {
+    border-color: var(--nd-border);
+    background: var(--nd-surface);
+    color: var(--nd-muted);
+}
+
+/* ND CALL's authentication and messaging surfaces use the same tokens in
+   both themes, including the older email-auth controls. */
+.nd-call-app .auth-gate-mark,
+.nd-call-app .wa-avatar,
+.nd-call-app .wa-profile-avatar,
+.nd-call-app .wa-welcome-mark {
+    background: var(--nd-gradient);
+    color: #ffffff;
+}
+
+.nd-call-app .auth-gate-card,
+.nd-call-app .wa-content-card,
+.nd-call-app .wa-profile-card,
+.nd-call-app .wa-notice {
+    color: var(--nd-text);
+}
+
+.nd-call-app .auth-gate-card > p,
+.nd-call-app .wa-content-card p,
+.nd-call-app .wa-content-card small,
+.nd-call-app .wa-profile-card > p,
+.nd-call-app .wa-notice {
+    color: var(--nd-muted);
+}
+
+.nd-call-app .email-auth-form label,
+.nd-call-app .wa-content-card label {
+    color: var(--nd-text);
+}
+
+.nd-call-app .email-auth-form input,
+.nd-call-app .wa-side-search input {
+    border-color: var(--nd-border);
+    background: var(--nd-surface);
+    color: var(--nd-text);
+}
+
+.nd-call-app .wa-side-search input {
+    background: transparent;
+}
+
+.nd-call-app .auth-secondary-button,
+.nd-call-app .auth-provider-button {
+    border-color: var(--nd-border);
+    background: var(--nd-surface);
+    color: var(--nd-text);
+}
+
+.nd-call-app .auth-reset-button,
+.nd-call-app .wa-profile-id strong,
+.nd-call-app .wa-notice strong {
+    color: var(--nd-cyan);
+}
+
+.nd-call-app .auth-divider {
+    color: var(--nd-muted);
+}
+
+.nd-call-app .auth-divider::before,
+.nd-call-app .auth-divider::after {
+    background: var(--nd-border);
+}
+
+.nd-call-app .wa-profile-id,
+.nd-call-app #view-calls .id-card,
+.nd-call-app #view-calls .join-row input {
+    border-color: var(--nd-border);
+    background: var(--nd-surface);
+}
+
+body.nd-call-app #view-calls .call-panel {
+    border-color: var(--nd-border);
+    background: var(--nd-card-bg);
+}
+
+/* ND AI Android's original mobile stylesheet has fixed colors for messages,
+   labels and tabs. Token-based overrides keep both themes readable. */
+.nd-ai-android-app .status,
+.nd-ai-android-app .intro p,
+.nd-ai-android-app .tool p,
+.nd-ai-android-app .tool label,
+.nd-ai-android-app .tab {
+    color: var(--nd-muted);
+}
+
+.nd-ai-android-app .message.assistant {
+    border-color: var(--nd-border);
+    background: var(--nd-surface);
+    color: var(--nd-text);
+}
+
+.nd-ai-android-app .message.user {
+    background: var(--nd-primary);
+    color: #ffffff;
+}
+
+.nd-ai-android-app .composer textarea::placeholder,
+.nd-ai-android-app .tool textarea::placeholder {
+    color: var(--nd-muted);
+    opacity: 0.8;
+}
+
+.nd-ai-android-app .update-notice {
+    border-color: var(--nd-border);
+    background: var(--nd-surface);
+    color: var(--nd-text);
+}
+
+.nd-ai-android-app .update-notice small {
+    color: var(--nd-muted);
+}
+
+@media (max-width: 760px) {
+    .nd-subpage .nav-links {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        gap: 10px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .nd-subpage .nav-links::-webkit-scrollbar {
+        display: none;
+    }
+
+    .nd-subpage .nav-links a {
+        flex: 0 0 auto;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .nd-ai-android-app .header-tools {
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .nd-ai-android-app .status {
+        font-size: 10px;
+    }
+
+    .nd-ai-android-app .update-button {
+        padding: 7px 9px;
+        font-size: 11px;
+    }
+}
+
+/* Keep the shared header to two compact rows on small screens. The accessible
+   theme name remains on the button while its visible label becomes an icon. */
+@media (max-width: 760px) {
+    .nd-subpage .navbar {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 8px;
+        min-height: 58px;
+        padding: 8px 0;
+    }
+
+    .nd-subpage .navbar .logo {
+        margin-right: auto;
+        font-size: 16px;
+    }
+
+    .nd-subpage .navbar .logo-icon,
+    .nd-subpage .navbar .logo-icon img {
+        width: 36px;
+        height: 36px;
+    }
+
+    .nd-subpage .nd-theme-toggle {
+        display: inline-grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+        padding: 0;
+        font-size: 0;
+        line-height: 1;
+    }
+
+    .nd-subpage .nd-theme-toggle::before {
+        content: "";
+        display: block;
+        width: 16px;
+        height: 16px;
+        border: 2px solid currentColor;
+        border-radius: 50%;
+    }
+
+    .nd-subpage .nd-theme-toggle[aria-pressed="true"]::before {
+        border: 0;
+        box-shadow: inset -5px -2px 0 0 currentColor;
+    }
+
+    .nd-subpage .nav-links {
+        order: 3;
+        width: 100%;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        gap: 10px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .nd-subpage .nav-links::-webkit-scrollbar {
+        display: none;
+    }
+
+    .nd-subpage .nav-links a {
+        flex: 0 0 auto;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .nd-ai-android-app .header-tools {
+        order: 4;
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .nd-ai-android-app .status {
+        max-width: 112px;
+        overflow: hidden;
+        font-size: 10px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .nd-ai-android-app .update-button {
+        padding: 7px 9px;
+        font-size: 11px;
+    }
+
+    .nd-call-app .nd-call-header-id {
+        order: 0;
+        width: auto;
+        min-width: 0;
+        margin-left: auto;
+    }
+
+    .nd-call-app .nd-call-header-id span {
+        display: none;
+    }
+
+    .nd-call-app .nd-call-header-id strong {
+        max-width: 92px;
+        overflow: hidden;
+        font-size: 10px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+/* ND AI ships a second, independent theme controller. JARVIS uses fixed dark
+   surfaces with !important, so explicitly translate its light theme tokens. */
+html[data-theme="light"] body.nd-ai-app {
+    background-color: var(--bg-color) !important;
+    background-image:
+        radial-gradient(ellipse 70% 42% at 50% -6%, rgba(49, 88, 201, 0.1), transparent 68%),
+        radial-gradient(ellipse 42% 32% at 100% 38%, rgba(112, 64, 197, 0.07), transparent 72%) !important;
+    color: var(--text-color) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .sidebar {
+    background: var(--surface-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+    box-shadow: 12px 0 35px rgba(28, 51, 100, 0.08) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .brand strong,
+html[data-theme="light"] .nd-ai-app .topbar h1,
+html[data-theme="light"] .nd-ai-app .chat-intro h2,
+html[data-theme="light"] .nd-ai-app .tool-card h2,
+html[data-theme="light"] .nd-ai-app .about-card h2 {
+    color: var(--text-color) !important;
+    text-shadow: none !important;
+}
+
+html[data-theme="light"] .nd-ai-app .brand small,
+html[data-theme="light"] .nd-ai-app .eyebrow,
+html[data-theme="light"] .nd-ai-app .history-heading strong,
+html[data-theme="light"] .nd-ai-app .side-bottom,
+html[data-theme="light"] .nd-ai-app .history-open,
+html[data-theme="light"] .nd-ai-app .history-menu,
+html[data-theme="light"] .nd-ai-app .save-status,
+html[data-theme="light"] .nd-ai-app .account-message,
+html[data-theme="light"] .nd-ai-app .attachment-status,
+html[data-theme="light"] .nd-ai-app .hint,
+html[data-theme="light"] .nd-ai-app .chat-intro p,
+html[data-theme="light"] .nd-ai-app .tool-card > p,
+html[data-theme="light"] .nd-ai-app .tool-card label,
+html[data-theme="light"] .nd-ai-app .about-card p,
+html[data-theme="light"] .nd-ai-app .about-details,
+html[data-theme="light"] .nd-ai-app .about-footnote {
+    color: var(--muted-color) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .brand,
+html[data-theme="light"] .nd-ai-app .history-panel,
+html[data-theme="light"] .nd-ai-app .topbar {
+    border-color: var(--border-color) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .topbar {
+    background: var(--panel-color) !important;
+    box-shadow: 0 8px 25px rgba(28, 51, 100, 0.07) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .version {
+    background: var(--raised-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--muted-color) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .nav {
+    color: var(--muted-color) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .nav:hover,
+html[data-theme="light"] .nd-ai-app .nav.active,
+html[data-theme="light"] .nd-ai-app .history-row.active,
+html[data-theme="light"] .nd-ai-app .history-row:hover {
+    background: var(--raised-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+}
+
+html[data-theme="light"] .nd-ai-app .nav span {
+    color: var(--accent-color) !important;
+    text-shadow: none !important;
+}
+
+html[data-theme="light"] .nd-ai-app .account-card,
+html[data-theme="light"] .nd-ai-app .memory-panel,
+html[data-theme="light"] .nd-ai-app .composer,
+html[data-theme="light"] .nd-ai-app .tool-card,
+html[data-theme="light"] .nd-ai-app .about-card,
+html[data-theme="light"] .nd-ai-app .studio-card,
+html[data-theme="light"] .nd-ai-app .task-card,
+html[data-theme="light"] .nd-ai-app .inline-code-preview {
+    background: var(--panel-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+    box-shadow: 0 12px 30px rgba(28, 51, 100, 0.08) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .secondary,
+html[data-theme="light"] .nd-ai-app .chat-toolbar .secondary {
+    background: var(--raised-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+    box-shadow: none !important;
+}
+
+html[data-theme="light"] .nd-ai-app .secondary:hover,
+html[data-theme="light"] .nd-ai-app .chat-toolbar .secondary:hover {
+    border-color: var(--accent-color) !important;
+    box-shadow: 0 0 15px rgba(49, 88, 201, 0.14) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .account-form input,
+html[data-theme="light"] .nd-ai-app .memory-panel textarea,
+html[data-theme="light"] .nd-ai-app .tool-card textarea,
+html[data-theme="light"] .nd-ai-app .tool-card select,
+html[data-theme="light"] .nd-ai-app .code-editor {
+    background: var(--bg-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .composer textarea {
+    background: transparent !important;
+    color: var(--text-color) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .composer textarea::placeholder,
+html[data-theme="light"] .nd-ai-app .account-form input::placeholder,
+html[data-theme="light"] .nd-ai-app .memory-panel textarea::placeholder,
+html[data-theme="light"] .nd-ai-app .tool-card textarea::placeholder {
+    color: var(--muted-color) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .message.assistant {
+    background: var(--raised-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+    box-shadow: none !important;
+}
+
+html[data-theme="light"] .nd-ai-app .message.user {
+    background: var(--accent-color) !important;
+    border-color: var(--accent-color) !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .nd-ai-app .account-state {
+    background: #fff7e6 !important;
+    border-color: #d6b56a !important;
+    color: #8a5a00 !important;
+}
+
+html[data-theme="light"] .nd-ai-app .account-state.signed-in {
+    background: #eaf8f1 !important;
+    border-color: #70b894 !important;
+    color: #237a52 !important;
+}
+
+html[data-theme="light"] .nd-ai-app .about-grid article,
+html[data-theme="light"] .nd-ai-app .about-details,
+html[data-theme="light"] .nd-ai-app .creator-panel {
+    background: var(--raised-color) !important;
+    border-color: var(--border-color) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .main:before {
+    display: none !important;
+}
+
+html[data-theme="light"] .nd-ai-app .update-toast {
+    background: var(--panel-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .attachment-status {
+    background: var(--raised-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--muted-color) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .history-heading button,
+html[data-theme="light"] .nd-ai-app .attach-plus {
+    background: var(--raised-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+    box-shadow: none !important;
+}
+
+html[data-theme="light"] .nd-ai-app .attach-menu,
+html[data-theme="light"] .nd-ai-app .attachment-tile {
+    background: var(--panel-color) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .attach-menu button {
+    color: var(--text-color) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .attach-menu button:hover {
+    background: var(--raised-color) !important;
+}
+
+html[data-theme="light"] .nd-ai-app .attachment-glyph,
+html[data-theme="light"] .nd-ai-app .attachment-remove {
+    background: var(--raised-color) !important;
+    color: var(--text-color) !important;
+}

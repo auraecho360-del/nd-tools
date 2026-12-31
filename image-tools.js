@@ -776,7 +776,7 @@
   resetButton.addEventListener("click", resetImage);
   downloadButton.addEventListener("click", downloadImage);
 
-  $("nd-image-close").addEventListener("click", () => dialog.close());
+  $("nd-image-close")?.addEventListener("click", () => dialog.close());
 
   dialog.addEventListener("click", event => {
     if (event.target === dialog) dialog.close();

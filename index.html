@@ -85,12 +85,13 @@
     
     <title>ND TOOLS - Free Online Tools, AI Tools &amp; Productivity</title>
 
-    <link rel="stylesheet" href="style.css">\n    <link rel="stylesheet" href="html-live-editor.css">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="html-live-editor.css">
 
     <!-- QR LIBRARIES -->
-    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.2/math.min.js"></script>
+    <script src="vendor/html5-qrcode.min.js"></script>
+    <script src="vendor/qrcode.min.js"></script>
+    <script src="vendor/math.js"></script>
 
     <style>
         /* SHARED POPUP STYLES */
@@ -602,7 +603,7 @@
                 ☀ Light Mode
             </button>
 
-            <button class="nd-account-trigger" id="ndAccountTrigger" type="button" aria-label="Open ND TOOLS account" title="My Account"><span id="ndAccountTriggerText">👤</span></button>
+            <button class="nd-account-trigger" id="ndAccountTrigger" type="button" aria-label="Open ND TOOLS account" title="My Account"><span id="ndAccountTriggerText"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5" fill="currentColor"></circle><path d="M4.5 20c.7-4 3.4-6 7.5-6s6.8 2 7.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></span></button>
 
         </div>
     </header>
@@ -1269,6 +1270,7 @@
                 </div>
             </div>
         </section>
+    </main>
 
         <script type="application/ld+json">
         {
@@ -1626,17 +1628,19 @@
 
 
     
+<script src="vendor/supabase.js"></script>
 <script type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const { createClient } = window.supabase;
 const ndSupabase=createClient("https://uphuqwvhnocdjgadwuxt.supabase.co","sb_publishable_mbiE6GAxAPqosTHeqn5Fhw_Xlkh0K2y");
 const ndApi="https://nd-tools.auraecho360.workers.dev";
 const ndEl=id=>document.getElementById(id),ndLayer=ndEl("ndAccountLayer"),ndAuth=ndEl("ndAccountAuth"),ndProfile=ndEl("ndAccountProfile");
+const ndAccountIcon=`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5" fill="currentColor"></circle><path d="M4.5 20c.7-4 3.4-6 7.5-6s6.8 2 7.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>`;
 function ndOpen(){ndLayer.classList.add("is-open");ndLayer.setAttribute("aria-hidden","false");document.body.style.overflow="hidden"}
 function ndClose(){ndLayer.classList.remove("is-open");ndLayer.setAttribute("aria-hidden","true");document.body.style.overflow=""}
 function ndStatus(t){ndEl("ndAccountStatus").textContent=t||""}
 async function ndRefresh(){
  const {data:{session}}=await ndSupabase.auth.getSession();
- if(!session){ndAuth.classList.remove("nd-account-hidden");ndProfile.classList.add("nd-account-hidden");ndEl("ndAccountTriggerText").textContent="👤";return false}
+ if(!session){ndAuth.classList.remove("nd-account-hidden");ndProfile.classList.add("nd-account-hidden");ndEl("ndAccountTriggerText").innerHTML=ndAccountIcon;return false}
  ndAuth.classList.add("nd-account-hidden");ndProfile.classList.remove("nd-account-hidden");
  const email=session.user.email||"ND TOOLS user";ndEl("ndAccountEmailView").textContent=email;ndEl("ndAccountName").textContent=email.split("@")[0];ndEl("ndAccountAvatar").textContent=(email[0]||"U").toUpperCase();ndEl("ndAccountTriggerText").textContent=(email[0]||"U").toUpperCase();
  try{
@@ -1663,7 +1667,7 @@ ndEl("ndAccountLogin").addEventListener("click",async()=>{ndStatus("Signing in�
 ndEl("ndAccountGoogle").addEventListener("click",async()=>{ndStatus("Opening Google sign-in…");const {error}=await ndSupabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});if(error)ndStatus(error.message)});
 ndEl("ndAccountSignOut").addEventListener("click",async()=>{await ndSupabase.auth.signOut();await ndRefresh();ndStatus("Signed out.")});
 ndSupabase.auth.onAuthStateChange(()=>{setTimeout(()=>ndRefresh(),0)});
-const signedIn=await ndRefresh();if(!signedIn)window.setTimeout(()=>{if(!ndLayer.classList.contains("is-open"))ndOpen()},3200);
+await ndRefresh();
 </script>
 
 

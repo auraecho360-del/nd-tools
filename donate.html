@@ -132,36 +132,30 @@
             }
         }
     </style>
+<link rel="stylesheet" href="nd-design-system.css">
+<script src="nd-theme.js" defer></script>
 </head>
 
-<body>
+<body class="nd-subpage nd-tool-page">
 
-    <header class="header">
-        <div class="container navbar">
-
-            <a href="index.html" class="logo" aria-label="ND TOOLS Home">
-                <span class="logo-icon" aria-hidden="true">ND</span>
-                <span>ND TOOLS</span>
-            </a>
-
-            <nav class="nav-links" aria-label="Main navigation">
-                <a href="index.html">Home</a>
-                <a href="index.html#tools">Tools</a>
-                <a href="index.html#about">About</a>
-                <a href="donate.html" aria-current="page">❤️ Donate</a>
-            </nav>
-
-            <button
-                class="theme-toggle"
-                id="themeToggle"
-                type="button"
-                aria-label="Switch color theme"
-                aria-pressed="false">
-                ☀ Light Mode
-            </button>
-
-        </div>
-    </header>
+    <header class="header nd-site-header">
+    <div class="container navbar">
+        <a href="index.html" class="logo" aria-label="ND TOOLS Home">
+            <span class="logo-icon" aria-hidden="true"><img src="nd-logo.svg" alt="" width="42" height="42"></span>
+            <span>ND TOOLS</span>
+        </a>
+        <nav class="nav-links" aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="index.html#tools">Tools</a>
+            <a href="index.html#categories">Categories</a>
+            <a href="index.html#about">About</a>
+            <a href="download.html">Download</a>
+            <a href="https://nd-tools-feedback.auraecho360.workers.dev/" target="_blank" rel="noopener noreferrer">Feedback</a>
+        </nav>
+            <button class="theme-toggle nd-theme-toggle" type="button" data-nd-theme aria-label="Switch color theme" aria-pressed="false">☀ Light Mode</button>
+        <a class="nd-account-link" href="account.html" aria-label="Open ND TOOLS account" title="My Account"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5" fill="currentColor"></circle><path d="M4.5 20c.7-4 3.4-6 7.5-6s6.8 2 7.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></a>
+    </div>
+</header>
 
     <main class="donate-page">
         <div class="donate-container">
@@ -229,44 +223,19 @@
         </div>
     </main>
 
-    <footer class="donate-footer">
-        <p>© 2026 ND TOOLS. All rights reserved.</p>
-        <p>One Platform. Endless Possibilities.</p>
-    </footer>
-
-    <script>
-        const themeToggle = document.getElementById("themeToggle");
-        const savedTheme = localStorage.getItem("nd-tools-theme");
-
-        if (savedTheme === "light") {
-            document.body.classList.add("light-mode");
-        }
-
-        function updateThemeButton() {
-            const isLight = document.body.classList.contains("light-mode");
-
-            themeToggle.textContent = isLight
-                ? "🌙 Dark Mode"
-                : "☀ Light Mode";
-
-            themeToggle.setAttribute("aria-pressed", String(isLight));
-        }
-
-        updateThemeButton();
-
-        themeToggle.addEventListener("click", function () {
-            document.body.classList.toggle("light-mode");
-
-            const isLight = document.body.classList.contains("light-mode");
-
-            localStorage.setItem(
-                "nd-tools-theme",
-                isLight ? "light" : "dark"
-            );
-
-            updateThemeButton();
-        });
-    </script>
+    <footer class="footer nd-site-footer">
+    <div class="container footer-content">
+        <div>
+            <a href="index.html" class="logo" aria-label="ND TOOLS Home">
+                <span class="logo-icon" aria-hidden="true"><img src="nd-logo.svg" alt="" width="42" height="42"></span>
+                <span>ND TOOLS</span>
+            </a>
+            <p>One Platform. Endless Possibilities.</p>
+            <a href="https://nd-tools-feedback.auraecho360.workers.dev/" target="_blank" rel="noopener noreferrer">Send Feedback</a>
+        </div>
+        <p class="copyright">© 2026 ND TOOLS. All rights reserved.</p>
+    </div>
+</footer>
 
 </body>
 </html>
