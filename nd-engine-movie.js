@@ -135,7 +135,7 @@ function createVoiceSelect(character, index) {
 function updateGenerateButton() {
   $("generateMovieBtn").disabled = !state.plan || state.isGenerating;
   if (!state.plan) status($("generationStatus"), "පළමුව චිත්‍රපට සැලැස්ම සකස් කරන්න.");
-  else status($("generationStatus"), "Login හෝ paid video API අවශ්‍ය නැහැ. Voice optional; 3D movie එක ND ENGINE එකෙන් render වේ.", "good");
+  else status($("generationStatus"), "Login අවශ්‍ය නැහැ. Character voices optional; 3D movie එක ND ENGINE එකෙන් render වේ.", "good");
 }
 
 function renderPlan(plan) {
