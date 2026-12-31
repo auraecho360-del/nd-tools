@@ -87,13 +87,13 @@ async function handlePlan(request, env) {
     "Create an original animated film from the user's idea. Return ONLY valid JSON, without markdown.",
     "All spoken dialogue must be natural Sinhala Unicode (si-LK). Never create English dialogue. Do not add a narrator.",
     "Create a character bible with stable IDs, names, detailed visual identity, clothing, face, hair, colors, personality and a short voice description.",
-    "Create a list of shots in strict chronological order. Each shot must be 5 to 15 seconds because the video generator has a 15-second per-shot limit.",
+    "Create a list of shots in strict chronological order. Each shot must be 5 to 15 seconds because the video generator has a 15-second per-shot limit. For a 10-minute movie create 40 to 60 shots so the full runtime can be covered.",
     "For dialogue shots, include exactly ONE speaking character in speaker_id and one short dialogue line in Sinhala. Other visible characters must remain silent in that shot. Split conversations into separate reverse-angle shots so speaker assignment and lip sync cannot become confused.",
     "For action or establishing shots with no spoken dialogue, set speaker_id and dialogue to null.",
     "For each shot create a detailed visual_prompt in English for a cinematic 3D animated video model. Include the fixed appearance details of every visible character. Keep the active speaker front-facing, well lit, with an unobstructed mouth during dialogue shots. Avoid quick cuts during dialogue.",
     "Never change a character's design, clothes, face, proportions or colors between shots. Reuse the exact same character IDs and descriptions.",
     "The total shot duration should closely match the requested duration. Use many connected shots, not a summary. Prefer 5-15 seconds per shot and enough shots to cover the full runtime.",
-    "JSON schema: {movie_title:string, logline:string, visual_style:string, characters:[{id:string,name:string,appearance:string,reference_prompt:string,voice_description:string}], shots:[{id:string,scene_title:string,seconds:number,visual_prompt:string,camera:string,action:string,speaker_id:string|null,dialogue:string|null,emotion:string|null}]}",
+    "JSON schema: {movie_title:string, logline:string, visual_style:string, characters:[{id:string,name:string,appearance:string,reference_prompt:string,voice_description:string}], shots:[{id:string,scene_title:string,seconds:number,visual_prompt:string,camera:string,action:string,character_ids:string[],speaker_id:string|null,dialogue:string|null,emotion:string|null}]}",
     "Use 2 to 6 main characters unless the story genuinely needs more. Use 12 to 60 shots. Every speaker_id must match a character id. Do not put multiple speakers in one shot."
   ].join(" ");
 
@@ -113,12 +113,17 @@ async function handlePlan(request, env) {
     }
     const characterIds = new Set(plan.characters.map(c => String(c.id || "")).filter(Boolean));
     if (plan.characters.length > 8 || plan.shots.length > 80) throw new Error("The movie plan is too large. Please try a shorter or simpler story.");
+    const characterIdsSet = new Set(plan.characters.map(character => String(character.id || "")).filter(Boolean));
     const shots = plan.shots.map((shot, index) => {
       const speakerId = shot.speaker_id == null ? null : String(shot.speaker_id);
       if (speakerId && !characterIds.has(speakerId)) throw new Error("A shot refers to an unknown character.");
       const seconds = Math.max(5, Math.min(15, Math.round(Number(shot.seconds) || 10)));
       const dialogue = typeof shot.dialogue === "string" && shot.dialogue.trim() ? shot.dialogue.trim() : null;
       if (dialogue && !speakerId) throw new Error("A dialogue shot is missing its speaker.");
+      if (dialogue && dialogue.length > 1600) throw new Error("A dialogue line is too long for one voice generation request.");
+      const rawCharacterIds = Array.isArray(shot.character_ids) ? shot.character_ids.map(String) : (speakerId ? [speakerId] : []);
+      const characterIds = [...new Set(rawCharacterIds)].filter(id => characterIdsSet.has(id)).slice(0, 8);
+      if (speakerId && !characterIds.includes(speakerId)) characterIds.unshift(speakerId);
       return {
         id: String(shot.id || "shot-" + (index + 1)),
         scene_title: String(shot.scene_title || "Scene " + (index + 1)).slice(0, 100),
@@ -126,6 +131,7 @@ async function handlePlan(request, env) {
         visual_prompt: String(shot.visual_prompt || shot.action || "").slice(0, 1800),
         camera: String(shot.camera || "cinematic medium shot").slice(0, 300),
         action: String(shot.action || "").slice(0, 600),
+        character_ids: characterIds,
         speaker_id: speakerId,
         dialogue,
         emotion: String(shot.emotion || "neutral").slice(0, 40)
@@ -272,15 +278,8 @@ async function handleLipSyncCreate(request, env) {
     return movieJson({ error: "Dialogue audio must be an audio file under 12 MB." }, 400);
   }
   try {
-    const source = await fetch(videoUrl);
-    if (!source.ok) return movieJson({ error: "Could not retrieve the generated video for lip sync." }, 502);
-    const contentLength = Number(source.headers.get("content-length") || 0);
-    if (contentLength > MAX_VIDEO_BYTES) return movieJson({ error: "This video shot is too large for the current lip-sync upload limit." }, 413);
-    const videoBytes = await source.arrayBuffer();
-    if (!videoBytes.byteLength || videoBytes.byteLength > MAX_VIDEO_BYTES) return movieJson({ error: "This video shot is too large for the current lip-sync upload limit." }, 413);
-    const videoFile = new File([videoBytes], "nd-engine-shot.mp4", { type: "video/mp4" });
     const form = new FormData();
-    form.append("video_file", videoFile);
+    form.append("video_url", videoUrl);
     form.append("audio_file", audioFile, audioFile.name || "dialogue.mp3");
     form.append("model_id", "eleven_lipsync_v1");
     form.append("reference", "ND ENGINE automated character dialogue");
