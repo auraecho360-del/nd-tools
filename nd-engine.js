@@ -1004,7 +1004,22 @@ function applyAICommand(command) {
   const motions = new Set(["idle", "walk", "wave", "dance", "run", "jump", "attack", "fly", "cast", "hit", "bow", "kneel", "crouch", "point", "cheer", "lookaround", "sneak", "stretch"]);
   const expressions = new Set(["neutral", "happy", "sad", "angry", "surprised"]);
   const environments = new Set(["night", "sunset", "studio"]);
-  const performancePlan = command.performance && typeof command.performance === "object" ? command.performance : null;
+  const basePerformancePlan = command.performance && typeof command.performance === "object" ? command.performance : null;
+  const primaryId = actorStage?.getPrimaryId();
+  const primaryActorPlan = Array.isArray(command.actor_performances)
+    ? command.actor_performances.find((actor) => actor?.character_id === primaryId) || command.actor_performances[0]
+    : null;
+  const performancePlan = basePerformancePlan && primaryActorPlan
+    ? {
+        ...basePerformancePlan,
+        primary_action: primaryActorPlan.primary_action || basePerformancePlan.primary_action,
+        action_beats: Array.isArray(primaryActorPlan.action_beats) && primaryActorPlan.action_beats.length
+          ? primaryActorPlan.action_beats : basePerformancePlan.action_beats,
+        body_language: primaryActorPlan.body_language || basePerformancePlan.body_language,
+        facial_acting: primaryActorPlan.facial_acting || basePerformancePlan.facial_acting,
+        gaze_target: primaryActorPlan.gaze_target || basePerformancePlan.gaze_target
+      }
+    : basePerformancePlan;
   const inferredMotion = performancePlan ? inferEngineMotion(performancePlan) : command.motion;
   if (motions.has(inferredMotion)) applyMotion(inferredMotion);
   if (expressions.has(command.expression)) applyExpression(command.expression);
