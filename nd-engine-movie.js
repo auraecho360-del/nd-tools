@@ -777,12 +777,23 @@ async function generateMovie() {
     await waitForEngineReady();
     const loaded = Array.isArray(state.engineActors) ? state.engineActors : [];
     const primary = loaded.find((actor) => actor.primary);
-    const extraIds = new Set(loaded.filter((actor) => !actor.primary).map((actor) => actor.id));
-    const missing = state.plan.characters.slice(1).filter((character) => !extraIds.has(character.id));
-    if (!primary || primary.id === "primary" || missing.length) {
-      const needed = missing.map((character) => character.id + ".glb");
-      throw new Error("සම්පූර්ණ 3D චිත්‍රපටයට rigged GLB models අවශ්‍යයි. Lead model එක char-1.glb ලෙස load කර, අමතර cast models " + (needed.length ? needed.join(", ") : "එක් කරන්න") + " ලෙස load කරන්න.");
+    const extras = loaded.filter((actor) => !actor.primary);
+    const extrasById = new Map(extras.map((actor) => [actor.id, actor]));
+    const missing = state.plan.characters.slice(1).filter((character) => !extrasById.has(character.id));
+    const unrigged = [];
+    if (primary && Number(primary.bones) < 1) unrigged.push("char-1.glb (rig skeleton missing)");
+    for (const character of state.plan.characters.slice(1)) {
+      const actor = extrasById.get(character.id);
+      if (actor && Number(actor.bones) < 1) unrigged.push(character.id + ".glb (rig skeleton missing)");
     }
+    if (!primary || primary.id !== "char-1" || missing.length || unrigged.length) {
+      const needed = missing.map((character) => character.id + ".glb");
+      const problems = [...needed, ...unrigged];
+      throw new Error("True 3D render එකට rigged GLB character models අවශ්‍යයි. Lead එක char-1.glb විය යුතුයි. Load/replace කරන්න: " + (problems.length ? problems.join(", ") : "char-1.glb") + ".");
+    }
+    const noClipActors = loaded.filter((actor) => actor.primary || state.plan.characters.some((character) => character.id === actor.id))
+      .filter((actor) => Number(actor.clips) < 1);
+    noClipActors.forEach((actor) => logProgress(actor.id + ": embedded animation clips නැහැ; available procedural fallback motion භාවිතා වේ."));
 
     await generateCharacterReferenceImages();
     logProgress("චරිත සඳහා visual reference images සූදානම්. ඒවා rigged 3D model වෙනුවට භාවිත නොකරයි.", "done");
