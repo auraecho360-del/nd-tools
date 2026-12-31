@@ -21,7 +21,7 @@ document.addEventListener("visibilitychange", () => {
 function updatePlanButton() {
   const button = $("createPlanBtn");
   if (!button) return;
-  button.disabled = !state.servicesReady || !$("planConsent").checked || state.isGenerating;
+  button.disabled = !state.servicesReady || state.isGenerating;
 }
 
 function status(node, message, kind = "") {
@@ -212,17 +212,6 @@ function renderPlan(plan) {
     shotList.appendChild(card);
   });
 
-  const target = Number(plan.target_duration_seconds || 600);
-  const allSeconds = plan.shots.reduce((sum, shot) => sum + Number(shot.seconds || 0), 0);
-  const dialogueSeconds = plan.shots.filter(shot => shot.speaker_id && shot.dialogue).reduce((sum, shot) => sum + Number(shot.seconds || 0), 0);
-  const rate = $("resolutionSelect").value === "720p" ? 0.07 : 0.05;
-  const videoCost = target * rate;
-  const lipsyncCost = dialogueSeconds / 60 * 3.3;
-  $("costEstimate").textContent =
-    "දර්ශන කාලය: " + allSeconds + " තත්පර. වීඩියෝ ඇස්තමේන්තුව: ඇ.ඩො. " + videoCost.toFixed(2) +
-    " පමණ; Lip Sync: ඇ.ඩො. " + lipsyncCost.toFixed(2) +
-    " පමණ. එකතුව: ඇ.ඩො. " + (videoCost + lipsyncCost).toFixed(2) +
-    " පමණ. ND AI කතා සැලසුම් කිරීම, චරිත රූප සහ ElevenLabs හඬ ගාස්තු මෙයට ඇතුළත් නැහැ.";
   updateGenerateButton();
   reveal("planPanel");
   $("planPanel").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -230,10 +219,6 @@ function renderPlan(plan) {
 
 async function createStoryPlan() {
   const prompt = $("moviePrompt").value.trim();
-  if (!$("planConsent").checked) {
-    status($("planStatus"), "කතාව සැලසුම් කිරීමට පෙර ගිණුමේ හිමිකරුගේ/දෙමාපියන්ගේ අවසරය තහවුරු කරන්න.", "error");
-    return;
-  }
   if (!prompt) {
     status($("planStatus"), "පළමුව චිත්‍රපට අදහස ලියන්න.", "error");
     return;
@@ -801,7 +786,6 @@ window.addEventListener("message", (event) => {
 });
 
 function bindEvents() {
-  $("planConsent").addEventListener("change", updatePlanButton);
   $("createPlanBtn").addEventListener("click", createStoryPlan);
   $("generateMovieBtn").addEventListener("click", generateMovie);
   $("newMovieBtn").addEventListener("click", resetStudio);
