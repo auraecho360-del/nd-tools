@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="si">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ND ENGINE Animation Runtime</title>
+<meta name="theme-color" content="#070b14">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070b14;color:#eaf2ff;font:14px system-ui,sans-serif}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px;background:#101827;border-bottom:1px solid #263955}
+button,select,input{background:#18243a;color:#eaf2ff;border:1px solid #385273;border-radius:8px;padding:8px}
+#engineViewport{height: min(68vh,620px);min-height:320px;position:relative;overflow:hidden;background:#080f20}
+#engineViewport canvas{display:block;width:100%;height:100%}
+#engineStatus{padding:8px 12px;color:#9edcff}#viewportLoading,#viewportError{padding:10px}
+#downloadRecording[hidden],#dialogueAudio[hidden]{display:none}\n#castStatus{max-width:360px;color:#9edcff}
+.small{opacity:.7;font-size:12px;padding:8px 12px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="toolbar">
+<strong>ND ENGINE · Existing Three.js Runtime</strong>
+<button id="useSampleCharacter" type="button">Sample Character</button>
+<label>Lead 3D model <input id="modelFile" type="file" accept=".glb,.gltf"></label>
+<label>Cast GLB models <input id="castModelFiles" type="file" accept=".glb" multiple></label><button id="clearCastModels" type="button">Clear cast</button>
+<span id="castStatus" class="small">Add rigged .GLB cast models named with the exact ND AI character ID (for example char-2.glb).</span>
+<select id="animationClip"><option value="idle">Idle</option></select>
+<button data-motion="idle" type="button">Idle</button><button data-motion="walk" type="button">Walk</button><button data-motion="wave" type="button">Wave</button><button data-motion="dance" type="button">Dance</button>
+<button id="toggleMotion" type="button">Pause motion</button>
+<select id="backgroundSelect"><option value="night">Night</option><option value="sunset">Sunset</option><option value="studio">Studio</option></select>
+<label><input id="showGrid" type="checkbox" checked> Grid</label><button id="resetCamera" type="button">Reset camera</button><button id="fullscreenStage" type="button">Fullscreen</button>
+</div>
+<div id="engineViewport"><div id="viewportLoading">3D Engine සූදානම් වෙමින්…</div><div id="viewportError" hidden></div></div>
+<div id="engineStatus">Starting…</div>
+<div class="toolbar">
+<span id="stageModelName">Sample character</span><span id="modelInfo"></span><span id="motionLabel">Idle</span>
+<span id="timelineClock">00:00</span><div style="width:100px;height:4px;background:#263955"><div id="timelineProgress" style="height:4px;width:0;background:#4bdcff"></div></div>
+<select id="voiceSelect"><option value="">Device voice</option></select><input id="dialogueText" placeholder="සිංහල දෙබස්" style="min-width:180px">
+<button id="speakSinhala" type="button">Speak</button><button id="stopSpeech" type="button">Stop voice</button><span id="voiceStatus"></span>
+<input id="audioFile" type="file" accept="audio/*"><button id="removeAudio" type="button" disabled>Remove audio</button><span id="audioStatus">No audio loaded</span>
+<audio id="dialogueAudio" controls hidden></audio>
+<label>Expression <input id="expressionStrength" type="range" min="0" max="100" value="70"></label><span id="expressionValue">70%</span>
+<button data-expression="neutral" type="button">Neutral</button><button data-expression="happy" type="button">Happy</button><button data-expression="sad" type="button">Sad</button><button data-expression="angry" type="button">Angry</button><button data-expression="surprised" type="button">Surprised</button>
+</div>
+<div class="toolbar"><button id="startRecording" type="button">Record</button><button id="stopRecording" type="button" disabled>Stop</button><span id="recordStatus">Ready</span><a id="downloadRecording" hidden>Download recording</a></div>
+<div class="small">මෙය ND ENGINE හි පවතින Three.js runtime එකයි. ND AI වෙතින් ලැබෙන ආරක්ෂිත animation commands මෙයට යොමු කරයි.</div>
+<script type="module" src="./nd-engine.js"></script>
+</body></html>
