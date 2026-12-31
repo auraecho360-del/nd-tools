@@ -111,7 +111,7 @@ function parseModelJson(raw) {
 }
 
 async function handlePlan(request, env) {
-  if (!env.AI) return movieJson({ error: "ND AI story service is not configured." }, 503);
+  if (!env.AI) return movieJson({ error: "ND ENGINE story service is not configured." }, 503);
   let body;
   try { body = await request.json(); } catch { return movieJson({ error: "Valid JSON is required." }, 400); }
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
@@ -301,12 +301,12 @@ async function handlePlan(request, env) {
     });
   } catch (error) {
     console.error("ND ENGINE movie plan failed:", String(error?.message || error).slice(0, 500));
-    return movieJson({ error: "ND AI could not create a complete storyboard. Try a more specific story idea." }, 502);
+    return movieJson({ error: "ND ENGINE could not create a complete storyboard. Try a more specific story idea." }, 502);
   }
 }
 
 async function handleCharacterImage(request, env) {
-  if (!env.AI) return movieJson({ error: "ND AI image service is not configured." }, 503);
+  if (!env.AI) return movieJson({ error: "ND ENGINE image service is not configured." }, 503);
   let body;
   try { body = await request.json(); } catch { return movieJson({ error: "Valid JSON is required." }, 400); }
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
