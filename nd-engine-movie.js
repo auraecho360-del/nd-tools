@@ -2,6 +2,14 @@ const ND_API = "https://nd-tools2.auraecho360.workers.dev";
 const $ = (id) => document.getElementById(id);
 const state = {
   plan: null,
+  brief: null,
+  briefChoices: [],
+  popupChoices: null,
+  autoMovieAfterPopup: false,
+  autoMovieArmed: false,
+  autoMovieRunning: false,
+  popupOpened: false,
+  enhancing: false,
   voices: [],
   characterImages: new Map(),
   voiceAssignments: new Map(),
@@ -103,9 +111,15 @@ async function getValidAuthSession(forceRefresh = false) {
 }
 
 function updatePlanButton() {
-  const button = $("createPlanBtn");
-  if (!button) return;
-  button.disabled = !state.signedIn || !state.servicesReady || !$("planConsent").checked || state.isGenerating;
+  const locked = !state.signedIn || !state.servicesReady || !$("planConsent").checked || state.isGenerating || state.enhancing;
+  for (const id of ["createPlanBtn", "enhancePromptBtn"]) {
+    const button = $(id);
+    if (button) button.disabled = locked;
+  }
+  const buildBtn = $("buildPlanFromBriefBtn");
+  if (buildBtn) buildBtn.disabled = !state.brief || locked;
+  const retryBtn = $("editSmartBriefBtn");
+  if (retryBtn) retryBtn.disabled = !state.brief || state.enhancing || state.isGenerating;
 }
 
 function status(node, message, kind = "") {
@@ -352,8 +366,152 @@ function renderPlan(plan) {
   $("planPanel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-async function createStoryPlan() {
-  const prompt = $("moviePrompt").value.trim();
+function h(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = text;
+  return node;
+}
+
+function currentTargetDuration() {
+  return Number($("durationSelect").value);
+}
+
+function renderSmartBrief(brief) {
+  const panel = $("smartBriefPanel");
+  if (!brief) {
+    panel.hidden = true;
+    return;
+  }
+  $("smartBriefTitle").textContent = brief.movie_title || "AI Director විස්තරය";
+  $("smartBriefPill").textContent = "Smart Prompt සූදානම්";
+  const chips = $("smartBriefChips");
+  chips.replaceChildren();
+  [brief.genre, brief.tone, brief.setting, brief.visual_style, brief.sound_design].filter(Boolean).forEach(value => {
+    chips.appendChild(h("span", "smart-chip", String(value)));
+  });
+  $("smartBriefLogline").textContent = brief.logline || "";
+  const grid = $("smartBriefCharacters");
+  grid.replaceChildren();
+  (brief.characters || []).slice(0, 6).forEach(character => {
+    const card = h("div", "smart-brief-card");
+    card.appendChild(h("strong", "", character.name + (character.role ? " · " + character.role : "")));
+    card.appendChild(h("p", "", character.personality || character.appearance || character.voice_description || ""));
+    grid.appendChild(card);
+  });
+  const shots = $("smartBriefShots");
+  shots.replaceChildren();
+  (brief.shot_plan || []).slice(0, 12).forEach(shot => {
+    const row = h("div", "smart-brief-shot");
+    const title = h("b", "", shot.index + ". " + shot.scene_title + " · " + shot.seconds + "ත");
+    row.appendChild(title);
+    row.appendChild(document.createTextNode(" — " + [shot.action, shot.camera, shot.speaker && shot.dialogue ? shot.speaker + ": “" + shot.dialogue + "”" : ""].filter(Boolean).join(" · ")));
+    shots.appendChild(row);
+  });
+  if (!(brief.shot_plan || []).length) {
+    shots.appendChild(h("p", "small-note", "දර්ශන සැලැස්ම සකස් කිරීම කතාවේ කොටසක් ලෙසම සිදු කෙරේ."));
+  }
+  $("smartPromptText").value = brief.enhanced_prompt || "";
+  panel.hidden = false;
+}
+
+function renderSmartQuestions(questions, disabled) {
+  const list = $("smartDialogQuestions");
+  list.replaceChildren();
+  questions.forEach((question, qIndex) => {
+    const box = h("div", "smart-question");
+    box.appendChild(h("h4", "", question.label || "තෝරාගැනීම"));
+    box.appendChild(h("p", "", question.question || ""));
+    const row = h("div", "smart-choices");
+    question.options.forEach((option, oIndex) => {
+      const label = h("label", "smart-choice");
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "smart-q-" + qIndex;
+      input.value = option;
+      input.dataset.questionIndex = String(qIndex);
+      input.checked = question.answer ? option === question.answer : oIndex === 0;
+      input.disabled = Boolean(disabled);
+      const chip = h("span");
+      chip.appendChild(document.createTextNode(option));
+      if (option === question.answer) chip.appendChild(h("em", "ai-tag", "AI යෝජනාව"));
+      label.append(input, chip);
+      row.appendChild(label);
+    });
+    box.appendChild(row);
+    list.appendChild(box);
+  });
+}
+
+function setPopupDisabled(disabled) {
+  const dialog = $("smartDetailsDialog");
+  dialog.classList.toggle("disabled", disabled);
+  $("smartAutoPick").disabled = disabled;
+  $("smartExtraInstructions").disabled = disabled;
+  $("smartDialogApply").disabled = disabled;
+  $("smartDialogQuestions").querySelectorAll("input").forEach(input => { input.disabled = disabled; });
+}
+
+function collectPopupChoices() {
+  const questions = state.brief?.missing_details || [];
+  const auto = $("smartAutoPick").checked;
+  const choices = questions.map((question, index) => {
+    if (auto) return { label: question.label, answer: question.answer || question.options[0] };
+    const picked = $("smartDialogQuestions").querySelector('input[name="smart-q-' + index + '"]:checked');
+    return { label: question.label, answer: picked ? picked.value : (question.answer || question.options[0]) };
+  }).filter(choice => choice.label && choice.answer);
+  const extra = $("smartExtraInstructions").value.trim();
+  if (extra) choices.push({ label: "අමතර උපදෙස්", answer: extra });
+  return choices;
+}
+
+function openSmartDialog(brief) {
+  const dialog = $("smartDetailsDialog");
+  const questions = brief?.missing_details || [];
+  const hasQuestions = questions.length > 0;
+  $("smartDialogTitle").textContent = hasQuestions ? "ඔයාට වඩාත් ගැළපෙන විකල්ප තෝරන්න" : "අමතර උපදෙස් එකතු කරන්න";
+  $("smartDialogQuestions").hidden = !hasQuestions;
+  renderSmartQuestions(questions, false);
+  $("smartAutoPick").checked = false;
+  $("smartExtraInstructions").value = "";
+  $("smartMovieConsent").checked = false;
+  setPopupDisabled(false);
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+  state.popupOpened = true;
+}
+
+function closeSmartDialog() {
+  const dialog = $("smartDetailsDialog");
+  if (typeof dialog.close === "function" && dialog.open) dialog.close();
+  else dialog.removeAttribute("open");
+}
+
+function syncSmartDialogState() {
+  const auto = $("smartAutoPick").checked;
+  $("smartDialogQuestions").querySelectorAll("input").forEach(input => { input.disabled = auto; });
+  $("smartDialogQuestions").classList.toggle("disabled", auto);
+}
+
+function buildCleanPrompt(extra) {
+  const lines = [
+    state.brief.enhanced_prompt,
+    "Confirmed film settings: total length " + currentTargetDuration() + " seconds, aspect ratio " + $("aspectSelect").value + ", video quality " + $("resolutionSelect").value + ". Sinhala dialogue only.",
+    "Every scene must be 5 to 15 seconds with at most one speaking character.",
+    extra.length
+      ? "User selected choices: " + extra.map(choice => choice.label + " = " + choice.answer).join("; ") + "."
+      : "Use the AI Director recommendations exactly as written in this brief.",
+    "Create the full storyboard now, following this brief exactly."
+  ];
+  return lines.join("\n").slice(0, 4950);
+}
+
+async function createStoryPlan(options = {}) {
+  const silent = Boolean(options.silent);
+  const usesBrief = Boolean(state.brief) && Boolean(state.briefChoices);
+  const prompt = usesBrief
+    ? buildCleanPrompt(state.briefChoices)
+    : $("moviePrompt").value.trim();
   const session = await getValidAuthSession();
   if (!session?.access_token) {
     state.signedIn = false;
@@ -371,19 +529,121 @@ async function createStoryPlan() {
     return;
   }
   $("createPlanBtn").disabled = true;
-  status($("planStatus"), "ND AI කතාව, චරිත සහ දර්ශන සැලැස්ම සකස් කරමින්…");
+  $("enhancePromptBtn").disabled = true;
+  status($("planStatus"), silent
+    ? "Smart Prompt එකෙන් කතාව, චරිත සහ දර්ශන සැලැස්ම සකස් කරමින්…"
+    : "ND AI කතාව, චරිත සහ දර්ශන සැලැස්ම සකස් කරමින්…");
   hide("planPanel");
   try {
     const planResponse = await api("/api/movie/plan", {
       method: "POST",
-      body: { prompt, duration_seconds: Number($("durationSelect").value) }
+      body: { prompt, duration_seconds: currentTargetDuration() }
     });
     renderPlan(planResponse.plan);
     status($("planStatus"), "කතාව සහ දර්ශන සැලැස්ම සූදානම්.", "good");
+    return true;
+  } catch (error) {
+    status($("planStatus"), error.message, "error");
+    return false;
+  } finally {
+    updatePlanButton();
+  }
+}
+
+async function performSmartPromptFlow() {
+  const basePrompt = $("moviePrompt").value.trim();
+  if (!state.signedIn) {
+    status($("planStatus"), "ND AI ගිණුමට පිවිසෙන්න.", "error");
+    return;
+  }
+  if (!$("planConsent").checked) {
+    status($("planStatus"), "Smart Prompt ආරම්භ කිරීමට පෙර අවසරය තහවුරු කරන්න.", "error");
+    return;
+  }
+  if (!basePrompt) {
+    status($("planStatus"), "පළමුව චිත්‍රපට අදහස ලියන්න.", "error");
+    return;
+  }
+  state.enhancing = true;
+  state.popupOpened = false;
+  state.autoMovieArmed = false;
+  state.briefChoices = null;
+  updatePlanButton();
+  status($("planStatus"), "AI Director ඔබේ අදහස විශ්ලේෂණය කර සම්පූර්ණ චිත්‍රපට විස්තරයක් සකස් කරමින්…");
+  try {
+    const response = await api("/api/movie/enhance-prompt", {
+      method: "POST",
+      body: {
+        prompt: basePrompt,
+        duration_seconds: currentTargetDuration(),
+        aspect_ratio: $("aspectSelect").value,
+        resolution: $("resolutionSelect").value
+      }
+    });
+    state.brief = response.brief;
+    renderSmartBrief(state.brief);
+    status($("planStatus"), "AI Director විස්තරය සූදානම්. අඩුවෙන් තිබෙන තෝරාගැනීම් තහවුරු කරන්න.", "good");
+    openSmartDialog(state.brief);
   } catch (error) {
     status($("planStatus"), error.message, "error");
   } finally {
+    state.enhancing = false;
     updatePlanButton();
+  }
+}
+
+async function applyPopupAndContinue(extraChoices, autoMovie) {
+  if (!state.brief) return;
+  const extra = Array.isArray(extraChoices) ? extraChoices.slice() : [];
+  setPopupDisabled(true);
+  closeSmartDialog();
+  if (autoMovie) {
+    state.autoMovieArmed = true;
+  }
+  status($("planStatus"), extra.length
+    ? "ඔබ තෝරාගත් විකල්ප Smart Prompt එකට එකතු කරමින්…"
+    : "AI යෝජනා පමණක් භාවිත කරමින් Smart Prompt එක සකසමින්…");
+  try {
+    if (extra.length) {
+      const response = await api("/api/movie/enhance-prompt", {
+        method: "POST",
+        body: {
+          prompt: $("moviePrompt").value.trim(),
+          duration_seconds: currentTargetDuration(),
+          aspect_ratio: $("aspectSelect").value,
+          resolution: $("resolutionSelect").value,
+          choices: extra
+        }
+      });
+      state.brief = response.brief;
+      renderSmartBrief(state.brief);
+    }
+    state.briefChoices = extra;
+    const planned = await createStoryPlan({ silent: true });
+    if (planned && state.autoMovieArmed) {
+      state.autoMovieArmed = false;
+      await autoContinueMovie();
+    }
+  } catch (error) {
+    status($("planStatus"), error.message, "error");
+    setPopupDisabled(false);
+  }
+}
+
+async function autoContinueMovie() {
+  if (!state.plan || state.autoMovieRunning || state.isGenerating) return;
+  state.autoMovieRunning = true;
+  try {
+    $("paidConsent").checked = true;
+    updateGenerateButton();
+    if ($("generateMovieBtn").disabled) {
+      status($("generationStatus"), "ස්වයංක්‍රීය චිත්‍රපට නිර්මාණය ආරම්භ කළ නොහැක: සියලු චරිතවලට වෙනස් හඬ ලබා ගත හැකිදැයි පරීක්ෂා කරන්න.", "error");
+      return;
+    }
+    await generateMovie();
+  } finally {
+    state.autoMovieRunning = false;
+    updateGenerateButton();
   }
 }
 
@@ -657,25 +917,63 @@ function resetStudio() {
   if (state.finalUrl) URL.revokeObjectURL(state.finalUrl);
   state.finalUrl = null;
   state.plan = null;
+  state.brief = null;
+  state.briefChoices = null;
+  state.autoMovieArmed = false;
+  state.autoMovieRunning = false;
   state.characterImages.clear();
   state.voiceAssignments.clear();
   hide("planPanel");
   hide("progressPanel");
   hide("outputPanel");
+  hide("smartBriefPanel");
   $("finalVideo").removeAttribute("src");
   $("downloadFinal").removeAttribute("href");
   $("moviePrompt").focus();
+  updatePlanButton();
   status($("planStatus"), "අලුත් චිත්‍රපට අදහසක් ලබාදෙන්න.");
 }
 
 function bindEvents() {
   $("planConsent").addEventListener("change", updatePlanButton);
-  $("createPlanBtn").addEventListener("click", createStoryPlan);
+  $("createPlanBtn").addEventListener("click", () => {
+    if (state.brief && Array.isArray(state.briefChoices)) {
+      createStoryPlan({ silent: true });
+    } else {
+      createStoryPlan();
+    }
+  });
+  $("enhancePromptBtn").addEventListener("click", performSmartPromptFlow);
   $("generateMovieBtn").addEventListener("click", generateMovie);
   $("paidConsent").addEventListener("change", updateGenerateButton);
   $("newMovieBtn").addEventListener("click", resetStudio);
   $("resolutionSelect").addEventListener("change", () => {
     if (state.plan) renderPlan(state.plan);
+  });
+  $("buildPlanFromBriefBtn").addEventListener("click", () => {
+    if (!state.brief) return;
+    const promptNode = $("smartPromptText");
+    const edited = promptNode && promptNode.value.trim();
+    if (edited) state.brief = { ...state.brief, enhanced_prompt: edited };
+    state.briefChoices = state.briefChoices || [];
+    createStoryPlan({ silent: true });
+  });
+  $("editSmartBriefBtn").addEventListener("click", () => {
+    if (!state.brief) return;
+    openSmartDialog(state.brief);
+  });
+  $("smartAutoPick").addEventListener("change", syncSmartDialogState);
+  $("smartDialogClose").addEventListener("click", () => { state.autoMovieArmed = false; closeSmartDialog(); });
+  $("smartDialogCancel").addEventListener("click", () => { state.autoMovieArmed = false; closeSmartDialog(); });
+  $("smartDetailsDialog").addEventListener("cancel", (event) => {
+    state.autoMovieArmed = false;
+    if (state.enhancing) event.preventDefault();
+  });
+  $("smartDialogForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const choices = collectPopupChoices();
+    const autoMovie = $("smartMovieConsent").checked;
+    applyPopupAndContinue(choices, autoMovie);
   });
 }
 

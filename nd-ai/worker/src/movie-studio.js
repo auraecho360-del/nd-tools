@@ -104,6 +104,168 @@ function allowedMediaUrl(value) {
   return url;
 }
 
+const FALLBACK_BRIEF_QUESTIONS = [
+  {
+    id: "ending",
+    label: "අවසානය",
+    question: "චිත්‍රපටය අවසන් විය යුත්තේ කෙසේද?",
+    options: ["වීරෝදාර ජයග්‍රහණයක්", "හද කම්පා කරන අවසානයක්", "අනපේක්ෂිත හැරවුමක්"]
+  },
+  {
+    id: "pacing",
+    label: "කතාවේ වේගය",
+    question: "කතාවේ වේගය කෙබඳුද?",
+    options: ["වේගවත් ක්‍රියාදාමය", "මධ්‍යම වේගය, සංවාද බහුල", "සෙමින් ගැඹුරු ගවේෂණය"]
+  },
+  {
+    id: "world",
+    label: "ලෝකය",
+    question: "කතාව ගොඩනැගෙන ලෝකය කුමක්ද?",
+    options: ["අද්භූත මායා ලෝකයක්", "අනාගත නගරයක්", "පැරණි ගම්මානයක්"]
+  },
+  {
+    id: "dialogue",
+    label: "දෙබස්",
+    question: "සිංහල දෙබස් කොපමණ ප්‍රමාණයක් තිබිය යුතුද?",
+    options: ["කෙටි, තීරණාත්මක වාක්‍ය", "සාමාන්‍ය සංවාද", "දිගු චරිත කථන"]
+  }
+];
+
+function normalizeBriefQuestion(item, index) {
+  const rawOptions = Array.isArray(item?.options) ? item.options : [];
+  const options = rawOptions.map(option => String(option ?? "").trim()).filter(Boolean).slice(0, 4);
+  if (options.length < 2) return null;
+  const answerCandidate = String(item?.answer ?? "").trim();
+  return {
+    id: String(item?.id || "detail-" + (index + 1)).slice(0, 40),
+    label: String(item?.label || "අමතර තෝරාගැනීම").slice(0, 60),
+    question: String(item?.question || "මෙයට ඔබට කැමති විකල්පය තෝරන්න.").slice(0, 180),
+    options,
+    answer: options.includes(answerCandidate) ? answerCandidate : options[0]
+  };
+}
+
+function normalizeBriefQuestions(list) {
+  const questions = [];
+  const seen = new Set();
+  for (const [index, item] of (Array.isArray(list) ? list : []).entries()) {
+    const normalized = normalizeBriefQuestion(item, index);
+    if (!normalized || seen.has(normalized.id)) continue;
+    seen.add(normalized.id);
+    questions.push(normalized);
+    if (questions.length >= 5) break;
+  }
+  for (const fallback of FALLBACK_BRIEF_QUESTIONS) {
+    if (questions.length >= 4) break;
+    if (seen.has(fallback.id)) continue;
+    seen.add(fallback.id);
+    questions.push({ ...fallback, answer: fallback.options[0] });
+  }
+  return questions;
+}
+
+function normalizeBrief(brief) {
+  const raw = brief && typeof brief === "object" ? brief : {};
+  const characters = (Array.isArray(raw.characters) ? raw.characters : []).map((character, index) => ({
+    id: String(character?.id || "character-" + (index + 1)).slice(0, 40),
+    name: String(character?.name || "Character " + (index + 1)).slice(0, 80),
+    role: String(character?.role || "").slice(0, 120),
+    personality: String(character?.personality || "").slice(0, 300),
+    appearance: String(character?.appearance || "").slice(0, 700),
+    voice_description: String(character?.voice_description || "").slice(0, 200)
+  })).slice(0, 8);
+  const shotPlan = (Array.isArray(raw.shot_plan) ? raw.shot_plan : []).map((shot, index) => ({
+    index: index + 1,
+    scene_title: String(shot?.scene_title || "Scene " + (index + 1)).slice(0, 100),
+    seconds: Math.max(5, Math.min(15, Math.round(Number(shot?.seconds) || 10))),
+    action: String(shot?.action || "").slice(0, 500),
+    camera: String(shot?.camera || "").slice(0, 200),
+    speaker: shot?.speaker == null ? null : String(shot.speaker).slice(0, 80),
+    dialogue: typeof shot?.dialogue === "string" && shot.dialogue.trim() ? shot.dialogue.trim().slice(0, 400) : null,
+    emotion: String(shot?.emotion || "").slice(0, 40)
+  })).slice(0, 16);
+  return {
+    enhanced_prompt: String(raw.enhanced_prompt || "").trim().slice(0, 4500),
+    movie_title: String(raw.movie_title || "").slice(0, 120),
+    genre: String(raw.genre || "").slice(0, 80),
+    tone: String(raw.tone || "").slice(0, 80),
+    setting: String(raw.setting || "").slice(0, 300),
+    logline: String(raw.logline || "").slice(0, 500),
+    target_audience: String(raw.target_audience || "").slice(0, 120),
+    visual_style: String(raw.visual_style || "cinematic original 3D animation").slice(0, 300),
+    sound_design: String(raw.sound_design || "").slice(0, 300),
+    notes: (Array.isArray(raw.notes) ? raw.notes : []).map(note => String(note ?? "").trim()).filter(Boolean).slice(0, 6).map(note => note.slice(0, 220)),
+    characters,
+    shot_plan: shotPlan,
+    missing_details: normalizeBriefQuestions(raw.missing_details)
+  };
+}
+
+async function handleEnhancePrompt(request, env) {
+  if (!env.AI) return movieJson({ error: "ND AI prompt service is not configured." }, 503);
+  let body;
+  try { body = await request.json(); } catch { return movieJson({ error: "Valid JSON is required." }, 400); }
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  const durationSeconds = Number(body.duration_seconds || 300);
+  if (!prompt || prompt.length > 5000) return movieJson({ error: "Enter a movie idea of up to 5,000 characters." }, 400);
+  if (!Number.isInteger(durationSeconds) || durationSeconds < 60 || durationSeconds > 600) {
+    return movieJson({ error: "Choose a movie duration between 1 and 10 minutes." }, 400);
+  }
+  const aspectRatio = ["16:9", "9:16", "1:1"].includes(body.aspect_ratio) ? body.aspect_ratio : "16:9";
+  const resolution = body.resolution === "720p" ? "720p" : "480p";
+  const extra = typeof body.extra_instructions === "string" ? body.extra_instructions.trim().slice(0, 600) : "";
+  const choices = (Array.isArray(body.choices) ? body.choices : [])
+    .map(choice => ({
+      label: String(choice?.label || "").slice(0, 60),
+      answer: String(choice?.answer || "").slice(0, 80)
+    }))
+    .filter(choice => choice.label && choice.answer)
+    .slice(0, 8);
+
+  const system = [
+    "You are the AI Director and prompt architect inside ND ENGINE, an animated film studio.",
+    "You receive a short film idea and must turn it into a complete, production-ready film brief that keeps the user's original idea intact.",
+    "Return ONLY valid JSON, without markdown.",
+    "All user-facing story text (enhanced_prompt, logline, genre, tone, setting, movie_title, labels, questions, options, dialogue, notes) must be natural Sinhala Unicode (si-LK). Keep visual_style, camera, appearance, personality as concise English production terms.",
+    "Keep all spoken dialogue in Sinhala Unicode, never English, and never add a narrator.",
+    "Fill in details the user did not specify: genre, tone, setting, time period, atmosphere, visual style, story arc (beginning, conflict, climax, resolution), 2 to 5 characters with stable names, distinct appearance and voice descriptions, production design, sound design, and a scene-by-scene outline.",
+    "The confirmed settings are part of the brief: duration " + durationSeconds + " seconds, aspect ratio " + aspectRatio + ", video quality " + resolution + ". The outline must have enough scenes to cover the full duration with 5 to 15 seconds per scene, and every scene must contain at most ONE speaking character.",
+    "List the important details the user did not specify as missing_details: 3 to 5 short questions in Sinhala, each with a label, a question and 2 to 4 concrete Sinhala options, where answer is the option you recommend for this film.",
+    "enhanced_prompt must be one self-contained Sinhala director's brief of up to 3,800 characters that repeats the original idea, the confirmed settings, the story arc, the characters and their stable appearance, the visual style, the Sinhala dialogue requirement and the continuity rules so it can be sent to a storyboard engine unchanged.",
+    "Keep the film suitable for a general family audience, original and non-infringing. Never ask for or include any personal data, contact details, passwords or API keys.",
+    "JSON schema: {movie_title:string, genre:string, tone:string, setting:string, logline:string, target_audience:string, visual_style:string, sound_design:string, enhanced_prompt:string, notes:string[], characters:[{id:string, name:string, role:string, personality:string, appearance:string, voice_description:string}], shot_plan:[{scene_title:string, seconds:number, action:string, camera:string, speaker:string|null, dialogue:string|null, emotion:string}], missing_details:[{id:string, label:string, question:string, options:string[], answer:string}]}"
+  ].join(" ");
+
+  const userLines = [
+    "Create the complete AI Director brief for this film idea. Target duration: " + durationSeconds + " seconds. Aspect ratio: " + aspectRatio + ". Quality: " + resolution + ".",
+    "Film idea: " + prompt
+  ];
+  if (choices.length) {
+    userLines.push("The user already approved these choices, keep them: " + choices.map(choice => choice.label + " = " + choice.answer).join("; ") + ".");
+  }
+  if (extra) userLines.push("Extra instructions from the user: " + extra);
+
+  try {
+    const result = await env.AI.run(env.ND_ENGINE_SCRIPT_MODEL || "@cf/google/gemma-4-26b-a4b-it", {
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: userLines.join(" ") }
+      ],
+      max_completion_tokens: 4096,
+      temperature: 0.6,
+      chat_template_kwargs: { enable_thinking: false }
+    });
+    const brief = normalizeBrief(parseModelJson(extractModelText(result)));
+    if (!brief.enhanced_prompt) {
+      throw new Error("The AI Director brief did not include a prompt.");
+    }
+    return movieJson({ ok: true, brief, settings: { duration_seconds: durationSeconds, aspect_ratio: aspectRatio, resolution } });
+  } catch (error) {
+    console.error("ND ENGINE prompt enhance failed:", String(error?.message || error).slice(0, 500));
+    return movieJson({ error: "ND AI could not prepare the smart prompt. Try again with a little more detail." }, 502);
+  }
+}
+
 async function handlePlan(request, env) {
   if (!env.AI) return movieJson({ error: "ND AI story service is not configured." }, 503);
   let body;
@@ -428,7 +590,7 @@ export async function handleMovieStudioRequest(request, env, route, url) {
       elevenlabs_configured: Boolean(getElevenKey(env)),
       login_required: true,
       enabled,
-      routes: ["/api/movie/account-id", "/api/movie/plan", "/api/movie/character-image", "/api/movie/voices", "/api/movie/tts", "/api/movie/clip", "/api/movie/lipsync"]
+      routes: ["/api/movie/account-id", "/api/movie/enhance-prompt", "/api/movie/plan", "/api/movie/character-image", "/api/movie/voices", "/api/movie/tts", "/api/movie/clip", "/api/movie/lipsync"]
     });
   }
 
@@ -452,6 +614,7 @@ export async function handleMovieStudioRequest(request, env, route, url) {
     return movieJson({ error: "This ND AI account is not on the ND ENGINE allowlist. Ask the account owner to review access." }, 403);
   }
 
+  if (route === "/api/movie/enhance-prompt" && request.method === "POST") return handleEnhancePrompt(request, env);
   if (route === "/api/movie/plan" && request.method === "POST") return handlePlan(request, env);
   if (route === "/api/movie/character-image" && request.method === "POST") return handleCharacterImage(request, env);
   if (route === "/api/movie/voices" && request.method === "GET") return handleVoices(env);
