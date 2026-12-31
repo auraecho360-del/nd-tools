@@ -173,11 +173,14 @@ export class NDActorStage {
     const entries = Array.isArray(stageBlocking?.actors) ? stageBlocking.actors.slice(0, 8) : [];
     if (!entries.length) return;
     const assigned = new Set();
-    const placements = [];
-    for (let index = 0; index < entries.length; index += 1) {
-      const entry = entries[index];
+    let primaryAssigned = false;
+    for (const entry of entries) {
       let actor = this.resolveActor(entry.character_id);
-      if (!actor && index === 0) actor = this.actors.get(this.primaryId);
+      if (actor?.primary) primaryAssigned = true;
+      if (!actor && !primaryAssigned) {
+        actor = this.actors.get(this.primaryId);
+        if (actor) primaryAssigned = true;
+      }
       if (!actor || assigned.has(actor.id)) continue;
       assigned.add(actor.id);
       const x = clamp(Number(entry.screen_position?.x) || 0, -1, 1);
@@ -200,7 +203,6 @@ export class NDActorStage {
         } else if (/left|වම/.test(facing)) actor.root.rotation.y = -0.4;
         else if (/right|දකුණ/.test(facing)) actor.root.rotation.y = 0.4;
       }
-      placements.push(actor.id);
     }
     for (const actor of this.actors.values()) {
       if (!actor.primary) actor.root.visible = assigned.has(actor.id);
@@ -239,8 +241,14 @@ export class NDActorStage {
 
   applyPerformances(performances) {
     if (!Array.isArray(performances)) return;
-    performances.slice(0, 8).forEach((performance, index) => {
-      const actor = this.resolveActor(performance?.character_id, index === 0);
+    let primaryAssigned = false;
+    performances.slice(0, 8).forEach((performance) => {
+      let actor = this.resolveActor(performance?.character_id);
+      if (!actor && !primaryAssigned) {
+        actor = this.actors.get(this.primaryId);
+        if (actor) primaryAssigned = true;
+      }
+      if (actor?.primary) primaryAssigned = true;
       if (actor) this.playActorPerformance(actor, performance);
     });
   }
