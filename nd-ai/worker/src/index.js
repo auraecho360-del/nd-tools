@@ -420,7 +420,7 @@ export default {
     }
 
     if ((route === "/" || route === "/health" || route === "/api/health") && request.method === "GET") {
-      return json({ ok: true, service: "ND AI API", model: MODEL, routes: ["/api/chat", "/chat", "/api/vision", "/generate", "/webhook", "/api/support/*"] });
+      return json({ ok: true, service: "ND AI API", model: env.ARENA_MODEL || "arena-auto", provider: "Arena API", arena_api_configured: Boolean(env.POLLINATIONS_API_KEY), image_model: MODEL, routes: ["/api/chat", "/chat", "/api/vision", "/generate", "/webhook", "/api/support/*"] });
     }
 
     // Explicitly support current and legacy ND AI chat paths.
@@ -656,7 +656,7 @@ export default {
 
     if ((route === "/video/create" || route === "/api/video/create") && request.method === "POST") {
       const apiKey = env.POLLINATIONS_VIDEO_API_KEY;
-      if (!apiKey) return json({ error: "Pollinations video is not configured. Add the Worker secret POLLINATIONS_API_KEY." }, 503);
+      if (!apiKey) return json({ error: "Pollinations video is not configured. Add POLLINATIONS_VIDEO_API_KEY. Add the Worker secret POLLINATIONS_VIDEO_API_KEY." }, 503);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Please send valid JSON." }, 400); }
       if (typeof body.prompt !== "string" || !body.prompt.trim() || body.prompt.length > 1000) {
