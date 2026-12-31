@@ -682,6 +682,16 @@ async function waitForEngineReady() {
   const frame = $("engineStageFrame");
   if (!frame?.contentWindow) throw new Error("ND ENGINE 3D stage is not available.");
   if (state.engineReady) return;
+  try {
+    const snapshot = frame.contentWindow.ndEngineStatus?.();
+    if (snapshot?.ready) {
+      state.engineReady = true;
+      state.engineActors = Array.isArray(snapshot.actors) ? snapshot.actors : [];
+      return;
+    }
+  } catch (error) {
+    console.warn("ND ENGINE same-origin readiness probe failed:", error);
+  }
   await new Promise((resolve, reject) => {
     const timeout = window.setTimeout(() => {
       window.removeEventListener("message", onMessage);
