@@ -332,6 +332,12 @@ function renderPlan(plan) {
       silent.textContent = "දෙබස් නැති දර්ශනය";
       card.append(silent);
     }
+    const preview = document.createElement("button");
+    preview.type = "button";
+    preview.className = "secondary-button";
+    preview.textContent = "පවතින 3D Engine එකේ පෙරදසුන් කරන්න";
+    preview.addEventListener("click", () => previewShotInExistingEngine(shot));
+    card.appendChild(preview);
     shotList.appendChild(card);
   });
 
@@ -667,6 +673,41 @@ function resetStudio() {
   $("moviePrompt").focus();
   status($("planStatus"), "අලුත් චිත්‍රපට අදහසක් ලබාදෙන්න.");
 }
+
+function previewShotInExistingEngine(shot) {
+  const frame = $("engineStageFrame");
+  if (!frame?.contentWindow) {
+    status($("planStatus"), "ND ENGINE 3D runtime එක තවම සූදානම් නැහැ.", "error");
+    return;
+  }
+  const description = [shot.action, shot.visual_prompt, shot.camera, shot.emotion].filter(Boolean).join(" ").toLowerCase();
+  let motion = "idle";
+  if (/walk|run|move|travel|approach|පිය|දුව|ගමන්/.test(description)) motion = "walk";
+  else if (/wave|greet|hello|hand|අත වන|ආචාර/.test(description)) motion = "wave";
+  else if (/dance|celebrat|නට|සතුට/.test(description)) motion = "dance";
+  let expression = "neutral";
+  if (/happy|joy|smile|සතුට|හිනා/.test(description)) expression = "happy";
+  else if (/sad|cry|sorrow|දුක/.test(description)) expression = "sad";
+  else if (/angry|rage|furious|කෝප/.test(description)) expression = "angry";
+  else if (/surpris|shock|astonish|පුදුම/.test(description)) expression = "surprised";
+  frame.contentWindow.postMessage({
+    type: "nd-engine:apply",
+    requestId: String(shot.id || shot.scene_title || Date.now()),
+    command: { motion, expression, environment: "night", dialogue: shot.dialogue || "" }
+  }, location.origin);
+  $("engineBridgeStatus").textContent = "ND AI scene instruction → existing Three.js engine: " + motion + " / " + expression;
+  frame.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+window.addEventListener("message", (event) => {
+  if (event.origin !== location.origin || event.source !== $("engineStageFrame")?.contentWindow) return;
+  if (event.data?.type === "nd-engine:ready") {
+    $("engineBridgeStatus").textContent = "පවතින ND ENGINE 3D runtime එක සාර්ථකව සම්බන්ධයි.";
+  }
+  if (event.data?.type === "nd-engine:applied") {
+    $("engineBridgeStatus").textContent = "ND AI animation command එක පවතින Engine එකට යොමු කළා.";
+  }
+});
 
 function bindEvents() {
   $("planConsent").addEventListener("change", updatePlanButton);
