@@ -466,6 +466,7 @@ function initScene() {
   loadingNode.hidden = true;
   setStatus("3D character ready");
   renderer.setAnimationLoop(renderFrame);
+  if (window.parent !== window) window.parent.postMessage({ type: "nd-engine:ready" }, location.origin);
 }
 
 async function loadModel(file) {
@@ -651,6 +652,7 @@ function startRecording() {
       link.hidden = false;
       link.download = "nd-engine-animation-" + Date.now() + ".webm";
       $("recordStatus").textContent = "Recording ready · " + (blob.size / (1024 * 1024)).toFixed(1) + " MB · " + type;
+      if (window.parent !== window) window.parent.postMessage({ type: "nd-engine:recording-ready", blob, mimeType: type }, location.origin);
       if (recordStream) recordStream.getTracks().forEach((track) => track.stop());
       recordStream = null;
     };
@@ -731,6 +733,56 @@ function bindControls() {
     window.setTimeout(populateVoices, 700);
   }
 }
+
+
+function applyAICommand(command) {
+  if (!command || typeof command !== "object") return;
+  const motions = new Set(["idle", "walk", "wave", "dance"]);
+  const expressions = new Set(["neutral", "happy", "sad", "angry", "surprised"]);
+  const environments = new Set(["night", "sunset", "studio"]);
+  if (motions.has(command.motion)) applyMotion(command.motion);
+  if (expressions.has(command.expression)) applyExpression(command.expression);
+  if (environments.has(command.environment)) {
+    $("backgroundSelect").value = command.environment;
+    setEnvironment(command.environment);
+  }
+  if (typeof command.grid === "boolean") {
+    $("showGrid").checked = command.grid;
+    if (grid) grid.visible = command.grid;
+  }
+  if (typeof command.dialogue === "string" && command.dialogue.length <= 1600) {
+    $("dialogueText").value = command.dialogue;
+  }
+}
+
+window.addEventListener("message", (event) => {
+  if (event.origin !== location.origin || event.source !== window.parent) return;
+  const message = event.data;
+  if (!message || typeof message !== "object") return;
+  if (message.type === "nd-engine:apply") {
+    applyAICommand(message.command);
+    window.parent.postMessage({ type: "nd-engine:applied", requestId: message.requestId || null }, location.origin);
+  } else if (message.type === "nd-engine:record-start") {
+    startRecording();
+  } else if (message.type === "nd-engine:record-stop") {
+    stopRecording();
+  } else if (message.type === "nd-engine:timeline" && Array.isArray(message.shots)) {
+    const shots = message.shots.slice(0, 120);
+    let index = 0;
+    const next = () => {
+      if (index >= shots.length) {
+        window.parent.postMessage({ type: "nd-engine:timeline-complete" }, location.origin);
+        return;
+      }
+      const shot = shots[index++];
+      applyAICommand(shot);
+      const duration = Math.max(1, Math.min(30, Number(shot.duration_seconds) || 5));
+      window.parent.postMessage({ type: "nd-engine:timeline-progress", index, total: shots.length }, location.origin);
+      window.setTimeout(next, duration * 1000);
+    };
+    next();
+  }
+});
 
 try {
   initScene();
