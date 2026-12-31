@@ -228,7 +228,7 @@ function selectedCharacterIds(shot) {
   const valid = new Set(state.plan.characters.map(c => c.id));
   const ids = Array.isArray(shot.character_ids) ? shot.character_ids.filter(id => valid.has(id)) : [];
   if (shot.speaker_id && valid.has(shot.speaker_id) && !ids.includes(shot.speaker_id)) ids.unshift(shot.speaker_id);
-  return ids.length ? ids : state.plan.characters.slice(0, 1).map(c => c.id);
+  return ids;
 }
 
 async function generateCharacterReferenceImages() {
