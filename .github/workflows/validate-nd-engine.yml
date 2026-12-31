@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - nd-engine-existing-code-ai-integration
+      - nd-engine-guest-local-movie
     paths:
       - "index.html"
       - "nd-engine.html"
