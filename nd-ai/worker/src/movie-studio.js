@@ -120,13 +120,14 @@ async function handlePlan(request, env) {
     "Create an original animated film from the user's idea. Return ONLY valid JSON, without markdown.",
     "All spoken dialogue must be natural Sinhala Unicode (si-LK). Never create English dialogue. Do not add a narrator.",
     "Create a character bible with stable IDs and names. Write appearance and reference_prompt as detailed English image-generation descriptions covering face, hair, body proportions, clothing, signature colors and unique accessories. Write voice_description in Sinhala. Keep every character clearly distinguishable.",
-    "Create a list of shots in strict chronological order. Each shot must be 5 to 15 seconds because the video generator has a 15-second per-shot limit. For a 10-minute movie create 40 to 60 shots; for shorter movies create enough shots to cover the requested full runtime.",
+    "Create a list of shots in strict chronological order. Each shot must be 5 to 15 seconds so the existing ND ENGINE can run each shot as a timed animation scene. For a 10-minute movie create 40 to 60 shots; for shorter movies create enough shots to cover the requested full runtime.",
+    "For every shot also return engine_motion using ONLY idle, walk, wave, dance, run, jump, attack, fly, cast, or hit; and engine_expression using ONLY neutral, happy, sad, angry, or surprised. Choose the best motion and expression for the described action. These are commands for the existing Three.js animation engine, not a request to generate new executable JavaScript.",
     "For dialogue shots, include exactly ONE speaking character in speaker_id and one short dialogue line in Sinhala. Other visible characters must remain silent in that shot. Split conversations into separate reverse-angle shots so speaker assignment and lip sync cannot become confused.",
     "For action or establishing shots with no spoken dialogue, set speaker_id and dialogue to null.",
     "For each shot create a detailed visual_prompt in English for a cinematic 3D animated video model. Include the fixed appearance details of every visible character. Return scene_title and action in Sinhala, but keep visual_prompt and camera in English. Keep the active speaker front-facing, well lit, with an unobstructed mouth during dialogue shots. Prefer a single-character shot for each line of dialogue. Avoid quick cuts during dialogue.",
     "Never change a character's design, clothes, face, proportions or colors between shots. Reuse the exact same character IDs and descriptions.",
     "The total shot duration should closely match the requested duration. Use many connected shots, not a summary. Prefer 5-15 seconds per shot and enough shots to cover the full runtime.",
-    "JSON schema: {movie_title:string, logline:string, visual_style:string, characters:[{id:string,name:string,appearance:string,reference_prompt:string,voice_description:string}], shots:[{id:string,scene_title:string,seconds:number,visual_prompt:string,camera:string,action:string,character_ids:string[],speaker_id:string|null,dialogue:string|null,emotion:string|null}]}",
+    "JSON schema: {movie_title:string, logline:string, visual_style:string, characters:[{id:string,name:string,appearance:string,reference_prompt:string,voice_description:string}], shots:[{id:string,scene_title:string,seconds:number,visual_prompt:string,camera:string,action:string,engine_motion:string,engine_expression:string,character_ids:string[],speaker_id:string|null,dialogue:string|null,emotion:string|null}]}",
     "Use 2 to 6 main characters unless the story genuinely needs more. Use at least ceil(duration_seconds/15) shots and enough shots to cover the full runtime; for 600 seconds aim for about 50 shots. Every speaker_id and character_ids entry must match a character id. Do not put multiple speakers in one shot."
   ].join(" ");
 
@@ -163,6 +164,8 @@ async function handlePlan(request, env) {
         visual_prompt: String(shot.visual_prompt || shot.action || "").slice(0, 1800),
         camera: String(shot.camera || "cinematic medium shot").slice(0, 300),
         action: String(shot.action || "").slice(0, 600),
+        engine_motion: ["idle", "walk", "wave", "dance", "run", "jump", "attack", "fly", "cast", "hit"].includes(shot.engine_motion) ? shot.engine_motion : "idle",
+        engine_expression: ["neutral", "happy", "sad", "angry", "surprised"].includes(shot.engine_expression) ? shot.engine_expression : "neutral",
         character_ids: characterIds,
         speaker_id: speakerId,
         dialogue,
