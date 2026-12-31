@@ -223,12 +223,13 @@ function readPromptSettings(prompt) {
   let durationSeconds = 60;
   const minuteMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:-\s*)?(?:minutes?|mins?|min)\b/i);
   const secondMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:-\s*)?(?:seconds?|secs?|sec)\b/i);
-  if (minuteMatch) durationSeconds = Math.round(Number(minuteMatch[1]) * 60);
-  else if (secondMatch) durationSeconds = Math.round(Number(secondMatch[1]));
   const sinhalaMinutes = text.match(/(\d+(?:\.\d+)?)\s*විනාඩි/);
   const sinhalaSeconds = text.match(/(\d+(?:\.\d+)?)\s*තත්පර/);
-  if (sinhalaMinutes) durationSeconds = Math.round(Number(sinhalaMinutes[1]) * 60);
-  if (sinhalaSeconds) durationSeconds = Math.round(Number(sinhalaSeconds[1]));
+  const minutes = minuteMatch ? Number(minuteMatch[1]) : (sinhalaMinutes ? Number(sinhalaMinutes[1]) : 0);
+  const seconds = secondMatch ? Number(secondMatch[1]) : (sinhalaSeconds ? Number(sinhalaSeconds[1]) : 0);
+  if (minuteMatch || secondMatch || sinhalaMinutes || sinhalaSeconds) {
+    durationSeconds = Math.round(minutes * 60 + seconds);
+  }
   if (durationSeconds < 60 || durationSeconds > 600) throw new Error("Movie duration must be between 1 and 10 minutes.");
   let resolution = "720p";
   const qualityMatch = text.match(/\b(480p|720p|1080p|1440p|2160p|4k|8k)\b/i);
