@@ -110,8 +110,24 @@ export class NDActorStage {
         root.position.x = (this.actors.size % 3 - 1) * 1.8;
         this.scene.add(root);
         const mixer = gltf.animations?.length ? new THREE.AnimationMixer(root) : null;
+        const morphEntries = [];
+        const jawEntries = [];
+        root.traverse((node) => {
+          if (node.isBone && String(node.name || "").toLowerCase().includes("jaw")) {
+            jawEntries.push({ node, base: node.rotation.clone() });
+          }
+          if (node.isMesh && node.morphTargetDictionary && node.morphTargetInfluences) {
+            for (const [name, morphIndex] of Object.entries(node.morphTargetDictionary)) {
+              morphEntries.push({
+                node, index: morphIndex,
+                name: name.toLowerCase().replace(/[^a-z0-9]/g, ""),
+                base: node.morphTargetInfluences[morphIndex] || 0
+              });
+            }
+          }
+        });
         this.actors.set(id, {
-          id, root, mixer, clips: gltf.animations || [], primary: false, timers: [],
+          id, root, mixer, clips: gltf.animations || [], morphEntries, jawEntries, primary: false, timers: [],
           playingClip: false, fallbackMotion: "idle", phase: Math.random() * Math.PI * 2,
           baseY: root.position.y, objectUrl
         });
@@ -123,6 +139,29 @@ export class NDActorStage {
       }
     }
     return results;
+  }
+
+  hasActor(characterId) {
+    return this.actors.has(actorIdFromFilename(characterId));
+  }
+
+  isPrimary(characterId) {
+    return this.actors.get(actorIdFromFilename(characterId))?.primary === true;
+  }
+
+  updateAudioLevel(characterId, level) {
+    const actor = this.resolveActor(characterId);
+    if (!actor || actor.primary) return;
+    const amount = clamp(Number(level) || 0, 0, 1);
+    const mouthNames = ["mouthopen", "jawopen", "visemeaa", "moutha", "vrcvaa", "aa"];
+    for (const entry of actor.morphEntries || []) {
+      if (mouthNames.some((name) => entry.name.includes(name))) {
+        entry.node.morphTargetInfluences[entry.index] = Math.max(entry.base, amount);
+      }
+    }
+    for (const jaw of actor.jawEntries || []) {
+      jaw.node.rotation.x = jaw.base.x + amount * 0.22;
+    }
   }
 
   resolveActor(characterId, fallbackToPrimary = false) {
