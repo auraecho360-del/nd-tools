@@ -203,7 +203,8 @@ function populateClipSelect(clips) {
     ["idle", "Procedural idle"],
     ["walk", "Procedural walk"],
     ["wave", "Procedural wave"],
-    ["dance", "Procedural dance"]
+    ["dance", "Procedural dance"],
+    ["run", "Procedural run"], ["jump", "Jump"], ["attack", "Attack"], ["fly", "Fly"], ["cast", "Cast energy"], ["hit", "Hit reaction"]
   ];
   presets.forEach(([value, label]) => {
     const option = document.createElement("option");
@@ -316,6 +317,45 @@ function animateProcedural(time) {
     activeRoot.rotation.y = Math.sin(time * 0.7) * 0.08;
     if (arms?.right) arms.right.rotation.z = -0.25 - Math.max(0, Math.sin(time * 4.2)) * 0.7;
     if (arms?.left) arms.left.rotation.z = 0.12;
+  } else if (activeMotion === "run") {
+    const phase = time * 11;
+    activeRoot.rotation.y = Math.sin(phase) * 0.16;
+    activeRoot.position.y = Math.abs(Math.sin(phase)) * 0.12;
+    if (arms?.left) arms.left.rotation.z = 0.25 + Math.sin(phase) * 0.48;
+    if (arms?.right) arms.right.rotation.z = -0.25 - Math.sin(phase) * 0.48;
+    if (legs?.left) legs.left.rotation.x = Math.sin(phase) * 0.62;
+    if (legs?.right) legs.right.rotation.x = -Math.sin(phase) * 0.62;
+  } else if (activeMotion === "jump") {
+    activeRoot.position.y = Math.max(0, Math.sin(time * 3.2)) * 1.05;
+    activeRoot.rotation.x = Math.sin(time * 3.2) * 0.08;
+    if (arms?.left) arms.left.rotation.z = 0.75;
+    if (arms?.right) arms.right.rotation.z = -0.75;
+    if (legs?.left) legs.left.rotation.x = -0.3;
+    if (legs?.right) legs.right.rotation.x = -0.3;
+  } else if (activeMotion === "attack") {
+    const strike = Math.max(0, Math.sin(time * 5));
+    activeRoot.rotation.x = -0.12 - strike * 0.22;
+    if (arms?.right) arms.right.rotation.x = -0.9 - strike * 0.9;
+    if (arms?.right) arms.right.rotation.z = -0.35;
+    if (arms?.left) arms.left.rotation.z = 0.45;
+  } else if (activeMotion === "fly") {
+    activeRoot.position.y = 1.1 + Math.sin(time * 2.5) * 0.16;
+    activeRoot.rotation.x = -0.28;
+    activeRoot.rotation.y = Math.sin(time * 0.7) * 0.12;
+    if (arms?.left) arms.left.rotation.z = 0.95;
+    if (arms?.right) arms.right.rotation.z = -0.95;
+    if (legs?.left) legs.left.rotation.x = -0.22;
+    if (legs?.right) legs.right.rotation.x = -0.22;
+  } else if (activeMotion === "cast") {
+    activeRoot.rotation.y = Math.sin(time * 1.2) * 0.1;
+    if (arms?.right) arms.right.rotation.z = -1.05 - Math.sin(time * 4) * 0.12;
+    if (arms?.left) arms.left.rotation.z = 0.2;
+    if (activeRoot.userData.aura) activeRoot.userData.aura.material.opacity = 0.35 + Math.sin(time * 5) * 0.18;
+  } else if (activeMotion === "hit") {
+    activeRoot.rotation.x = -0.2 - Math.max(0, Math.sin(time * 7)) * 0.12;
+    activeRoot.rotation.z = Math.sin(time * 7) * 0.14;
+    if (arms?.left) arms.left.rotation.z = 0.65;
+    if (arms?.right) arms.right.rotation.z = -0.65;
   } else if (activeMotion === "dance") {
     activeRoot.rotation.y = Math.sin(time * 2.1) * 0.35;
     if (arms?.left) arms.left.rotation.z = Math.sin(time * 4) * 0.55;
@@ -737,7 +777,7 @@ function bindControls() {
 
 function applyAICommand(command) {
   if (!command || typeof command !== "object") return;
-  const motions = new Set(["idle", "walk", "wave", "dance"]);
+  const motions = new Set(["idle", "walk", "wave", "dance", "run", "jump", "attack", "fly", "cast", "hit"]);
   const expressions = new Set(["neutral", "happy", "sad", "angry", "surprised"]);
   const environments = new Set(["night", "sunset", "studio"]);
   if (motions.has(command.motion)) applyMotion(command.motion);
