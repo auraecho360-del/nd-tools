@@ -13,8 +13,8 @@ on:
       - "nd-engine.js"
       - "nd-engine-cast.js"
       - "nd-engine-stage.html"
-      - "nd-ai/worker/src/index.js"
-      - "nd-ai/worker/src/movie-studio.js"
+      - "nd-engine-worker/src/index.js"
+      - "nd-engine-worker/src/movie-studio.js"
       - "sitemap.xml"
       - "scripts/validate-nd-engine.mjs"
       - ".github/workflows/validate-nd-engine.yml"
@@ -27,8 +27,8 @@ on:
       - "nd-engine.js"
       - "nd-engine-cast.js"
       - "nd-engine-stage.html"
-      - "nd-ai/worker/src/index.js"
-      - "nd-ai/worker/src/movie-studio.js"
+      - "nd-engine-worker/src/index.js"
+      - "nd-engine-worker/src/movie-studio.js"
       - "sitemap.xml"
       - "scripts/validate-nd-engine.mjs"
       - ".github/workflows/validate-nd-engine.yml"
@@ -56,8 +56,8 @@ jobs:
           node --check --input-type=module < nd-engine.js
           node --check --input-type=module < nd-engine-cast.js
           node --check --input-type=module < nd-engine-movie.js
-          node --check --input-type=module < nd-ai/worker/src/index.js
-          node --check --input-type=module < nd-ai/worker/src/movie-studio.js
+          node --check --input-type=module < nd-engine-worker/src/index.js
+          node --check --input-type=module < nd-engine-worker/src/movie-studio.js
           node --check --input-type=module < scripts/validate-nd-engine.mjs
 
       - name: Verify ND ENGINE integration
