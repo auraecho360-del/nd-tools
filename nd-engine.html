@@ -21,7 +21,7 @@
       <div>
         <p class="eyebrow">AI FILM PRODUCTION STUDIO</p>
         <h1>ND <span>ENGINE</span></h1>
-        <p class="hero-copy">ඔයාගේ එක අදහසකින් කතාව, චරිත, සිංහල දෙබස්, හඬ, Lip Sync සහ සම්පූර්ණ ඇනිමේෂන් චිත්‍රපටයක් නිර්මාණය කරන්න.</p>
+        <p class="hero-copy">ඔයාගේ එක අදහසකින් කතාව, චරිත, සිංහල දෙබස් සහ පවතින 3D Engine එකෙන් සම්පූර්ණ ඇනිමේෂන් චිත්‍රපටයක් නිර්මාණය කරන්න. හඬ විකල්පයි.</p>
       </div>
       <div class="service-pill"><span class="live-dot"></span><span id="serviceStatus">Login නැතුව Guest Mode සේවා පරීක්ෂා කරමින්…</span></div>
     </section>
@@ -46,7 +46,6 @@
         <label class="field"><span>තිර ආකෘතිය</span><select id="aspectSelect"><option value="16:9" selected>16:9 සිනමාත්මක</option><option value="9:16">9:16 සිරස්</option><option value="1:1">1:1 චතුරස්‍ර</option></select></label>
         <label class="field"><span>වීඩියෝ තත්ත්වය</span><select id="resolutionSelect"><option value="480p" selected>480p · අඩු වියදම</option><option value="720p">720p HD</option></select></label>
       </div>
-      <label class="consent-row"><input id="planConsent" type="checkbox"><span>කතාව සැලසුම් කිරීමේදීත් AI සේවා භාවිතය හෝ credits වැය විය හැකි බව මට වැටහේ. ගිණුමේ හිමිකරුගේ/දෙමාපියන්ගේ අවසරය ඇත.</span></label>
       <div class="action-row">
         <button class="primary-button" id="enhancePromptBtn" type="button" disabled>✦ Smart Prompt · AI Director</button>
         <button class="secondary-button" id="createPlanBtn" type="button" disabled>⚡ කෙලින්ම සැලැස්ම හදන්න</button>
@@ -129,10 +128,6 @@
           <span>අමතර උපදෙස් (අවශ්‍ය නම් පමණක්)</span>
           <textarea id="smartExtraInstructions" rows="3" maxlength="600" placeholder="උදා: අවසානයේ හැරවුමක් තිබිය යුතුයි, පසුබිම් සංගීතය ගැඹුරු විය යුතුයි…"></textarea>
         </label>
-        <label class="smart-auto-row smart-movie-consent">
-          <input id="smartMovieConsent" type="checkbox">
-          <span><strong>තෝරාගැනීම් එකතු කර, චරිත සහ දර්ශන සැලැස්මත් එකම වරෙන් සකස් කරන්න.</strong> ගෙවීම් ඇති AI සේවා (වීඩියෝ, හඬ, Lip Sync) භාවිත විය හැකි බව මට වැටහේ. ගිණුමේ හිමිකරුගේ/දෙමාපියන්ගේ අවසරය ඇත.</span>
-        </label>
         <div class="smart-dialog-actions">
           <button class="secondary-button" type="button" id="smartDialogCancel">අවලංගු කරන්න</button>
           <button class="primary-button" type="submit" id="smartDialogApply">✓ තෝරාගැනීම් එකතු කරන්න</button>
@@ -142,7 +137,7 @@
 
     <section class="workflow-note">
       <strong>ND ENGINE එකේ ස්වයංක්‍රීය ක්‍රියාවලිය</strong>
-      <p>කතාව සහ පිටපත → ස්ථිර චරිත රූප → shot-by-shot වීඩියෝ → එක් එක් චරිතයට වෙන් කළ සිංහල හඬ → කතා කරන චරිතයට Lip Sync → සියලු දර්ශන එක් අවසන් වීඩියෝවකට.</p>
+      <p>Prompt → AI කතාව සහ storyboard → rigged 3D චරිත → Three.js timeline render → MP4. හඬ තිබේ නම් විකල්ප audio-driven mouth animation.</p>
       <small>වීඩියෝ ආකෘතිවල සීමා නිසා චිත්‍රපටය කෙටි දර්ශන ලෙස නිර්මාණය කර අවසානයේ එකතු කරයි. සෑම දර්ශනයකම චරිත පෙනුම එකසේ තබා ගැනීමට reference images භාවිත කරයි.</small>
     </section>
   </main>
