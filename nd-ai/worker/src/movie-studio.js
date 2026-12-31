@@ -87,7 +87,7 @@ async function handlePlan(request, env) {
     "Create an original animated film from the user's idea. Return ONLY valid JSON, without markdown.",
     "All spoken dialogue must be natural Sinhala Unicode (si-LK). Never create English dialogue. Do not add a narrator.",
     "Create a character bible with stable IDs, names, detailed visual identity, clothing, face, hair, colors, personality and a short voice description.",
-    "Create a list of shots in strict chronological order. Each shot must be 5 to 15 seconds because the video generator has a 15-second per-shot limit. For a 10-minute movie create 40 to 60 shots so the full runtime can be covered.",
+    "Create a list of shots in strict chronological order. Each shot must be 5 to 15 seconds because the video generator has a 15-second per-shot limit. For a 10-minute movie create 40 to 60 shots; for shorter movies create enough shots to cover the requested full runtime.",
     "For dialogue shots, include exactly ONE speaking character in speaker_id and one short dialogue line in Sinhala. Other visible characters must remain silent in that shot. Split conversations into separate reverse-angle shots so speaker assignment and lip sync cannot become confused.",
     "For action or establishing shots with no spoken dialogue, set speaker_id and dialogue to null.",
     "For each shot create a detailed visual_prompt in English for a cinematic 3D animated video model. Include the fixed appearance details of every visible character. Keep the active speaker front-facing, well lit, with an unobstructed mouth during dialogue shots. Avoid quick cuts during dialogue.",
@@ -137,6 +137,26 @@ async function handlePlan(request, env) {
         emotion: String(shot.emotion || "neutral").slice(0, 40)
       };
     });
+    const minimumShots = Math.ceil(durationSeconds / 15);
+    if (shots.length < minimumShots) throw new Error("The storyboard does not contain enough shots to cover the requested duration.");
+    let remainingSeconds = durationSeconds - shots.reduce((sum, shot) => sum + shot.seconds, 0);
+    if (remainingSeconds > 0) {
+      for (const shot of shots) {
+        const add = Math.min(remainingSeconds, 15 - shot.seconds);
+        shot.seconds += add;
+        remainingSeconds -= add;
+        if (remainingSeconds <= 0) break;
+      }
+    } else if (remainingSeconds < 0) {
+      for (const shot of shots) {
+        const take = Math.min(-remainingSeconds, shot.seconds - 5);
+        shot.seconds -= take;
+        remainingSeconds += take;
+        if (remainingSeconds >= 0) break;
+      }
+    }
+    if (remainingSeconds !== 0) throw new Error("The storyboard shot lengths cannot fit the exact requested movie duration.");
+
     const characters = plan.characters.map((character, index) => ({
       id: String(character.id || "character-" + (index + 1)),
       name: String(character.name || "Character " + (index + 1)).slice(0, 80),
