@@ -121,7 +121,8 @@ async function handlePlan(request, env) {
     "All spoken dialogue must be natural Sinhala Unicode (si-LK). Never create English dialogue. Do not add a narrator.",
     "Create a character bible with stable IDs and names. Write appearance and reference_prompt as detailed English image-generation descriptions covering face, hair, body proportions, clothing, signature colors and unique accessories. Write voice_description in Sinhala. Keep every character clearly distinguishable.",
     "Create a list of shots in strict chronological order. Each shot must be 5 to 15 seconds so the existing ND ENGINE can run each shot as a timed animation scene. For a 10-minute movie create 40 to 60 shots; for shorter movies create enough shots to cover the requested full runtime.",
-    "For every shot also return engine_motion using ONLY idle, walk, wave, dance, run, jump, attack, fly, cast, or hit; and engine_expression using ONLY neutral, happy, sad, angry, or surprised. Choose the best motion and expression for the described action. These are commands for the existing Three.js animation engine, not a request to generate new executable JavaScript.",
+    "Do NOT reduce the user's requested acting to a small fixed list of motion names. Understand the meaning of each scene and describe exactly what the character should physically do. For every shot return a performance object with: primary_action (clear natural-language description of the complete action, not a label), preparation (how the character anticipates the action), action_beats (an ordered array of 2 to 5 timed beats, each with offset_seconds, action, body_pose, gesture, and intensity from 0 to 1), body_language (posture, weight shift, arm/hand/leg/head behavior), facial_acting (specific brows, eyes, mouth and emotion), gaze_target (who or what the character looks at), movement_path (start_position, end_position, facing_direction and travel_style), interaction (how this character reacts to or physically interacts with named scene partners or props), and recovery (how the action settles into the next moment). Use precise cinematic choreography: for example, describe drawing a sword, shifting weight, stepping into range, completing a safe stylized sword swing, following through and returning to guard as separate beats. Never invent contact or actions that contradict the story. Also return engine_motion as a BEST-EFFORT compatibility hint from idle, walk, wave, dance, run, jump, attack, fly, cast, hit, or use custom when none fits; and engine_expression as a best-effort hint. The performance description is the authoritative instruction; the hints are not the limit of what ND AI should understand. Do not output executable JavaScript.",
+    "For every shot return camera_direction with shot_size, angle, movement, focus_target and transition; and atmosphere with lighting, environment, visual_effects and sound_cues. These must reflect the prompt and remain consistent across connected shots.",
     "For dialogue shots, include exactly ONE speaking character in speaker_id and one short dialogue line in Sinhala. Other visible characters must remain silent in that shot. Split conversations into separate reverse-angle shots so speaker assignment and lip sync cannot become confused.",
     "For action or establishing shots with no spoken dialogue, set speaker_id and dialogue to null.",
     "For each shot create a detailed visual_prompt in English for a cinematic 3D animated video model. Include the fixed appearance details of every visible character. Return scene_title and action in Sinhala, but keep visual_prompt and camera in English. Keep the active speaker front-facing, well lit, with an unobstructed mouth during dialogue shots. Prefer a single-character shot for each line of dialogue. Avoid quick cuts during dialogue.",
@@ -164,8 +165,43 @@ async function handlePlan(request, env) {
         visual_prompt: String(shot.visual_prompt || shot.action || "").slice(0, 1800),
         camera: String(shot.camera || "cinematic medium shot").slice(0, 300),
         action: String(shot.action || "").slice(0, 600),
-        engine_motion: ["idle", "walk", "wave", "dance", "run", "jump", "attack", "fly", "cast", "hit"].includes(shot.engine_motion) ? shot.engine_motion : "idle",
+        engine_motion: ["idle", "walk", "wave", "dance", "run", "jump", "attack", "fly", "cast", "hit", "custom"].includes(shot.engine_motion) ? shot.engine_motion : "custom",
         engine_expression: ["neutral", "happy", "sad", "angry", "surprised"].includes(shot.engine_expression) ? shot.engine_expression : "neutral",
+        performance: {
+          primary_action: String(shot.performance?.primary_action || shot.action || shot.visual_prompt || "Hold a natural attentive pose").slice(0, 700),
+          preparation: String(shot.performance?.preparation || "").slice(0, 400),
+          action_beats: (Array.isArray(shot.performance?.action_beats) ? shot.performance.action_beats : []).slice(0, 5).map((beat, beatIndex) => ({
+            offset_seconds: Math.max(0, Math.min(seconds, Number(beat?.offset_seconds) || beatIndex * 1.5)),
+            action: String(beat?.action || "").slice(0, 300),
+            body_pose: String(beat?.body_pose || "").slice(0, 240),
+            gesture: String(beat?.gesture || "").slice(0, 240),
+            intensity: Math.max(0, Math.min(1, Number(beat?.intensity) || 0.5))
+          })),
+          body_language: String(shot.performance?.body_language || "").slice(0, 500),
+          facial_acting: String(shot.performance?.facial_acting || "").slice(0, 400),
+          gaze_target: String(shot.performance?.gaze_target || "").slice(0, 180),
+          movement_path: {
+            start_position: String(shot.performance?.movement_path?.start_position || "current position").slice(0, 120),
+            end_position: String(shot.performance?.movement_path?.end_position || "hold position").slice(0, 120),
+            facing_direction: String(shot.performance?.movement_path?.facing_direction || "toward camera").slice(0, 120),
+            travel_style: String(shot.performance?.movement_path?.travel_style || "stationary").slice(0, 160)
+          },
+          interaction: String(shot.performance?.interaction || "").slice(0, 500),
+          recovery: String(shot.performance?.recovery || "").slice(0, 300)
+        },
+        camera_direction: {
+          shot_size: String(shot.camera_direction?.shot_size || "medium shot").slice(0, 80),
+          angle: String(shot.camera_direction?.angle || "eye level").slice(0, 80),
+          movement: String(shot.camera_direction?.movement || shot.camera || "gentle cinematic hold").slice(0, 180),
+          focus_target: String(shot.camera_direction?.focus_target || "main character").slice(0, 120),
+          transition: String(shot.camera_direction?.transition || "cut").slice(0, 80)
+        },
+        atmosphere: {
+          lighting: String(shot.atmosphere?.lighting || "cinematic scene lighting").slice(0, 180),
+          environment: String(shot.atmosphere?.environment || "match the established scene").slice(0, 180),
+          visual_effects: (Array.isArray(shot.atmosphere?.visual_effects) ? shot.atmosphere.visual_effects : []).slice(0, 6).map(v => String(v).slice(0, 140)),
+          sound_cues: (Array.isArray(shot.atmosphere?.sound_cues) ? shot.atmosphere.sound_cues : []).slice(0, 6).map(v => String(v).slice(0, 140))
+        },
         character_ids: characterIds,
         speaker_id: speakerId,
         dialogue,
