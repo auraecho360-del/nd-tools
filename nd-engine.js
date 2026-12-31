@@ -300,13 +300,14 @@ function updateExpressions() {
 
 function animateProcedural(time) {
   if (!activeRoot || activeMotion.startsWith("clip:")) return;
+  time *= aiMotionSpeed;
   const arms = activeRoot.userData.sampleArms;
   const legs = activeRoot.userData.sampleLegs;
   if (activeRoot.userData.aura) {
     activeRoot.userData.aura.rotation.z = time * 0.2;
     activeRoot.userData.aura.material.opacity = 0.13 + Math.sin(time * 1.6) * 0.04;
   }
-  activeRoot.position.y = Math.sin(time * (activeMotion === "walk" ? 7 : 2.3)) * (activeMotion === "idle" ? 0.025 : 0.065);
+  activeRoot.position.y = Math.sin(time * (activeMotion === "walk" ? 7 : 2.3)) * (activeMotion === "idle" ? 0.025 : 0.065) * aiMotionIntensity;
   if (activeMotion === "walk") {
     activeRoot.rotation.y = Math.sin(time * 3.5) * 0.12;
     if (arms?.left) arms.left.rotation.z = Math.sin(time * 7) * 0.22;
@@ -775,13 +776,69 @@ function bindControls() {
 }
 
 
+let aiMotionSpeed = 1;
+let aiMotionIntensity = 1;
+
+function inferEngineMotion(performancePlan) {
+  const text = [
+    performancePlan?.primary_action, performancePlan?.preparation,
+    performancePlan?.body_language, performancePlan?.interaction,
+    performancePlan?.recovery,
+    ...(Array.isArray(performancePlan?.action_beats) ? performancePlan.action_beats.map(beat => [beat?.action, beat?.body_pose, beat?.gesture].join(" ")) : [])
+  ].filter(Boolean).join(" ").toLowerCase();
+  if (/fly|soar|take off|පියාසර|පියාඹ/.test(text)) return "fly";
+  if (/jump|leap|spring into|පනි|පැන/.test(text)) return "jump";
+  if (/run|sprint|chase|දිව|දුව/.test(text)) return "run";
+  if (/attack|strike|sword|punch|kick|fight|සටන්|පහර|කඩුව/.test(text)) return "attack";
+  if (/cast|spell|magic|summon|energy|මන්ත්‍ර|මැජික්|ශක්ති/.test(text)) return "cast";
+  if (/hit|stagger|recoil|stumble|පහර වැදී/.test(text)) return "hit";
+  if (/wave|greet|salute|අත වන|ආචාර/.test(text)) return "wave";
+  if (/dance|celebrat|නට|නර්තන/.test(text)) return "dance";
+  if (/walk|approach|step forward|retreat|move toward|ඇවිද|ගමන්|ඉදිරියට|පසුපසට/.test(text)) return "walk";
+  return "idle";
+}
+
+function applyAICamera(direction) {
+  if (!camera || !orbit || !direction) return;
+  const size = String(direction.shot_size || "").toLowerCase();
+  const angle = String(direction.angle || "").toLowerCase();
+  const movement = String(direction.movement || "").toLowerCase();
+  const distance = /extreme close|close.?up|close up/.test(size) ? 4.8
+    : /wide|establishing|long shot/.test(size) ? 10.2 : 7.6;
+  camera.position.set(
+    /left/.test(angle) ? -1.2 : /right/.test(angle) ? 1.2 : 0,
+    /high|overhead|top.?down/.test(angle) ? 4.2 : /low/.test(angle) ? 1.35 : 2.7,
+    distance
+  );
+  if (/pan left/.test(movement)) camera.position.x = -1.4;
+  else if (/pan right/.test(movement)) camera.position.x = 1.4;
+  if (/dutch|tilt/.test(movement)) camera.rotation.z = /left/.test(movement) ? 0.08 : -0.08;
+  else camera.rotation.z = 0;
+  orbit.target.set(0, /close.?up/.test(size) ? 1.65 : 1.35, 0);
+  orbit.update();
+}
+
 function applyAICommand(command) {
   if (!command || typeof command !== "object") return;
   const motions = new Set(["idle", "walk", "wave", "dance", "run", "jump", "attack", "fly", "cast", "hit"]);
   const expressions = new Set(["neutral", "happy", "sad", "angry", "surprised"]);
   const environments = new Set(["night", "sunset", "studio"]);
-  if (motions.has(command.motion)) applyMotion(command.motion);
+  const performancePlan = command.performance && typeof command.performance === "object" ? command.performance : null;
+  const inferredMotion = performancePlan ? inferEngineMotion(performancePlan) : command.motion;
+  if (motions.has(inferredMotion)) applyMotion(inferredMotion);
   if (expressions.has(command.expression)) applyExpression(command.expression);
+  if (performancePlan) {
+    const intensity = Number(performancePlan.action_beats?.[0]?.intensity);
+    aiMotionIntensity = Number.isFinite(intensity) ? Math.max(0.2, Math.min(1, intensity)) : 0.75;
+    aiMotionSpeed = /slow|careful|hesitant|gradual/i.test(performancePlan.primary_action || "") ? 0.72
+      : /fast|rapid|swift|sudden|quick/i.test(performancePlan.primary_action || "") ? 1.35 : 1;
+    const face = String(performancePlan.facial_acting || "").toLowerCase();
+    if (/angry|furious|rage|කෝප/.test(face)) applyExpression("angry");
+    else if (/sad|fearful|worried|දුක|බිය/.test(face)) applyExpression("sad");
+    else if (/surpris|shock|wide eyes|පුදුම/.test(face)) applyExpression("surprised");
+    else if (/smile|happy|joy|සතුට/.test(face)) applyExpression("happy");
+  }
+  if (command.camera_direction) applyAICamera(command.camera_direction);
   if (environments.has(command.environment)) {
     $("backgroundSelect").value = command.environment;
     setEnvironment(command.environment);
