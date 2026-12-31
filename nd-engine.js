@@ -471,12 +471,26 @@ function setEnvironment(mode) {
   floor.material.color.setHex(colorset.floor);
 }
 
+let outputConfig = { resolution: "720p", aspectRatio: "16:9" };
+
+function outputDimensions() {
+  const base = outputConfig.resolution === "480p" ? 480 : 720;
+  if (outputConfig.aspectRatio === "9:16") return { width: base, height: Math.round(base * 16 / 9) };
+  if (outputConfig.aspectRatio === "1:1") return { width: base, height: base };
+  return { width: Math.round(base * 16 / 9), height: base };
+}
+
+function configureOutput(resolution, aspectRatio) {
+  outputConfig.resolution = resolution === "480p" ? "480p" : "720p";
+  outputConfig.aspectRatio = ["16:9", "9:16", "1:1"].includes(aspectRatio) ? aspectRatio : "16:9";
+  resizeRenderer();
+}
+
 function resizeRenderer() {
   if (!renderer || !camera) return;
-  const width = Math.max(1, viewport.clientWidth);
-  const height = Math.max(1, viewport.clientHeight);
-  renderer.setSize(width, height, false);
-  camera.aspect = width / height;
+  const dimensions = outputDimensions();
+  renderer.setSize(dimensions.width, dimensions.height, false);
+  camera.aspect = dimensions.width / dimensions.height;
   camera.updateProjectionMatrix();
 }
 
@@ -512,7 +526,7 @@ function initScene() {
   camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
   camera.position.set(0, 2.7, 7.6);
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+  renderer.setPixelRatio(1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
@@ -737,7 +751,7 @@ function startRecording() {
     const mimeType = preferred.find((type) => MediaRecorder.isTypeSupported(type));
     recorderChunks = [];
     recorder = mimeType
-      ? new MediaRecorder(recordStream, { mimeType, videoBitsPerSecond: 2600000 })
+      ? new MediaRecorder(recordStream, { mimeType, videoBitsPerSecond: outputConfig.resolution === "480p" ? 2600000 : 5200000 })
       : new MediaRecorder(recordStream);
     recorder.ondataavailable = (event) => {
       if (event.data && event.data.size) recorderChunks.push(event.data);
@@ -1143,7 +1157,9 @@ window.addEventListener("message", (event) => {
   if (event.origin !== location.origin || event.source !== window.parent) return;
   const message = event.data;
   if (!message || typeof message !== "object") return;
-  if (message.type === "nd-engine:apply") {
+  if (message.type === "nd-engine:configure-output") {
+    configureOutput(message.resolution, message.aspect_ratio);
+  } else if (message.type === "nd-engine:apply") {
     applyAICommand(message.command);
     window.parent.postMessage({ type: "nd-engine:applied", requestId: message.requestId || null }, location.origin);
   } else if (message.type === "nd-engine:record-start") {
