@@ -680,8 +680,15 @@ function previewShotInExistingEngine(shot) {
     status($("planStatus"), "ND ENGINE 3D runtime එක තවම සූදානම් නැහැ.", "error");
     return;
   }
-  const description = [shot.action, shot.visual_prompt, shot.camera, shot.emotion].filter(Boolean).join(" ").toLowerCase();
-  let motion = ["idle", "walk", "wave", "dance", "run", "jump", "attack", "fly", "cast", "hit"].includes(shot.engine_motion) ? shot.engine_motion : "idle";
+  const performance = shot.performance || {};
+  const description = [
+    shot.action, shot.visual_prompt, shot.camera, shot.emotion,
+    performance.primary_action, performance.preparation, performance.body_language,
+    performance.facial_acting, performance.gaze_target, performance.interaction,
+    performance.recovery, ...(performance.action_beats || []).flatMap(beat => [beat.action, beat.body_pose, beat.gesture])
+  ].filter(Boolean).join(" ").toLowerCase();
+  const motionHints = ["idle", "walk", "wave", "dance", "run", "jump", "attack", "fly", "cast", "hit"];
+  let motion = motionHints.includes(shot.engine_motion) ? shot.engine_motion : "idle";
   if (!shot.engine_motion) {
     if (/fly|soar|පියාඹ|පියාසර/.test(description)) motion = "fly";
     else if (/jump|leap|පනි|පැන/.test(description)) motion = "jump";
@@ -698,10 +705,39 @@ function previewShotInExistingEngine(shot) {
   else if (/sad|cry|sorrow|දුක/.test(description)) expression = "sad";
   else if (/angry|rage|furious|කෝප/.test(description)) expression = "angry";
   else if (/surpris|shock|astonish|පුදුම/.test(description)) expression = "surprised";
+  const cameraDirection = shot.camera_direction || {};
+  const atmosphere = shot.atmosphere || {};
   frame.contentWindow.postMessage({
     type: "nd-engine:apply",
     requestId: String(shot.id || shot.scene_title || Date.now()),
-    command: { motion, expression, environment: "night", dialogue: shot.dialogue || "" }
+    command: {
+      motion, expression,
+      environment: /sunset|dawn|golden hour/i.test(atmosphere.lighting + " " + atmosphere.environment) ? "sunset" : /studio|interior|bright/i.test(atmosphere.lighting + " " + atmosphere.environment) ? "studio" : "night",
+      dialogue: shot.dialogue || "",
+      performance: {
+        primary_action: performance.primary_action || shot.action || "",
+        preparation: performance.preparation || "",
+        action_beats: Array.isArray(performance.action_beats) ? performance.action_beats.slice(0, 5) : [],
+        body_language: performance.body_language || "",
+        facial_acting: performance.facial_acting || "",
+        gaze_target: performance.gaze_target || "",
+        movement_path: performance.movement_path || {},
+        interaction: performance.interaction || "",
+        recovery: performance.recovery || ""
+      },
+      camera_direction: {
+        shot_size: cameraDirection.shot_size || "medium shot",
+        angle: cameraDirection.angle || "eye level",
+        movement: cameraDirection.movement || shot.camera || "",
+        focus_target: cameraDirection.focus_target || "",
+        transition: cameraDirection.transition || "cut"
+      },
+      atmosphere: {
+        lighting: atmosphere.lighting || "",
+        visual_effects: Array.isArray(atmosphere.visual_effects) ? atmosphere.visual_effects : [],
+        sound_cues: Array.isArray(atmosphere.sound_cues) ? atmosphere.sound_cues : []
+      }
+    }
   }, location.origin);
   $("engineBridgeStatus").textContent = "ND AI scene instruction → existing Three.js engine: " + motion + " / " + expression;
   frame.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -713,7 +749,7 @@ window.addEventListener("message", (event) => {
     $("engineBridgeStatus").textContent = "පවතින ND ENGINE 3D runtime එක සාර්ථකව සම්බන්ධයි.";
   }
   if (event.data?.type === "nd-engine:applied") {
-    $("engineBridgeStatus").textContent = "ND AI animation command එක පවතින Engine එකට යොමු කළා.";
+    $("engineBridgeStatus").textContent = "ND AI විසින් තේරුම්ගත් scene performance එක පවතින Engine එකට යොමු කළා.";
   }
 });
 
