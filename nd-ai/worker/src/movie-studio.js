@@ -1,31 +1,75 @@
 const ELEVENLABS_BASE = "https://api.elevenlabs.io";
 const VIDEO_MODEL = "xai/grok-imagine-video";
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
-const ND_AUTH_SUPABASE_URL = "https://fajcgayhnbjdmvgohdsw.supabase.co";
-const ND_AUTH_SUPABASE_ANON_KEY = "sb_publishable_8lpxj-IpHiGB9jW30pQnxQ_ptWXFTn4";
+const GUEST_ROUTE_LIMITS = Object.freeze({
+  "/api/movie/enhance-prompt": { max: 3, windowMs: 60 * 60 * 1000 },
+  "/api/movie/plan": { max: 3, windowMs: 60 * 60 * 1000 },
+  "/api/movie/character-image": { max: 8, windowMs: 60 * 60 * 1000 },
+  "/api/movie/voices": { max: 30, windowMs: 60 * 60 * 1000 },
+  "/api/movie/tts": { max: 40, windowMs: 60 * 60 * 1000 },
+  "/api/movie/clip": { max: 3, windowMs: 60 * 60 * 1000 },
+  "/api/movie/lipsync": { max: 4, windowMs: 60 * 60 * 1000 },
+  "/api/movie/lipsync-status": { max: 60, windowMs: 60 * 60 * 1000 },
+  "/api/movie/media": { max: 10, windowMs: 60 * 60 * 1000 },
+  "__all__": { max: 120, windowMs: 60 * 60 * 1000 }
+});
+const guestRequestBuckets = new Map();
+let lastGuestBucketCleanup = 0;
 
-async function authorizeMovieRequest(request) {
-  const authorization = request.headers.get("authorization") || "";
-  const match = authorization.match(/^Bearer\s+(.+)$/i);
-  if (!match) return { ok: false, status: 401, error: "Sign in to your ND AI account before using ND ENGINE." };
-  const token = match[1].trim();
-  if (!token || token.length > 8192) return { ok: false, status: 401, error: "Your ND AI sign-in session is invalid. Please sign in again." };
-  try {
-    const response = await fetch(ND_AUTH_SUPABASE_URL + "/auth/v1/user", {
-      headers: {
-        apikey: ND_AUTH_SUPABASE_ANON_KEY,
-        authorization: "Bearer " + token,
-        accept: "application/json"
-      }
-    });
-    if (!response.ok) return { ok: false, status: 401, error: "Your ND AI sign-in session expired. Please sign in again." };
-    const user = await response.json().catch(() => null);
-    if (!user?.id) return { ok: false, status: 401, error: "Could not verify your ND AI account. Please sign in again." };
-    return { ok: true, user_id: String(user.id) };
-  } catch (error) {
-    console.error("ND ENGINE auth verification failed:", String(error?.message || error).slice(0, 300));
-    return { ok: false, status: 503, error: "ND AI account verification is temporarily unavailable." };
+function isTrueFlag(value) {
+  return String(value || "").trim().toLowerCase() === "true";
+}
+
+function getMovieEngineAccess(env) {
+  return {
+    engineEnabled: isTrueFlag(env.ND_ENGINE_ENABLED),
+    guestEnabled: isTrueFlag(env.ND_ENGINE_GUEST_ENABLED)
+  };
+}
+
+function getMovieAllowedOrigins(env) {
+  const configured = typeof env.ND_ENGINE_ALLOWED_ORIGINS === "string"
+    ? env.ND_ENGINE_ALLOWED_ORIGINS.split(",").map(value => value.trim()).filter(Boolean)
+    : [];
+  return configured.length ? configured : ["https://auraecho360-del.github.io"];
+}
+
+function checkGuestBucket(ip, routeKey, rule, now) {
+  const key = ip + "|" + routeKey;
+  let bucket = guestRequestBuckets.get(key);
+  if (!bucket || bucket.resetAt <= now) bucket = { count: 0, resetAt: now + rule.windowMs };
+  if (bucket.count >= rule.max) {
+    return {
+      error: "ND ENGINE guest usage limit reached. Please try again later.",
+      retry_after_seconds: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))
+    };
   }
+  bucket.count += 1;
+  guestRequestBuckets.set(key, bucket);
+  return null;
+}
+
+function checkGuestRateLimit(ip, route) {
+  const now = Date.now();
+  const allLimit = checkGuestBucket(ip, "__all__", GUEST_ROUTE_LIMITS.__all__, now);
+  if (allLimit) return movieJson(allLimit, 429);
+
+  const routeKey = route.startsWith("/api/movie/lipsync/")
+    ? "/api/movie/lipsync-status"
+    : route;
+  const rule = GUEST_ROUTE_LIMITS[routeKey];
+  if (rule) {
+    const limited = checkGuestBucket(ip, routeKey, rule, now);
+    if (limited) return movieJson(limited, 429);
+  }
+
+  if (guestRequestBuckets.size > 2500 && now - lastGuestBucketCleanup > 60_000) {
+    lastGuestBucketCleanup = now;
+    for (const [key, bucket] of guestRequestBuckets) {
+      if (bucket.resetAt <= now) guestRequestBuckets.delete(key);
+    }
+  }
+  return null;
 }
 
 function movieJson(data, status = 200) {
@@ -56,14 +100,6 @@ function movieAudio(bytes, contentType = "audio/mpeg") {
 
 function getElevenKey(env) {
   return typeof env.ELEVENLABS_API_KEY === "string" ? env.ELEVENLABS_API_KEY.trim() : "";
-}
-
-function getMovieEngineAccess(env) {
-  const enabled = String(env.ND_ENGINE_ENABLED || "").trim().toLowerCase() === "true";
-  const allowedUserIds = typeof env.ND_ENGINE_ALLOWED_USER_IDS === "string"
-    ? env.ND_ENGINE_ALLOWED_USER_IDS.split(",").map(value => value.trim()).filter(Boolean)
-    : [];
-  return { enabled, allowedUserIds };
 }
 
 function extractModelText(result) {
@@ -579,7 +615,7 @@ async function handleMediaProxy(url) {
 
 export async function handleMovieStudioRequest(request, env, route, url) {
   const access = getMovieEngineAccess(env);
-  const enabled = access.enabled && access.allowedUserIds.length > 0;
+  const enabled = access.engineEnabled && access.guestEnabled;
 
   if (route === "/api/movie/status" && request.method === "GET") {
     return movieJson({
@@ -588,31 +624,36 @@ export async function handleMovieStudioRequest(request, env, route, url) {
       screenplay_ai: Boolean(env.AI),
       video_generation_model: VIDEO_MODEL,
       elevenlabs_configured: Boolean(getElevenKey(env)),
-      login_required: true,
+      login_required: false,
+      guest_access: enabled,
+      guest_access_enabled: access.guestEnabled,
       enabled,
-      routes: ["/api/movie/account-id", "/api/movie/enhance-prompt", "/api/movie/plan", "/api/movie/character-image", "/api/movie/voices", "/api/movie/tts", "/api/movie/clip", "/api/movie/lipsync"]
+      routes: ["/api/movie/enhance-prompt", "/api/movie/plan", "/api/movie/character-image", "/api/movie/voices", "/api/movie/tts", "/api/movie/clip", "/api/movie/lipsync"]
     });
   }
 
   if (!route.startsWith("/api/movie/")) return null;
-  const authorization = await authorizeMovieRequest(request);
-  if (!authorization.ok) return movieJson({ error: authorization.error }, authorization.status);
-
-  if (route === "/api/movie/account-id" && request.method === "GET") {
-    return movieJson({
-      ok: true,
-      user_id: authorization.user_id,
-      enabled,
-      allowed: enabled && access.allowedUserIds.includes(authorization.user_id)
-    });
+  if (route === "/api/movie/account-id") {
+    return movieJson({ error: "ND ENGINE no longer uses account login or account IDs." }, 410);
   }
 
   if (!enabled) {
-    return movieJson({ error: "ND ENGINE is safely locked. The account owner must enable it and add an approved ND AI account ID before generation." }, 503);
+    return movieJson({
+      error: "ND ENGINE guest mode is not enabled. The Worker owner must set ND_ENGINE_ENABLED=true and ND_ENGINE_GUEST_ENABLED=true."
+    }, 503);
   }
-  if (!access.allowedUserIds.includes(authorization.user_id)) {
-    return movieJson({ error: "This ND AI account is not on the ND ENGINE allowlist. Ask the account owner to review access." }, 403);
+
+  const origin = request.headers.get("origin") || "";
+  if (!origin || !getMovieAllowedOrigins(env).includes(origin)) {
+    return movieJson({ error: "This website is not allowed to use the ND ENGINE guest service." }, 403);
   }
+
+  const clientIp = request.headers.get("cf-connecting-ip") || "";
+  if (!clientIp) {
+    return movieJson({ error: "ND ENGINE could not identify this request for guest usage limits." }, 403);
+  }
+  const rateLimitResponse = checkGuestRateLimit(clientIp, route);
+  if (rateLimitResponse) return rateLimitResponse;
 
   if (route === "/api/movie/enhance-prompt" && request.method === "POST") return handleEnhancePrompt(request, env);
   if (route === "/api/movie/plan" && request.method === "POST") return handlePlan(request, env);
