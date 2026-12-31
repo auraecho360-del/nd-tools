@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -59,6 +60,7 @@ export class NDActorStage {
       actor.timers.forEach((timer) => clearTimeout(timer));
       if (actor.mixer) actor.mixer.stopAllAction();
       this.scene.remove(actor.root);
+      if (actor.objectUrl) URL.revokeObjectURL(actor.objectUrl);
       actor.root.traverse((node) => {
         if (node.geometry) node.geometry.dispose();
         if (node.material) {
@@ -92,8 +94,8 @@ export class NDActorStage {
       try {
         const gltf = await this.loader.loadAsync(objectUrl);
         const root = gltf.scene;
-        const box = new (await import("three")).Box3().setFromObject(root);
-        const size = box.getSize(new (await import("three")).Vector3());
+        const box = new THREE.Box3().setFromObject(root);
+        const size = box.getSize(new THREE.Vector3());
         const center = box.getCenter(new (await import("three")).Vector3());
         const largest = Math.max(size.x, size.y, size.z) || 1;
         const scale = 2.8 / largest;
@@ -104,7 +106,7 @@ export class NDActorStage {
         root.position.y -= fitted.min.y;
         root.position.x = (this.actors.size % 3 - 1) * 1.8;
         this.scene.add(root);
-        const mixer = gltf.animations?.length ? new (await import("three")).AnimationMixer(root) : null;
+        const mixer = gltf.animations?.length ? new THREE.AnimationMixer(root) : null;
         this.actors.set(id, {
           id, root, mixer, clips: gltf.animations || [], primary: false, timers: [],
           playingClip: false, fallbackMotion: "idle", phase: Math.random() * Math.PI * 2,
