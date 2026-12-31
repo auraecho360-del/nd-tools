@@ -6,7 +6,7 @@ const ND_AUTH_SUPABASE_ANON_KEY = "sb_publishable_8lpxj-IpHiGB9jW30pQnxQ_ptWXFTn
 
 async function authorizeMovieRequest(request) {
   const authorization = request.headers.get("authorization") || "";
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) return { ok: false, status: 401, error: "Sign in to your ND AI account before using ND ENGINE." };
   const token = match[1].trim();
   if (!token || token.length > 8192) return { ok: false, status: 401, error: "Your ND AI sign-in session is invalid. Please sign in again." };
