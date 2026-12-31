@@ -658,7 +658,7 @@ async function generateMovie() {
       throw new Error("Every movie character needs a rigged GLB model. The lead must be char-1.glb. Please load: " + [...needed, ...unrigged].join(", "));
     }
     loaded.filter((actor) => Number(actor.clips) < 1).forEach((actor) =>
-      logProgress(actor.id + ": embedded animation clips නැහැ; available procedural fallback motion භාවිතා වේ."));
+      logProgress(actor.id + ": no embedded animation clips; procedural fallback motion will be used.");
     logProgress("3D character models are ready. No hosted video-generation API is used.", "done");
 
     const audioByShot = new Map();
