@@ -4,8 +4,10 @@ on:
     paths:
       - "index.html"
       - "nd-engine.html"
-      - "nd-engine.css"
-      - "nd-engine.js"
+      - "nd-engine-movie.css"
+      - "nd-engine-movie.js"
+      - "nd-ai/worker/src/index.js"
+      - "nd-ai/worker/src/movie-studio.js"
       - "sitemap.xml"
       - ".github/workflows/validate-nd-engine.yml"
   workflow_dispatch:
@@ -25,26 +27,34 @@ jobs:
           node-version: "22"
       - name: Check JavaScript syntax
         run: |
-          cp nd-engine.js /tmp/nd-engine.mjs
-          node --check /tmp/nd-engine.mjs
-      - name: Verify homepage card and linked files
+          cp nd-engine-movie.js /tmp/nd-engine-movie.mjs
+          cp nd-ai/worker/src/index.js /tmp/nd-ai-worker.mjs
+          cp nd-ai/worker/src/movie-studio.js /tmp/movie-studio.mjs
+          node --check /tmp/nd-engine-movie.mjs
+          node --check /tmp/nd-ai-worker.mjs
+          node --check /tmp/movie-studio.mjs
+      - name: Verify homepage card and movie studio wiring
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync, existsSync } from "node:fs";
           const home = readFileSync("index.html", "utf8");
           const page = readFileSync("nd-engine.html", "utf8");
-          const script = readFileSync("nd-engine.js", "utf8");
+          const client = readFileSync("nd-engine-movie.js", "utf8");
+          const worker = readFileSync("nd-ai/worker/src/index.js", "utf8");
+          const movie = readFileSync("nd-ai/worker/src/movie-studio.js", "utf8");
+          const sitemap = readFileSync("sitemap.xml", "utf8");
           const checks = [
             ["homepage card", home.includes("ND ENGINE") && home.includes('href="nd-engine.html"')],
-            ["page stylesheet", page.includes('href="./nd-engine.css"') && existsSync("nd-engine.css")],
-            ["page script", page.includes('src="./nd-engine.js"') && existsSync("nd-engine.js")],
-            ["3D model loader", script.includes("GLTFLoader")],
-            ["audio lip sync", script.includes("getByteTimeDomainData")],
-            ["video recording", script.includes("MediaRecorder")],
-            ["sitemap entry", readFileSync("sitemap.xml", "utf8").includes("/nd-engine.html")]
+            ["movie studio stylesheet", page.includes("nd-engine-movie.css") && existsSync("nd-engine-movie.css")],
+            ["movie studio script", page.includes("nd-engine-movie.js") && existsSync("nd-engine-movie.js")],
+            ["worker module import", worker.includes('from "./movie-studio.js"') && existsSync("nd-ai/worker/src/movie-studio.js")],
+            ["storyboard route", movie.includes("/api/movie/plan") && client.includes("/api/movie/plan")],
+            ["ElevenLabs voice routes", movie.includes("/api/movie/voices") && movie.includes("/api/movie/tts")],
+            ["video generation route", movie.includes("/api/movie/clip") && movie.includes("xai/grok-imagine-video")],
+            ["lip-sync route", movie.includes("/api/movie/lipsync") && movie.includes("eleven_lipsync_v1")],
+            ["final video assembly", client.includes("concat-list.txt") && client.includes("nd-engine-final.mp4")],
+            ["sitemap entry", sitemap.includes("/nd-engine.html")]
           ];
-          for (const [name, ok] of checks) {
-            console.log((ok ? "PASS " : "FAIL ") + name);
-          }
+          for (const [name, ok] of checks) console.log((ok ? "PASS " : "FAIL ") + name);
           if (checks.some(([, ok]) => !ok)) process.exit(1);
           NODE
