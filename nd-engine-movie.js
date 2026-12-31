@@ -681,11 +681,19 @@ function previewShotInExistingEngine(shot) {
     return;
   }
   const description = [shot.action, shot.visual_prompt, shot.camera, shot.emotion].filter(Boolean).join(" ").toLowerCase();
-  let motion = "idle";
-  if (/walk|run|move|travel|approach|පිය|දුව|ගමන්/.test(description)) motion = "walk";
-  else if (/wave|greet|hello|hand|අත වන|ආචාර/.test(description)) motion = "wave";
-  else if (/dance|celebrat|නට|සතුට/.test(description)) motion = "dance";
-  let expression = "neutral";
+  let motion = ["idle", "walk", "wave", "dance", "run", "jump", "attack", "fly", "cast", "hit"].includes(shot.engine_motion) ? shot.engine_motion : "idle";
+  if (!shot.engine_motion) {
+    if (/fly|soar|පියාඹ|පියාසර/.test(description)) motion = "fly";
+    else if (/jump|leap|පනි|පැන/.test(description)) motion = "jump";
+    else if (/attack|strike|fight|සටන්|පහර/.test(description)) motion = "attack";
+    else if (/run|chase|දුව/.test(description)) motion = "run";
+    else if (/walk|move|travel|approach|ගමන්/.test(description)) motion = "walk";
+    else if (/cast|magic|energy|spell|ශක්ති|මන්ත්‍ර/.test(description)) motion = "cast";
+    else if (/hit|impact|stumble|පහර වැදී/.test(description)) motion = "hit";
+    else if (/wave|greet|hello|hand|අත වන|ආචාර/.test(description)) motion = "wave";
+    else if (/dance|celebrat|නට|සතුට/.test(description)) motion = "dance";
+  }
+  let expression = ["neutral", "happy", "sad", "angry", "surprised"].includes(shot.engine_expression) ? shot.engine_expression : "neutral";
   if (/happy|joy|smile|සතුට|හිනා/.test(description)) expression = "happy";
   else if (/sad|cry|sorrow|දුක/.test(description)) expression = "sad";
   else if (/angry|rage|furious|කෝප/.test(description)) expression = "angry";
