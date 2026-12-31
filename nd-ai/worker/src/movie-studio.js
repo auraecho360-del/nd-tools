@@ -111,12 +111,11 @@ async function handlePlan(request, env) {
     if (!Array.isArray(plan.characters) || !Array.isArray(plan.shots) || !plan.characters.length || !plan.shots.length) {
       throw new Error("The movie plan is missing characters or shots.");
     }
-    const characterIds = new Set(plan.characters.map(c => String(c.id || "")).filter(Boolean));
     if (plan.characters.length > 8 || plan.shots.length > 80) throw new Error("The movie plan is too large. Please try a shorter or simpler story.");
     const characterIdsSet = new Set(plan.characters.map(character => String(character.id || "")).filter(Boolean));
     const shots = plan.shots.map((shot, index) => {
       const speakerId = shot.speaker_id == null ? null : String(shot.speaker_id);
-      if (speakerId && !characterIds.has(speakerId)) throw new Error("A shot refers to an unknown character.");
+      if (speakerId && !characterIdsSet.has(speakerId)) throw new Error("A shot refers to an unknown character.");
       const seconds = Math.max(5, Math.min(15, Math.round(Number(shot.seconds) || 10)));
       const dialogue = typeof shot.dialogue === "string" && shot.dialogue.trim() ? shot.dialogue.trim() : null;
       if (dialogue && !speakerId) throw new Error("A dialogue shot is missing its speaker.");
