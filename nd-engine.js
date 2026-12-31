@@ -602,7 +602,7 @@ async function loadModel(file) {
     console.error("ND ENGINE model load failed:", error);
     modelInfoNode.textContent = "Could not load this model";
     setStatus("Model load failed");
-    window.alert("මෙම 3D ගොනුව විවෘත කළ නොහැක. හැකි නම් self-contained .GLB ගොනුවක් භාවිත කරන්න.");
+    window.alert("This 3D file could not be opened. Please use a self-contained .GLB file if possible.");
   }
 }
 
@@ -610,7 +610,7 @@ function populateVoices() {
   const select = $("voiceSelect");
   if (!("speechSynthesis" in window)) {
     select.innerHTML = '<option value="">Speech synthesis unavailable</option>';
-    $("voiceStatus").textContent = "මෙම browser එකේ Text-to-Speech පහසුකම නොමැත. හඬ ගොනුවක් upload කරන්න.";
+    $("voiceStatus").textContent = "Text-to-speech is not available in this browser. Upload an audio file instead.";
     return;
   }
   const voices = window.speechSynthesis.getVoices();
@@ -633,18 +633,18 @@ function populateVoices() {
     select.value = sinhalaVoices[0].name;
     $("voiceStatus").textContent = sinhalaVoices.length + " Sinhala voice(s) available on this device.";
   } else {
-    $("voiceStatus").textContent = "මෙම උපාංගයේ සිංහල හඬක් හමු නොවීය. සිංහල දෙබස් සඳහා හඬ ගොනුවක් upload කිරීම වඩාත් සුදුසුයි.";
+    $("voiceStatus").textContent = "No suitable device voice was found. Upload an audio file for dialogue playback.";
   }
 }
 
 function speakSinhala() {
   const text = $("dialogueText").value.trim();
   if (!text) {
-    $("voiceStatus").textContent = "පළමුව සිංහල දෙබසක් ලියන්න.";
+    $("voiceStatus").textContent = "Enter dialogue text first.";
     return;
   }
   if (!("speechSynthesis" in window)) {
-    $("voiceStatus").textContent = "මෙම browser එකේ හඬ නිර්මාණ පහසුකම නොමැත.";
+    $("voiceStatus").textContent = "Voice generation is not available in this browser.";
     return;
   }
   const voices = window.speechSynthesis.getVoices();
@@ -653,7 +653,7 @@ function speakSinhala() {
     ? chosen
     : voices.find((voice) => /^si([_-]|$)/i.test(voice.lang));
   if (!sinhala) {
-    $("voiceStatus").textContent = "මෙම browser/device එකේ සිංහල TTS හඬක් නැහැ. සිංහල audio ගොනුවක් upload කරන්න.";
+    $("voiceStatus").textContent = "No compatible text-to-speech voice was found. Upload an audio file instead.";
     return;
   }
   window.speechSynthesis.cancel();
@@ -665,16 +665,16 @@ function speakSinhala() {
   utterance.onstart = () => {
     speechActive = true;
     speechPulseUntil = performance.now() + 120;
-    $("voiceStatus").textContent = "සිංහල හඬ වාදනය වෙමින් පවතී…";
+    $("voiceStatus").textContent = "Playing voice preview…";
   };
   utterance.onboundary = () => { speechPulseUntil = performance.now() + 150; };
   utterance.onend = () => {
     speechActive = false;
-    $("voiceStatus").textContent = "හඬ පෙරදසුන අවසන්.";
+    $("voiceStatus").textContent = "Voice preview finished.";
   };
   utterance.onerror = () => {
     speechActive = false;
-    $("voiceStatus").textContent = "හඬ වාදනය කළ නොහැකි විය. Audio ගොනුවක් upload කරන්න.";
+    $("voiceStatus").textContent = "Could not play the voice. Upload an audio file instead.";
   };
   window.speechSynthesis.speak(utterance);
 }
