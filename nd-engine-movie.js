@@ -60,7 +60,6 @@ async function checkServices() {
       $("serviceStatus").textContent = "ElevenLabs හඬ සේවාව සම්බන්ධ කර නැහැ";
       $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#ffb36b";
       status($("planStatus"), "හඬ සේවාව සකස් කිරීමට nd-tools2 Worker එකට ELEVENLABS_API_KEY secret එක එක් කළ යුතුයි.", "error");
-      $("createPlanBtn").disabled = !data.screenplay_ai;
       return;
     }
     $("serviceStatus").textContent = "AI සහ ElevenLabs සම්බන්ධයි";
@@ -194,7 +193,7 @@ function renderPlan(plan) {
     "දර්ශන කාලය: " + allSeconds + " තත්පර. වීඩියෝ ඇස්තමේන්තුව: ඇ.ඩො. " + videoCost.toFixed(2) +
     " පමණ; Lip Sync: ඇ.ඩො. " + lipsyncCost.toFixed(2) +
     " පමණ. එකතුව: ඇ.ඩො. " + (videoCost + lipsyncCost).toFixed(2) +
-    " පමණ. හඬ සහ චරිත රූප ගාස්තු මෙයට ඇතුළත් නැහැ.";
+    " පමණ. ND AI කතා සැලසුම් කිරීම, චරිත රූප සහ ElevenLabs හඬ ගාස්තු මෙයට ඇතුළත් නැහැ.";
   $("paidConsent").checked = false;
   updateGenerateButton();
   reveal("planPanel");
@@ -203,6 +202,10 @@ function renderPlan(plan) {
 
 async function createStoryPlan() {
   const prompt = $("moviePrompt").value.trim();
+  if (!$("planConsent").checked) {
+    status($("planStatus"), "කතාව සැලසුම් කිරීමට පෙර ගිණුමේ හිමිකරුගේ/දෙමාපියන්ගේ අවසරය තහවුරු කරන්න.", "error");
+    return;
+  }
   if (!prompt) {
     status($("planStatus"), "පළමුව චිත්‍රපට අදහස ලියන්න.", "error");
     return;
@@ -220,7 +223,7 @@ async function createStoryPlan() {
   } catch (error) {
     status($("planStatus"), error.message, "error");
   } finally {
-    $("createPlanBtn").disabled = false;
+    $("createPlanBtn").disabled = !$("planConsent").checked;
   }
 }
 
@@ -486,7 +489,7 @@ async function generateMovie() {
   } finally {
     state.isGenerating = false;
     $("generateMovieBtn").disabled = false;
-    $("createPlanBtn").disabled = false;
+    $("createPlanBtn").disabled = !$("planConsent").checked;
   }
 }
 
@@ -506,6 +509,9 @@ function resetStudio() {
 }
 
 function bindEvents() {
+  $("planConsent").addEventListener("change", () => {
+    $("createPlanBtn").disabled = !$("planConsent").checked || state.isGenerating;
+  });
   $("createPlanBtn").addEventListener("click", createStoryPlan);
   $("generateMovieBtn").addEventListener("click", generateMovie);
   $("paidConsent").addEventListener("change", updateGenerateButton);
