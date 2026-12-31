@@ -23,7 +23,7 @@
 <script>
 "use strict";
 // Replace YOUR-SUBDOMAIN with the exact workers.dev subdomain shown in Cloudflare.
-const WORKER_URL="https://ndfx-backend.YOUR-SUBDOMAIN.workers.dev/";
+const WORKER_URL="https://ndfx-ai.auraecho360.workers.dev/";
 let userSessionId=localStorage.getItem("ndfx_session_id");
 if(!userSessionId){userSessionId="user_"+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2));localStorage.setItem("ndfx_session_id",userSessionId)}
 let chats=[];try{chats=JSON.parse(localStorage.getItem("ndfx_chats")||"[]")}catch(e){chats=[]}if(!Array.isArray(chats))chats=[];
