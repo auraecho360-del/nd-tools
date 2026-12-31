@@ -75,40 +75,28 @@ async function checkServices() {
     const data = await api("/api/movie/status");
     if (!data.enabled || !data.guest_access) {
       state.servicesReady = false;
-      $("serviceStatus").textContent = "Login නැතුව භාවිතය සක්‍රීය කර නැහැ";
+      $("serviceStatus").textContent = "Guest Mode සක්‍රීය නැහැ";
       $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#ffb36b";
-      status($("planStatus"), "ND ENGINE එකට Login අවශ්‍ය නැහැ. Worker හිමිකරු ND_ENGINE_ENABLED=true සහ ND_ENGINE_GUEST_ENABLED=true සක්‍රීය කළ පසු Guest Mode භාවිත කළ හැකියි. ආරක්ෂාව සඳහා අවසර ලත් Website Origin එක සහ පැයක භාවිත සීමාද පරීක්ෂා කරනවා.", "error");
+      status($("planStatus"), "ND ENGINE Login අවශ්‍ය නොවේ. Worker Guest Mode සක්‍රීය කළ යුතුයි.", "error");
       updatePlanButton();
       return;
     }
-    if (!data.screenplay_ai) {
-      state.servicesReady = false;
-      $("serviceStatus").textContent = "ND AI Story සේවාව සකස් කර නැහැ";
-      $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#ffb36b";
-      status($("planStatus"), "Cloudflare Worker හි AI binding එක සකස් කර නැහැ.", "error");
-      updatePlanButton();
-      return;
+    if (!data.screenplay_ai) throw new Error("Cloudflare Worker හි ND AI model binding එක සකස් කර නැහැ.");
+    state.voices = [];
+    if (data.elevenlabs_configured) {
+      try {
+        const voiceData = await api("/api/movie/voices");
+        state.voices = Array.isArray(voiceData.voices) ? voiceData.voices : [];
+      } catch (voiceError) {
+        console.warn("Optional ElevenLabs voices unavailable:", voiceError);
+      }
     }
-    if (!data.elevenlabs_configured) {
-      state.servicesReady = false;
-      $("serviceStatus").textContent = "ElevenLabs හඬ සේවාව සකස් කර නැහැ";
-      $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#ffb36b";
-      status($("planStatus"), "Sinhala character voices භාවිත කිරීමට Worker හි ELEVENLABS_API_KEY secret එක අවශ්‍යයි. API key එක chat එකට හෝ website code එකට දාන්න එපා.", "error");
-      updatePlanButton();
-      return;
-    }
-    const voiceData = await api("/api/movie/voices");
-    state.voices = Array.isArray(voiceData.voices) ? voiceData.voices : [];
-    state.servicesReady = state.voices.length > 0;
-    if (!state.servicesReady) {
-      $("serviceStatus").textContent = "ElevenLabs හඬ ලැයිස්තුව හිස්";
-      $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#ffb36b";
-      status($("planStatus"), "ElevenLabs ගිණුමේ භාවිත කළ හැකි හඬක් හමු වුණේ නැහැ.", "error");
-      updatePlanButton();
-      return;
-    }
-    $("serviceStatus").textContent = "ND ENGINE Guest Mode · Login අවශ්‍ය නැහැ";
+    state.servicesReady = true;
+    $("serviceStatus").textContent = "ND ENGINE Guest Mode · Account Login අවශ්‍ය නැහැ";
     $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#71efc3";
+    status($("planStatus"), state.voices.length
+      ? "Story planning සූදානම්. Voice generation optional; voice නොමැතිවද 3D movie render කළ හැකියි."
+      : "Story planning සූදානම්. External voice service නොමැතිව silent 3D movie render කළ හැකියි.");
     updatePlanButton();
   } catch (error) {
     state.servicesReady = false;
@@ -145,22 +133,9 @@ function createVoiceSelect(character, index) {
 }
 
 function updateGenerateButton() {
-  if (!state.plan) {
-    $("generateMovieBtn").disabled = true;
-    return;
-  }
-  const assigned = state.plan.characters.map(character => state.voiceAssignments.get(character.id)).filter(Boolean);
-  const enoughDistinctVoices = state.voices.length >= state.plan.characters.length &&
-    assigned.length === state.plan.characters.length &&
-    new Set(assigned).size === state.plan.characters.length;
-  $("generateMovieBtn").disabled = !enoughDistinctVoices || !$("paidConsent").checked || state.isGenerating;
-  if (!enoughDistinctVoices) {
-    status($("generationStatus"), "සෑම චරිතයකටම වෙනස් හඬක් තෝරන්න. ලබාගත හැකි හඬ ගණන: " + state.voices.length, "error");
-  } else if ($("paidConsent").checked) {
-    status($("generationStatus"), "සියලු චරිතවලට වෙන වෙනම හඬ තෝරා ඇත.", "good");
-  } else {
-    status($("generationStatus"), "චිත්‍රපටය ආරම්භ කිරීමට පෙර අවසරය තහවුරු කරන්න.");
-  }
+  $("generateMovieBtn").disabled = !state.plan || state.isGenerating;
+  if (!state.plan) status($("generationStatus"), "පළමුව චිත්‍රපට සැලැස්ම සකස් කරන්න.");
+  else status($("generationStatus"), "Login හෝ paid video API අවශ්‍ය නැහැ. Voice optional; 3D movie එක ND ENGINE එකෙන් render වේ.", "good");
 }
 
 function renderPlan(plan) {
@@ -248,7 +223,6 @@ function renderPlan(plan) {
     " පමණ; Lip Sync: ඇ.ඩො. " + lipsyncCost.toFixed(2) +
     " පමණ. එකතුව: ඇ.ඩො. " + (videoCost + lipsyncCost).toFixed(2) +
     " පමණ. ND AI කතා සැලසුම් කිරීම, චරිත රූප සහ ElevenLabs හඬ ගාස්තු මෙයට ඇතුළත් නැහැ.";
-  $("paidConsent").checked = false;
   updateGenerateButton();
   reveal("planPanel");
   $("planPanel").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -639,16 +613,6 @@ async function convertEngineCaptureToMp4(webmBlob) {
 
 async function generateMovie() {
   if (state.isGenerating || !state.plan) return;
-  if (!$("paidConsent").checked) {
-    status($("generationStatus"), "ඉදිරියට යාමට පෙර ගිණුම් හිමිකරුගේ/දෙමාපියන්ගේ අවසරය තහවුරු කරන්න.", "error");
-    return;
-  }
-  for (const character of state.plan.characters) {
-    if (!state.voiceAssignments.get(character.id)) {
-      status($("generationStatus"), character.name + " සඳහා වෙනම හඬක් තෝරන්න.", "error");
-      return;
-    }
-  }
   state.isGenerating = true;
   $("generateMovieBtn").disabled = true;
   $("createPlanBtn").disabled = true;
@@ -662,8 +626,7 @@ async function generateMovie() {
     await waitForEngineReady();
     const loaded = Array.isArray(state.engineActors) ? state.engineActors : [];
     const primary = loaded.find((actor) => actor.primary);
-    const extras = loaded.filter((actor) => !actor.primary);
-    const extrasById = new Map(extras.map((actor) => [actor.id, actor]));
+    const extrasById = new Map(loaded.filter((actor) => !actor.primary).map((actor) => [actor.id, actor]));
     const missing = state.plan.characters.slice(1).filter((character) => !extrasById.has(character.id));
     const unrigged = [];
     if (primary && Number(primary.bones) < 1) unrigged.push("char-1.glb (rig skeleton missing)");
@@ -673,31 +636,30 @@ async function generateMovie() {
     }
     if (!primary || primary.id !== "char-1" || missing.length || unrigged.length) {
       const needed = missing.map((character) => character.id + ".glb");
-      const problems = [...needed, ...unrigged];
-      throw new Error("True 3D render එකට rigged GLB character models අවශ්‍යයි. Lead එක char-1.glb විය යුතුයි. Load/replace කරන්න: " + (problems.length ? problems.join(", ") : "char-1.glb") + ".");
+      throw new Error("3D Movie render එකට සෑම චරිතයකටම rigged GLB model අවශ්‍යයි. Lead එක char-1.glb විය යුතුයි. Load කරන්න: " + [...needed, ...unrigged].join(", "));
     }
-    const noClipActors = loaded.filter((actor) => actor.primary || state.plan.characters.some((character) => character.id === actor.id))
-      .filter((actor) => Number(actor.clips) < 1);
-    noClipActors.forEach((actor) => logProgress(actor.id + ": embedded animation clips නැහැ; available procedural fallback motion භාවිතා වේ."));
-
-    await generateCharacterReferenceImages();
-    logProgress("චරිත සඳහා visual reference images සූදානම්. ඒවා rigged 3D model වෙනුවට භාවිත නොකරයි.", "done");
+    loaded.filter((actor) => Number(actor.clips) < 1).forEach((actor) =>
+      logProgress(actor.id + ": embedded animation clips නැහැ; available procedural fallback motion භාවිතා වේ."));
+    logProgress("3D Character Models සූදානම්. Portrait generation හෝ paid video API භාවිත නොකරයි.", "done");
 
     const audioByShot = new Map();
-    const spokenShots = state.plan.shots.filter((shot) => shot.speaker_id && shot.dialogue);
+    const spokenShots = state.plan.shots.filter((shot) => shot.speaker_id && shot.dialogue && state.voiceAssignments.get(shot.speaker_id));
     for (let index = 0; index < spokenShots.length; index += 1) {
       const shot = spokenShots[index];
-      setProgress(12 + ((index + 1) / Math.max(1, spokenShots.length)) * 20, "සිංහල character voice " + (index + 1) + "/" + spokenShots.length + " සකස් කරමින්…");
-      logProgress("වෙනම character voice: " + shot.scene_title);
-      audioByShot.set(shot.id, await generateVoiceForShot(shot));
+      setProgress(8 + ((index + 1) / Math.max(1, spokenShots.length)) * 22, "විකල්ප character voice " + (index + 1) + "/" + spokenShots.length + " සකස් කරමින්…");
+      try {
+        audioByShot.set(shot.id, await generateVoiceForShot(shot));
+        logProgress(shot.scene_title + ": optional voice audio සූදානම්.", "done");
+      } catch (voiceError) {
+        logProgress(shot.scene_title + ": voice service නොලැබුණි; මේ shot එක silent ලෙස render කරයි.");
+      }
     }
-
     const commands = state.plan.shots.map((shot) => buildEngineShotCommand(shot, audioByShot.get(shot.id) || null));
-    logProgress("සියලුම shots එකම ND ENGINE 3D stage එකට අනුපිළිවෙළින් යොමු කරමින්…", "done");
-    setProgress(35, "පවතින Three.js Engine එකෙන් සජීවී චිත්‍රපටය render කරමින්…");
+    logProgress("සියලු shots පවතින ND ENGINE 3D timeline එකට යොමු කරමින්…", "done");
+    setProgress(35, "Three.js ND ENGINE එකෙන් movie render කරමින්…");
     const webmBlob = await renderWithExistingEngine(commands);
-    logProgress("ND ENGINE එකේ සම්පූර්ණ scene timeline recording එක ලැබුණා.", "done");
-    setProgress(82, "අවසාන MP4 ගොනුව සකස් කරමින්…");
+    logProgress("ND ENGINE timeline recording එක ලැබුණා.", "done");
+    setProgress(82, "MP4 ගොනුව සකස් කරමින්…");
     const finalBlob = await convertEngineCaptureToMp4(webmBlob);
     if (state.finalUrl) URL.revokeObjectURL(state.finalUrl);
     state.finalUrl = URL.createObjectURL(finalBlob);
@@ -707,8 +669,8 @@ async function generateMovie() {
     setProgress(100, "චිත්‍රපටය සූදානම්!");
     reveal("outputPanel");
     $("outputPanel").scrollIntoView({ behavior: "smooth", block: "start" });
-    logProgress("පවතින ND ENGINE animation code එකෙන් MP4 render කළා.", "done");
-    status($("generationStatus"), "ND ENGINE චිත්‍රපටය සාර්ථකව සකස් කළා.", "good");
+    logProgress("පවතින ND ENGINE animation runtime එකෙන් MP4 render කළා.", "done");
+    status($("generationStatus"), "ND ENGINE movie render සාර්ථකයි.", "good");
   } catch (error) {
     console.error("ND ENGINE movie generation failed:", error);
     if (state.pendingEngineRender) state.pendingEngineRender.reject(error);
@@ -842,7 +804,6 @@ function bindEvents() {
   $("planConsent").addEventListener("change", updatePlanButton);
   $("createPlanBtn").addEventListener("click", createStoryPlan);
   $("generateMovieBtn").addEventListener("click", generateMovie);
-  $("paidConsent").addEventListener("change", updateGenerateButton);
   $("newMovieBtn").addEventListener("click", resetStudio);
   $("resolutionSelect").addEventListener("change", () => {
     if (state.plan) renderPlan(state.plan);
