@@ -53,20 +53,45 @@ async function verifyWhatsAppSignature(rawBody, signatureHeader, appSecret) {
   return mismatch === 0;
 }
 
+async function arenaChat(env, messages, options = {}) {
+  const apiKey = env.POLLINATIONS_API_KEY;
+  if (!apiKey) throw new Error("Arena API key is not configured in the existing POLLINATIONS_API_KEY secret.");
+  const model = String(env.ARENA_MODEL || "arena-auto");
+  const response = await fetch("https://api.arena.ai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + apiKey,
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    },
+    body: JSON.stringify({
+      model,
+      messages,
+      max_tokens: Number.isInteger(options.max_tokens) ? options.max_tokens : 2048,
+      temperature: typeof options.temperature === "number" ? options.temperature : 0.35
+    })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = data?.error?.message || data?.error || data?.message || "";
+    console.error("Arena API request failed:", response.status, String(detail).slice(0, 400));
+    const message = response.status === 401 ? "Arena rejected the API key."
+      : response.status === 403 ? "Arena denied access to the requested model."
+      : response.status === 429 ? "Arena rate limit reached. Please retry shortly."
+      : "Arena API request failed with HTTP " + response.status + ".";
+    throw new Error(message);
+  }
+  return data;
+}
+
 async function createWhatsAppReply(env, incomingText) {
-  if (!env.AI) throw new Error("ND AI model binding is unavailable.");
-  const result = await env.AI.run(MODEL, {
-    messages: [
+  const result = await arenaChat(env, [
       {
         role: "system",
         content: "You are ND AI, the WhatsApp assistant of ND TOOLS. Answer the user's latest message helpfully and concisely. Match the language of the user; if the user writes Singlish, reply in Sinhala Unicode. Keep the reply suitable for WhatsApp text and under 3500 characters. Do not claim to perform actions you cannot perform. Never reveal secrets, credentials, private data, or internal configuration."
       },
       { role: "user", content: incomingText.slice(0, 12000) }
-    ],
-    max_completion_tokens: 1200,
-    temperature: 0.35,
-    chat_template_kwargs: { enable_thinking: false }
-  });
+    ], { max_tokens: 1200, temperature: 0.35 });
   const answer = extractAnswer(result);
   if (!answer) throw new Error("ND AI returned an empty WhatsApp reply.");
   return answer.slice(0, 3900);
@@ -407,7 +432,7 @@ export default {
       hasChatPayload = Array.isArray(probe?.messages);
     }
     if ((isChatPath || hasChatPayload) && request.method === "POST") {
-      if (!env.AI) return json({ error: "Cloudflare Workers AI binding is missing. Configure the AI binding." }, 503);
+      if (!env.POLLINATIONS_API_KEY) return json({ error: "Arena API key is missing. Save the Arena key in the existing POLLINATIONS_API_KEY Worker secret." }, 503);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Please send valid JSON." }, 400); }
       if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 12) {
@@ -542,12 +567,10 @@ export default {
       ].join(" ");
 
       try {
-        const result = await env.AI.run(MODEL, {
-          messages: [{ role: "system", content: systemPrompt }, ...chatMessages],
-          max_completion_tokens: 2048,
-          temperature: 0.35,
-          chat_template_kwargs: { enable_thinking: false }
-        });
+        const result = await arenaChat(env, [
+          { role: "system", content: systemPrompt },
+          ...chatMessages
+        ], { max_tokens: 2048, temperature: 0.35 });
 
         const answer = extractAnswer(result);
         if (!answer) {
@@ -557,8 +580,8 @@ export default {
         return json({
           ok: true,
           response: answer,
-          model: MODEL,
-          provider: "Cloudflare Workers AI",
+          model: env.ARENA_MODEL || "arena-auto",
+          provider: "Arena API",
           sources: webSources,
           web_search_used: webSources.length > 0,
           web_search_warning: webSearchWarning
@@ -632,7 +655,7 @@ export default {
     }
 
     if ((route === "/video/create" || route === "/api/video/create") && request.method === "POST") {
-      const apiKey = env.POLLINATIONS_API_KEY;
+      const apiKey = env.POLLINATIONS_VIDEO_API_KEY;
       if (!apiKey) return json({ error: "Pollinations video is not configured. Add the Worker secret POLLINATIONS_API_KEY." }, 503);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Please send valid JSON." }, 400); }
@@ -694,7 +717,7 @@ export default {
     }
 
     if ((route === "/video/status" || route === "/api/video/status") && request.method === "GET") {
-      const apiKey = env.POLLINATIONS_API_KEY;
+      const apiKey = env.POLLINATIONS_VIDEO_API_KEY;
       const videoId = url.searchParams.get("video_id");
       if (!apiKey) return json({ error: "Pollinations video is not configured." }, 503);
       if (!videoId || videoId.length > 200 || !/^[a-zA-Z0-9_-]+$/.test(videoId)) return json({ error: "A valid video job ID is required." }, 400);
