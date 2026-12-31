@@ -236,6 +236,10 @@ function setModel(root, name, clips = [], actorId = "primary") {
   if (actorStage) {
     actorStage.clearExtras();
     actorStage.setPrimary(activeRoot, mixer, clips, actorId);
+    if (window.parent !== window) window.parent.postMessage({
+      type: "nd-engine:cast-ready",
+      actors: actorStage.status()
+    }, location.origin);
   }
   populateClipSelect(clips);
   $("animationClip").value = "idle";
@@ -788,6 +792,15 @@ function bindControls() {
     if (window.parent !== window) window.parent.postMessage({
       type: "nd-engine:cast-ready",
       actors: actorStage.status()
+    }, location.origin);
+  });
+  $("clearCastModels").addEventListener("click", () => {
+    actorStage?.clearExtras();
+    $("castModelFiles").value = "";
+    $("castStatus").textContent = "Additional cast models cleared. Lead model remains loaded.";
+    if (window.parent !== window) window.parent.postMessage({
+      type: "nd-engine:cast-ready",
+      actors: actorStage?.status() || []
     }, location.origin);
   });
   $("useSampleCharacter").addEventListener("click", () => {
