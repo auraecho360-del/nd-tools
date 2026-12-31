@@ -28,7 +28,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    const route = (url.pathname.replace(/\\/+$/, "") || "/").toLowerCase();
+    const route = (url.pathname.replace(/\/+$/, "") || "/").toLowerCase();
 
     // Keep the shared backend endpoints required by ND ENGINE.
     const movieResponse = await handleMovieStudioRequest(request, env, route, url);
