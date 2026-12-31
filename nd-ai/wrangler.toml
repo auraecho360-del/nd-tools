@@ -8,3 +8,8 @@ enabled = true
 
 [ai]
 binding = "AI"
+
+[vars]
+ND_ENGINE_ENABLED = "true"
+ND_ENGINE_GUEST_ENABLED = "true"
+ND_ENGINE_ALLOWED_ORIGINS = "https://auraecho360-del.github.io"
