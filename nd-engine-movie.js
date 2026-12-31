@@ -183,6 +183,16 @@ async function checkServices() {
       updatePlanButton();
       return;
     }
+    const movieAccount = await api("/api/movie/account-id");
+    if (!movieAccount.enabled || !movieAccount.allowed) {
+      state.servicesReady = false;
+      $("serviceStatus").textContent = "ND ENGINE ආරක්ෂිතව අගුළු දමා ඇත";
+      $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#ffb36b";
+      const accountIdLine = movieAccount.user_id ? " ඔබගේ ND AI account ID: " + movieAccount.user_id + "." : "";
+      status($("planStatus"), "ND ENGINE පිටුව deploy කළත් ගාස්තු ඇති generation දැනට අක්‍රීයයි. ගිණුමේ හිමිකරු / වැඩිහිටි භාරකරු පිරිවැය සහ අවසරය පරීක්ෂා කළ පසු Cloudflare nd-tools2 Worker එකේ ND_ENGINE_ENABLED=true සහ ND_ENGINE_ALLOWED_USER_IDS හි අනුමත account ID එක පමණක් සකස් කළ යුතුයි." + accountIdLine + " API keys කිසිවිටෙක chat එකට හෝ පොදු තැනකට දාන්න එපා.", "error");
+      updatePlanButton();
+      return;
+    }
     if (!data.elevenlabs_configured) {
       state.servicesReady = false;
       $("serviceStatus").textContent = "ElevenLabs API key සකස් කර නැහැ";
