@@ -8,6 +8,8 @@ on:
       - "nd-ai-android/**"
       - ".github/workflows/build-nd-ai-android.yml"
       - "download.html"
+      - "nd-design-system.css"
+      - "nd-theme.js"
 
 permissions:
   contents: write

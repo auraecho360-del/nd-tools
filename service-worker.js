@@ -1,12 +1,23 @@
 "use strict";
 
 const CACHE_PREFIX = "nd-tools-shell-";
-const CACHE_VERSION = "v5";
+const CACHE_VERSION = "v6";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const APP_SHELL = [
   "./",
   "./index.html",
   "./style.css",
+  "./nd-design-system.css",
+  "./nd-theme.js",
+  "./nd-logo.svg",
+  "./vendor/pdf-lib.min.js",
+  "./vendor/jspdf.umd.min.js",
+  "./vendor/supabase.js",
+  "./vendor/html5-qrcode.min.js",
+  "./vendor/qrcode.min.js",
+  "./vendor/math.js",
+  "./vendor/cropper.min.js",
+  "./vendor/cropper.min.css",
   "./script.js",
   "./html-live-editor.css",
   "./html-live-editor.js",

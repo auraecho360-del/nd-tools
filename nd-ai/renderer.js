@@ -1,5 +1,27 @@
 const $ = (id) => document.getElementById(id);
 
+// Electron exposes account session storage through preload.js. The public web
+// app does not have that bridge, so use the same session in local storage there.
+const ndAISessionStore = {
+    get() {
+        if (window.ndAI?.getAuthSession) return window.ndAI.getAuthSession();
+        try { return Promise.resolve(localStorage.getItem("nd-ai-auth-session-v1")); }
+        catch (_) { return Promise.resolve(null); }
+    },
+    set(value) {
+        if (window.ndAI?.setAuthSession) return window.ndAI.setAuthSession(value);
+        try { localStorage.setItem("nd-ai-auth-session-v1", value); }
+        catch (_) { /* The session can still be used for this page view. */ }
+        return Promise.resolve();
+    },
+    clear() {
+        if (window.ndAI?.clearAuthSession) return window.ndAI.clearAuthSession();
+        try { localStorage.removeItem("nd-ai-auth-session-v1"); }
+        catch (_) { /* Storage may be unavailable in private browsing. */ }
+        return Promise.resolve();
+    }
+};
+
 // Register a dedicated, network-only service worker for ND AI. This narrower
 // scope takes precedence over the parent ND TOOLS PWA worker.
 if ("serviceWorker" in navigator && window.isSecureContext) {
@@ -1152,11 +1174,11 @@ async function refreshAuthSession() {
     }, null);
     authSession = refreshed;
     if (!authSession.expires_at) authSession.expires_at = Math.floor(Date.now() / 1000) + Number(authSession.expires_in || 3600);
-    await window.ndAI.setAuthSession(JSON.stringify(authSession));
+    await ndAISessionStore.set(JSON.stringify(authSession));
     return true;
   } catch (_) {
     authSession = null;
-    await window.ndAI.clearAuthSession();
+    await ndAISessionStore.clear();
     updateAccountUI();
     return false;
   }
@@ -1195,7 +1217,7 @@ async function verifyEmailCode(code) {
   authSession = session;
   if (!authSession.expires_at) authSession.expires_at = Math.floor(Date.now() / 1000) + Number(authSession.expires_in || 3600);
   activateAccountStorage(authSession.user.id);
-  await window.ndAI.setAuthSession(JSON.stringify(authSession));
+  await ndAISessionStore.set(JSON.stringify(authSession));
   authEmailPending = "";
   updateAccountUI();
   accountMessage("Signed in. Loading your private cloud chats and memory…");
@@ -1289,7 +1311,7 @@ $("signOutButton").addEventListener("click", async () => {
   try { if (authSession?.access_token) await supabaseFetch("/auth/v1/logout", { method: "POST" }); } catch (_) {}
   deactivateAccountStorage();
   authSession = null;
-  await window.ndAI.clearAuthSession();
+  await ndAISessionStore.clear();
   updateAccountUI();
   accountMessage("Signed out. Your account data remains private and saved for your next sign-in.");
 });
@@ -1300,7 +1322,7 @@ async function initializeAccount() {
     return;
   }
   try {
-    const saved = await window.ndAI.getAuthSession();
+    const saved = await ndAISessionStore.get();
     if (saved) {
       authSession = JSON.parse(saved);
       if (!authSession.access_token || !authSession.refresh_token) throw new Error("Invalid saved session");
@@ -1314,7 +1336,7 @@ async function initializeAccount() {
     } else updateAccountUI();
   } catch (error) {
     authSession = null;
-    await window.ndAI.clearAuthSession();
+    await ndAISessionStore.clear();
     updateAccountUI();
     accountMessage("Could not restore your account session: " + error.message, true);
   }
@@ -1377,6 +1399,7 @@ if (updateButton) {
   function applyTheme(theme){
     const next=allowedThemes.includes(theme)?theme:"dark";
     root.dataset.theme=next;
+    document.body.classList.toggle("light-mode", next === "light");
     themeSelect.value=next;
     try{localStorage.setItem("nd-ai-theme-v1",next);}catch(_){}
   }

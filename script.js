@@ -1153,7 +1153,7 @@ clearCalculator();
         link.id = "ndCropperCSS";
         link.rel = "stylesheet";
         link.href =
-            "https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css";
+            "vendor/cropper.min.css";
 
         document.head.appendChild(link);
     }
@@ -1892,7 +1892,7 @@ clearCalculator();
         try {
 
             await loadScript(
-                "https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js",
+                "vendor/cropper.min.js",
                 "Cropper"
             );
 
@@ -2188,7 +2188,7 @@ clearCalculator();
         try {
 
             await loadScript(
-                "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+                "vendor/jspdf.umd.min.js",
                 "jspdf"
             );
 

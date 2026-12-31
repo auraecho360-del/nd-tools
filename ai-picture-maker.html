@@ -29,14 +29,28 @@
     .ai-maker-note { margin-top:18px; color:var(--muted); font-size:13px; line-height:1.6; text-align:center; }
     @media(max-width:520px) { .ai-maker { margin-top:35px; } .ai-maker-meta { align-items:flex-start; flex-direction:column; } }
   </style>
+<link rel="stylesheet" href="nd-design-system.css">
+<script src="nd-theme.js" defer></script>
 </head>
-<body>
-  <header class="header">
+<body class="nd-subpage nd-tool-page">
+  <header class="header nd-site-header">
     <div class="container navbar">
-      <a href="/nd-tools/" class="logo" aria-label="ND TOOLS Home"><span class="logo-icon" aria-hidden="true">ND</span><span>ND TOOLS</span></a>
-      <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="ai-maker-back" href="/nd-tools/account.html">My Account</a><a class="ai-maker-back" href="/nd-tools/">← Back to Tools</a></div>
+        <a href="index.html" class="logo" aria-label="ND TOOLS Home">
+            <span class="logo-icon" aria-hidden="true"><img src="nd-logo.svg" alt="" width="42" height="42"></span>
+            <span>ND TOOLS</span>
+        </a>
+        <nav class="nav-links" aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="index.html#tools">Tools</a>
+            <a href="index.html#categories">Categories</a>
+            <a href="index.html#about">About</a>
+            <a href="download.html">Download</a>
+            <a href="https://nd-tools-feedback.auraecho360.workers.dev/" target="_blank" rel="noopener noreferrer">Feedback</a>
+        </nav>
+            <button class="theme-toggle nd-theme-toggle" type="button" data-nd-theme aria-label="Switch color theme" aria-pressed="false">☀ Light Mode</button>
+        <a class="nd-account-link" href="account.html" aria-label="Open ND TOOLS account" title="My Account"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5" fill="currentColor"></circle><path d="M4.5 20c.7-4 3.4-6 7.5-6s6.8 2 7.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></a>
     </div>
-  </header>
+</header>
   <main id="main-content" class="ai-maker">
     <div class="ai-maker-head">
       <span class="section-label">AI IMAGE GENERATION</span>
@@ -59,11 +73,12 @@
       <p class="ai-maker-note">Images are generated using Cloudflare Workers AI. Availability and usage limits depend on the Cloudflare account plan. Avoid entering private or personal information.</p>
     </section>
   </main>
+  <script src="vendor/supabase.js"></script>
   <script type="module">
     const API_URL = "https://nd-tools.auraecho360.workers.dev/generate";
     const SUPABASE_URL = "https://uphuqwvhnocdjgadwuxt.supabase.co";
     const SUPABASE_KEY = "sb_publishable_mbiE6GAxAPqosTHeqn5Fhw_Xlkh0K2y";
-    const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+    const { createClient } = window.supabase;
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
     let currentSession = null;
     async function refreshAccount() {
@@ -137,5 +152,18 @@
       }
     });
   </script>
+<footer class="footer nd-site-footer">
+    <div class="container footer-content">
+        <div>
+            <a href="index.html" class="logo" aria-label="ND TOOLS Home">
+                <span class="logo-icon" aria-hidden="true"><img src="nd-logo.svg" alt="" width="42" height="42"></span>
+                <span>ND TOOLS</span>
+            </a>
+            <p>One Platform. Endless Possibilities.</p>
+            <a href="https://nd-tools-feedback.auraecho360.workers.dev/" target="_blank" rel="noopener noreferrer">Send Feedback</a>
+        </div>
+        <p class="copyright">© 2026 ND TOOLS. All rights reserved.</p>
+    </div>
+</footer>
 </body>
 </html>

@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "nd-ai/**"
+      - "nd-design-system.css"
+      - "nd-theme.js"
       - ".github/workflows/build-nd-ai.yml"
 
 permissions:
