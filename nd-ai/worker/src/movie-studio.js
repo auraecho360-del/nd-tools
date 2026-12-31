@@ -1,0 +1,372 @@
+const ELEVENLABS_BASE = "https://api.elevenlabs.io";
+const VIDEO_MODEL = "xai/grok-imagine-video";
+const MAX_VIDEO_BYTES = 35 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
+
+function movieJson(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-headers": "Content-Type",
+      "cache-control": "no-store"
+    }
+  });
+}
+
+function movieAudio(bytes, contentType = "audio/mpeg") {
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      "content-type": contentType,
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-headers": "Content-Type",
+      "cache-control": "no-store"
+    }
+  });
+}
+
+function getElevenKey(env) {
+  return typeof env.ELEVENLABS_API_KEY === "string" ? env.ELEVENLABS_API_KEY.trim() : "";
+}
+
+function extractModelText(result) {
+  const raw = result?.choices?.[0]?.message?.content
+    ?? result?.result?.choices?.[0]?.message?.content
+    ?? result?.response
+    ?? result?.output_text
+    ?? result?.result?.response
+    ?? result?.result?.output_text
+    ?? "";
+  return typeof raw === "string"
+    ? raw.trim()
+    : Array.isArray(raw)
+      ? raw.map(part => typeof part === "string" ? part : (part?.text || part?.content || "")).join("\n").trim()
+      : "";
+}
+
+function parseModelJson(raw) {
+  const cleaned = String(raw || "")
+    .replace(/^\uFEFF/, "")
+    .replace(/^\s*```(?:json)?\s*/i, "")
+    .replace(/\s*```\s*$/i, "")
+    .trim();
+  try { return JSON.parse(cleaned); } catch (_) {}
+  const first = cleaned.indexOf("{");
+  const last = cleaned.lastIndexOf("}");
+  if (first >= 0 && last > first) return JSON.parse(cleaned.slice(first, last + 1));
+  throw new Error("The movie plan was not valid JSON.");
+}
+
+function allowedMediaUrl(value) {
+  let url;
+  try { url = new URL(value); } catch { return null; }
+  if (url.protocol !== "https:") return null;
+  const host = url.hostname.toLowerCase();
+  const allowed = ["cloudfront.net", "aig.cloudflare.com", "elevenlabs.io", "elevenlabs-cdn.com", "amazonaws.com"];
+  if (!allowed.some(domain => host === domain || host.endsWith("." + domain))) return null;
+  return url;
+}
+
+async function handlePlan(request, env) {
+  if (!env.AI) return movieJson({ error: "ND AI story service is not configured." }, 503);
+  let body;
+  try { body = await request.json(); } catch { return movieJson({ error: "Valid JSON is required." }, 400); }
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  const durationSeconds = Number(body.duration_seconds || 600);
+  if (!prompt || prompt.length > 5000) return movieJson({ error: "Enter a movie idea of up to 5,000 characters." }, 400);
+  if (!Number.isInteger(durationSeconds) || durationSeconds < 60 || durationSeconds > 600) {
+    return movieJson({ error: "Choose a movie duration between 1 and 10 minutes." }, 400);
+  }
+
+  const system = [
+    "You are the screenplay, character-continuity and storyboard engine inside ND ENGINE.",
+    "Create an original animated film from the user's idea. Return ONLY valid JSON, without markdown.",
+    "All spoken dialogue must be natural Sinhala Unicode (si-LK). Never create English dialogue. Do not add a narrator.",
+    "Create a character bible with stable IDs, names, detailed visual identity, clothing, face, hair, colors, personality and a short voice description.",
+    "Create a list of shots in strict chronological order. Each shot must be 5 to 15 seconds because the video generator has a 15-second per-shot limit.",
+    "For dialogue shots, include exactly ONE speaking character in speaker_id and one short dialogue line in Sinhala. Other visible characters must remain silent in that shot. Split conversations into separate reverse-angle shots so speaker assignment and lip sync cannot become confused.",
+    "For action or establishing shots with no spoken dialogue, set speaker_id and dialogue to null.",
+    "For each shot create a detailed visual_prompt in English for a cinematic 3D animated video model. Include the fixed appearance details of every visible character. Keep the active speaker front-facing, well lit, with an unobstructed mouth during dialogue shots. Avoid quick cuts during dialogue.",
+    "Never change a character's design, clothes, face, proportions or colors between shots. Reuse the exact same character IDs and descriptions.",
+    "The total shot duration should closely match the requested duration. Use many connected shots, not a summary. Prefer 5-15 seconds per shot and enough shots to cover the full runtime.",
+    "JSON schema: {movie_title:string, logline:string, visual_style:string, characters:[{id:string,name:string,appearance:string,reference_prompt:string,voice_description:string}], shots:[{id:string,scene_title:string,seconds:number,visual_prompt:string,camera:string,action:string,speaker_id:string|null,dialogue:string|null,emotion:string|null}]}",
+    "Use 2 to 6 main characters unless the story genuinely needs more. Use 12 to 60 shots. Every speaker_id must match a character id. Do not put multiple speakers in one shot."
+  ].join(" ");
+
+  try {
+    const result = await env.AI.run(env.ND_ENGINE_SCRIPT_MODEL || "@cf/google/gemma-4-26b-a4b-it", {
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: "Create a complete animated movie plan for this idea. Target duration: " + durationSeconds + " seconds. Dialogue language: Sinhala only. Story idea: " + prompt }
+      ],
+      max_completion_tokens: 8192,
+      temperature: 0.65,
+      chat_template_kwargs: { enable_thinking: false }
+    });
+    const plan = parseModelJson(extractModelText(result));
+    if (!Array.isArray(plan.characters) || !Array.isArray(plan.shots) || !plan.characters.length || !plan.shots.length) {
+      throw new Error("The movie plan is missing characters or shots.");
+    }
+    const characterIds = new Set(plan.characters.map(c => String(c.id || "")).filter(Boolean));
+    if (plan.characters.length > 8 || plan.shots.length > 80) throw new Error("The movie plan is too large. Please try a shorter or simpler story.");
+    const shots = plan.shots.map((shot, index) => {
+      const speakerId = shot.speaker_id == null ? null : String(shot.speaker_id);
+      if (speakerId && !characterIds.has(speakerId)) throw new Error("A shot refers to an unknown character.");
+      const seconds = Math.max(5, Math.min(15, Math.round(Number(shot.seconds) || 10)));
+      const dialogue = typeof shot.dialogue === "string" && shot.dialogue.trim() ? shot.dialogue.trim() : null;
+      if (dialogue && !speakerId) throw new Error("A dialogue shot is missing its speaker.");
+      return {
+        id: String(shot.id || "shot-" + (index + 1)),
+        scene_title: String(shot.scene_title || "Scene " + (index + 1)).slice(0, 100),
+        seconds,
+        visual_prompt: String(shot.visual_prompt || shot.action || "").slice(0, 1800),
+        camera: String(shot.camera || "cinematic medium shot").slice(0, 300),
+        action: String(shot.action || "").slice(0, 600),
+        speaker_id: speakerId,
+        dialogue,
+        emotion: String(shot.emotion || "neutral").slice(0, 40)
+      };
+    });
+    const characters = plan.characters.map((character, index) => ({
+      id: String(character.id || "character-" + (index + 1)),
+      name: String(character.name || "Character " + (index + 1)).slice(0, 80),
+      appearance: String(character.appearance || "").slice(0, 900),
+      reference_prompt: String(character.reference_prompt || character.appearance || "").slice(0, 1200),
+      voice_description: String(character.voice_description || "").slice(0, 300)
+    }));
+    const finalIds = new Set(characters.map(c => c.id));
+    if (shots.some(shot => shot.speaker_id && !finalIds.has(shot.speaker_id))) {
+      throw new Error("The storyboard speaker IDs do not match the character list.");
+    }
+    return movieJson({
+      ok: true,
+      plan: {
+        movie_title: String(plan.movie_title || "ND ENGINE Movie").slice(0, 120),
+        logline: String(plan.logline || "").slice(0, 500),
+        visual_style: String(plan.visual_style || "cinematic original 3D animation").slice(0, 300),
+        target_duration_seconds: durationSeconds,
+        estimated_duration_seconds: shots.reduce((sum, shot) => sum + shot.seconds, 0),
+        characters,
+        shots
+      }
+    });
+  } catch (error) {
+    console.error("ND ENGINE movie plan failed:", String(error?.message || error).slice(0, 500));
+    return movieJson({ error: "ND AI could not create a complete storyboard. Try a more specific story idea." }, 502);
+  }
+}
+
+async function handleVoices(env) {
+  const key = getElevenKey(env);
+  if (!key) return movieJson({ error: "ElevenLabs is not connected. Add the ELEVENLABS_API_KEY secret to the nd-tools2 Worker." }, 503);
+  try {
+    const response = await fetch(ELEVENLABS_BASE + "/v2/voices?page_size=100", {
+      headers: { "xi-api-key": key, "accept": "application/json" }
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) return movieJson({ error: "ElevenLabs voice list request failed.", detail: String(payload?.detail?.message || payload?.detail || response.status).slice(0, 250) }, response.status);
+    const voices = Array.isArray(payload.voices) ? payload.voices : [];
+    return movieJson({
+      ok: true,
+      voices: voices.map(voice => ({
+        voice_id: String(voice.voice_id || ""),
+        name: String(voice.name || "Voice"),
+        category: String(voice.category || ""),
+        labels: voice.labels || {},
+        preview_url: voice.preview_url || null
+      })).filter(voice => voice.voice_id)
+    });
+  } catch (error) {
+    console.error("ND ENGINE ElevenLabs voices failed:", String(error?.message || error).slice(0, 300));
+    return movieJson({ error: "Could not reach ElevenLabs voice service." }, 502);
+  }
+}
+
+async function handleTts(request, env) {
+  const key = getElevenKey(env);
+  if (!key) return movieJson({ error: "ElevenLabs is not connected. Add the ELEVENLABS_API_KEY secret to the nd-tools2 Worker." }, 503);
+  let body;
+  try { body = await request.json(); } catch { return movieJson({ error: "Valid JSON is required." }, 400); }
+  const voiceId = typeof body.voice_id === "string" ? body.voice_id.trim() : "";
+  const text = typeof body.text === "string" ? body.text.trim() : "";
+  if (!/^[a-zA-Z0-9_-]{5,100}$/.test(voiceId)) return movieJson({ error: "Choose a valid character voice." }, 400);
+  if (!text || text.length > 1600) return movieJson({ error: "Dialogue must contain 1 to 1,600 characters." }, 400);
+  const url = ELEVENLABS_BASE + "/v1/text-to-speech/" + encodeURIComponent(voiceId) + "?output_format=mp3_44100_128";
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "xi-api-key": key,
+        "content-type": "application/json",
+        "accept": "audio/mpeg"
+      },
+      body: JSON.stringify({
+        text,
+        model_id: "eleven_v4",
+        language_code: "si",
+        voice_settings: { stability: 0.48, similarity_boost: 0.78, style: 0.35, use_speaker_boost: true }
+      })
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      console.error("ND ENGINE TTS failed:", response.status, detail.slice(0, 400));
+      return movieJson({ error: response.status === 401 ? "ElevenLabs API key was rejected." : "ElevenLabs could not create this Sinhala dialogue. Check the selected voice and account access.", detail: detail.slice(0, 220) }, response.status);
+    }
+    return movieAudio(await response.arrayBuffer(), response.headers.get("content-type") || "audio/mpeg");
+  } catch (error) {
+    console.error("ND ENGINE TTS request failed:", String(error?.message || error).slice(0, 300));
+    return movieJson({ error: "Could not generate the character's voice." }, 502);
+  }
+}
+
+async function handleVideoClip(request, env) {
+  if (!env.AI) return movieJson({ error: "Cloudflare Workers AI is not configured." }, 503);
+  let body;
+  try { body = await request.json(); } catch { return movieJson({ error: "Valid JSON is required." }, 400); }
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  const seconds = Number(body.seconds);
+  const aspectRatio = ["16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3"].includes(body.aspect_ratio) ? body.aspect_ratio : "16:9";
+  const resolution = body.resolution === "480p" ? "480p" : "720p";
+  const references = Array.isArray(body.reference_images) ? body.reference_images : [];
+  if (!prompt || prompt.length > 2400) return movieJson({ error: "Enter a shot prompt of up to 2,400 characters." }, 400);
+  if (!Number.isInteger(seconds) || seconds < 1 || seconds > 15) return movieJson({ error: "Each generated shot must be between 1 and 15 seconds." }, 400);
+  if (references.length > 10 || references.some(item => typeof item !== "string" || !item.startsWith("data:image/") || item.length > 5_500_000)) {
+    return movieJson({ error: "Use up to 10 supported character reference images, each under 4 MB." }, 400);
+  }
+  try {
+    const input = {
+      prompt,
+      duration: seconds,
+      aspect_ratio: aspectRatio,
+      resolution
+    };
+    if (references.length) input.reference_images = references.map(url => ({ url }));
+    const result = await env.AI.run(VIDEO_MODEL, input);
+    const videoUrl = result?.video || result?.result?.video || result?.result?.url || result?.url;
+    if (typeof videoUrl !== "string" || !videoUrl.startsWith("https://")) {
+      console.error("ND ENGINE video model returned an unexpected response.");
+      return movieJson({ error: "The video model did not return a downloadable video URL.", state: result?.state || "unknown" }, 502);
+    }
+    return movieJson({ ok: true, video_url: videoUrl, model: VIDEO_MODEL, seconds, resolution });
+  } catch (error) {
+    console.error("ND ENGINE video generation failed:", String(error?.message || error).slice(0, 500));
+    return movieJson({ error: "The video shot could not be generated. The video model may be unavailable or the account may not have generation credits." }, 502);
+  }
+}
+
+async function handleLipSyncCreate(request, env) {
+  const key = getElevenKey(env);
+  if (!key) return movieJson({ error: "ElevenLabs is not connected. Add the ELEVENLABS_API_KEY secret to the nd-tools2 Worker." }, 503);
+  let incoming;
+  try { incoming = await request.formData(); } catch { return movieJson({ error: "Upload a video and a dialogue audio file." }, 400); }
+  const videoUrl = incoming.get("video_url");
+  const audioFile = incoming.get("audio_file");
+  if (typeof videoUrl !== "string" || !allowedMediaUrl(videoUrl)) {
+    return movieJson({ error: "The generated video URL is not from a supported secure media host." }, 400);
+  }
+  if (!(audioFile instanceof File) || !audioFile.type.startsWith("audio/") || audioFile.size < 1 || audioFile.size > MAX_AUDIO_BYTES) {
+    return movieJson({ error: "Dialogue audio must be an audio file under 12 MB." }, 400);
+  }
+  try {
+    const source = await fetch(videoUrl);
+    if (!source.ok) return movieJson({ error: "Could not retrieve the generated video for lip sync." }, 502);
+    const contentLength = Number(source.headers.get("content-length") || 0);
+    if (contentLength > MAX_VIDEO_BYTES) return movieJson({ error: "This video shot is too large for the current lip-sync upload limit." }, 413);
+    const videoBytes = await source.arrayBuffer();
+    if (!videoBytes.byteLength || videoBytes.byteLength > MAX_VIDEO_BYTES) return movieJson({ error: "This video shot is too large for the current lip-sync upload limit." }, 413);
+    const videoFile = new File([videoBytes], "nd-engine-shot.mp4", { type: "video/mp4" });
+    const form = new FormData();
+    form.append("video_file", videoFile);
+    form.append("audio_file", audioFile, audioFile.name || "dialogue.mp3");
+    form.append("model_id", "eleven_lipsync_v1");
+    form.append("reference", "ND ENGINE automated character dialogue");
+    const response = await fetch(ELEVENLABS_BASE + "/v1/lipsync", {
+      method: "POST",
+      headers: { "xi-api-key": key },
+      body: form
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("ND ENGINE lip sync create failed:", response.status, JSON.stringify(payload).slice(0, 400));
+      return movieJson({ error: "ElevenLabs could not process the lip-sync shot.", detail: String(payload?.detail?.message || payload?.detail || response.status).slice(0, 250) }, response.status);
+    }
+    return movieJson({ ok: true, lipsync_id: payload.lipsync_id, status: payload.status });
+  } catch (error) {
+    console.error("ND ENGINE lip sync create failed:", String(error?.message || error).slice(0, 400));
+    return movieJson({ error: "Could not send this shot for lip synchronization." }, 502);
+  }
+}
+
+async function handleLipSyncStatus(env, lipsyncId) {
+  const key = getElevenKey(env);
+  if (!key) return movieJson({ error: "ElevenLabs is not connected." }, 503);
+  if (!/^lipsync_[a-zA-Z0-9]+$/.test(lipsyncId)) return movieJson({ error: "Invalid lip-sync job ID." }, 400);
+  try {
+    const response = await fetch(ELEVENLABS_BASE + "/v1/lipsync/" + encodeURIComponent(lipsyncId), {
+      headers: { "xi-api-key": key, "accept": "application/json" }
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) return movieJson({ error: "Could not read lip-sync job status.", detail: String(payload?.detail?.message || payload?.detail || response.status).slice(0, 200) }, response.status);
+    return movieJson({
+      ok: true,
+      lipsync_id: payload.lipsync_id,
+      status: payload.status,
+      synced_video_url: payload?.outputs?.synced_video || null,
+      error: payload?.error?.message || null
+    });
+  } catch (error) {
+    console.error("ND ENGINE lip sync status failed:", String(error?.message || error).slice(0, 300));
+    return movieJson({ error: "Could not check the lip-sync job." }, 502);
+  }
+}
+
+async function handleMediaProxy(url) {
+  const remoteUrl = allowedMediaUrl(url.searchParams.get("url") || "");
+  if (!remoteUrl) return movieJson({ error: "This media download URL is not supported." }, 400);
+  try {
+    const response = await fetch(remoteUrl.toString());
+    if (!response.ok) return movieJson({ error: "The generated media is no longer available." }, 502);
+    const type = response.headers.get("content-type") || "application/octet-stream";
+    const length = Number(response.headers.get("content-length") || 0);
+    if (length > 350 * 1024 * 1024) return movieJson({ error: "The generated media file is too large." }, 413);
+    return new Response(response.body, {
+      status: 200,
+      headers: {
+        "content-type": type,
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "GET, OPTIONS",
+        "cache-control": "no-store"
+      }
+    });
+  } catch (error) {
+    console.error("ND ENGINE media proxy failed:", String(error?.message || error).slice(0, 300));
+    return movieJson({ error: "Could not download this generated media file." }, 502);
+  }
+}
+
+export async function handleMovieStudioRequest(request, env, route, url) {
+  if (route === "/api/movie/plan" && request.method === "POST") return handlePlan(request, env);
+  if (route === "/api/movie/voices" && request.method === "GET") return handleVoices(env);
+  if (route === "/api/movie/tts" && request.method === "POST") return handleTts(request, env);
+  if (route === "/api/movie/clip" && request.method === "POST") return handleVideoClip(request, env);
+  if (route === "/api/movie/lipsync" && request.method === "POST") return handleLipSyncCreate(request, env);
+  if (route.startsWith("/api/movie/lipsync/") && request.method === "GET") {
+    return handleLipSyncStatus(env, decodeURIComponent(route.slice("/api/movie/lipsync/".length)));
+  }
+  if (route === "/api/movie/media" && request.method === "GET") return handleMediaProxy(url);
+  if (route === "/api/movie/status" && request.method === "GET") {
+    return movieJson({
+      ok: true,
+      service: "ND ENGINE Movie Studio",
+      screenplay_ai: Boolean(env.AI),
+      video_generation_model: VIDEO_MODEL,
+      elevenlabs_configured: Boolean(getElevenKey(env)),
+      routes: ["/api/movie/plan", "/api/movie/voices", "/api/movie/tts", "/api/movie/clip", "/api/movie/lipsync"]
+    });
+  }
+  return null;
+}
