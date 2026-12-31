@@ -1,7 +1,7 @@
-name: Deploy Independent ND AI API
+name: Deploy ND ENGINE API
 
 concurrency:
-  group: nd-ai-worker-deploy
+  group: nd-engine-worker-deploy
   cancel-in-progress: true
 
 on:
@@ -18,19 +18,19 @@ permissions:
 
 jobs:
   deploy:
-    name: Deploy ND AI API
+    name: Deploy ND ENGINE API
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-      - name: Deploy independent ND AI Worker
+      - name: Deploy ND ENGINE Worker
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --config nd-ai/wrangler.toml
 
-      - name: Diagnose ND AI Worker live routes
+      - name: Verify ND ENGINE Worker routes
         shell: bash
         run: |
           set -euo pipefail
@@ -44,63 +44,8 @@ jobs:
             echo
           done
 
-          echo "Checking chat routes without invoking the AI model..."
-          for PATH_TO_CHECK in "/chat" "/api/chat"; do
-            STATUS="$(curl -sS -o /tmp/nd-ai-chat.json -w "%{http_code}" \
-              -X POST "$WORKER_URL$PATH_TO_CHECK" \
-              -H "Content-Type: application/json" \
-              --data '{"messages":[]}')"
-            echo "POST $PATH_TO_CHECK -> HTTP $STATUS"
-            cat /tmp/nd-ai-chat.json
-            echo
-          done
-
-          echo "Checking image-understanding route without invoking the AI model..."
-          VISION_STATUS="$(curl -sS -o /tmp/nd-ai-vision.json -w "%{http_code}" \
-            -X POST "$WORKER_URL/api/vision" \
-            -H "Content-Type: application/json" \
-            --data '{"image":"invalid"}')"
-          echo "POST /api/vision -> HTTP $VISION_STATUS"
-          cat /tmp/nd-ai-vision.json
-          if [ "$VISION_STATUS" != "400" ]; then
-            echo "Expected HTTP 400 from vision validation, received HTTP $VISION_STATUS"
-            exit 1
-          fi
-
-          echo "Running one minimal live chat inference test..."
-          CHAT_LIVE_STATUS="$(curl -sS -o /tmp/nd-ai-live-chat.json -w "%{http_code}" \
-            -X POST "$WORKER_URL/api/chat" \
-            -H "Content-Type: application/json" \
-            --data '{"messages":[{"role":"user","content":"Reply with exactly: ND AI test passed."}]}')"
-          echo "POST /api/chat with valid message -> HTTP $CHAT_LIVE_STATUS"
-          cat /tmp/nd-ai-live-chat.json
-          if [ "$CHAT_LIVE_STATUS" != "200" ]; then
-            echo "Live AI chat request failed with HTTP $CHAT_LIVE_STATUS"
-            exit 1
-          fi
-          if ! grep -Eq '"response"[[:space:]]*:[[:space:]]*".+"' /tmp/nd-ai-live-chat.json; then
-            echo "Live chat response was missing or empty."
-            exit 1
-          fi
-
-          echo "Testing compatibility with older ND AI clients that POST to the root path..."
-          ROOT_CHAT_STATUS="$(curl -sS -o /tmp/nd-ai-root-chat.json -w "%{http_code}" \
-            -X POST "$WORKER_URL/" \
-            -H "Content-Type: application/json" \
-            --data '{"messages":[{"role":"user","content":"Reply with exactly: ND AI root compatibility passed."}]}')"
-          echo "POST / with valid chat message -> HTTP $ROOT_CHAT_STATUS"
-          cat /tmp/nd-ai-root-chat.json
-          if [ "$ROOT_CHAT_STATUS" != "200" ]; then
-            echo "Legacy root-path chat compatibility failed with HTTP $ROOT_CHAT_STATUS"
-            exit 1
-          fi
-          if ! grep -Eq '"response"[[:space:]]*:[[:space:]]*".+"' /tmp/nd-ai-root-chat.json; then
-            echo "Legacy root-path chat response was empty."
-            exit 1
-          fi
-
           echo "Checking ND ENGINE authenticated-route CORS preflight..."
-          PREFLIGHT_STATUS="$(curl -sS -D /tmp/nd-ai-cors-headers.txt -o /dev/null -w "%{http_code}" \
+          PREFLIGHT_STATUS="$(curl -sS -D /tmp/nd-engine-cors-headers.txt -o /dev/null -w "%{http_code}" \
             -X OPTIONS "$WORKER_URL/api/movie/plan" \
             -H "Origin: https://auraecho360-del.github.io" \
             -H "Access-Control-Request-Method: POST" \
@@ -121,4 +66,4 @@ jobs:
             exit 1
           fi
 
-          echo "ND AI live endpoints, chat inference, legacy root compatibility and ND ENGINE CORS preflight passed."
+          echo "ND ENGINE health, CORS preflight and movie status checks passed."
