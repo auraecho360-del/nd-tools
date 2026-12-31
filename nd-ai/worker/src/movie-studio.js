@@ -1,5 +1,5 @@
 const ELEVENLABS_BASE = "https://api.elevenlabs.io";
-const VIDEO_MODEL = "xai/grok-imagine-video";
+const VIDEO_MODEL_DISABLED = true;
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
 const ND_AUTH_SUPABASE_URL = "https://fajcgayhnbjdmvgohdsw.supabase.co";
 const ND_AUTH_SUPABASE_ANON_KEY = "sb_publishable_8lpxj-IpHiGB9jW30pQnxQ_ptWXFTn4";
@@ -505,11 +505,12 @@ export async function handleMovieStudioRequest(request, env, route, url) {
       ok: true,
       service: "ND ENGINE Movie Studio",
       screenplay_ai: Boolean(env.AI),
-      video_generation_model: VIDEO_MODEL,
+      render_backend: "existing-nd-engine-threejs",
+      hosted_video_generation: false,
       elevenlabs_configured: Boolean(getElevenKey(env)),
       login_required: true,
       enabled,
-      routes: ["/api/movie/account-id", "/api/movie/plan", "/api/movie/character-image", "/api/movie/voices", "/api/movie/tts", "/api/movie/clip", "/api/movie/lipsync"]
+      routes: ["/api/movie/account-id", "/api/movie/plan", "/api/movie/character-image", "/api/movie/voices", "/api/movie/tts"]
     });
   }
 
@@ -537,7 +538,7 @@ export async function handleMovieStudioRequest(request, env, route, url) {
   if (route === "/api/movie/character-image" && request.method === "POST") return handleCharacterImage(request, env);
   if (route === "/api/movie/voices" && request.method === "GET") return handleVoices(env);
   if (route === "/api/movie/tts" && request.method === "POST") return handleTts(request, env);
-  if (route === "/api/movie/clip" && request.method === "POST") return handleVideoClip(request, env);
+  if (route === "/api/movie/clip") return movieJson({ error: "Hosted video clips are disabled. ND ENGINE renders movies with its existing local 3D runtime." }, 410);
   if (route === "/api/movie/lipsync" && request.method === "POST") return handleLipSyncCreate(request, env);
   if (route.startsWith("/api/movie/lipsync/") && request.method === "GET") {
     return handleLipSyncStatus(env, decodeURIComponent(route.slice("/api/movie/lipsync/".length)));
