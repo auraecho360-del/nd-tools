@@ -94,7 +94,7 @@ async function handlePlan(request, env) {
     "Never change a character's design, clothes, face, proportions or colors between shots. Reuse the exact same character IDs and descriptions.",
     "The total shot duration should closely match the requested duration. Use many connected shots, not a summary. Prefer 5-15 seconds per shot and enough shots to cover the full runtime.",
     "JSON schema: {movie_title:string, logline:string, visual_style:string, characters:[{id:string,name:string,appearance:string,reference_prompt:string,voice_description:string}], shots:[{id:string,scene_title:string,seconds:number,visual_prompt:string,camera:string,action:string,character_ids:string[],speaker_id:string|null,dialogue:string|null,emotion:string|null}]}",
-    "Use 2 to 6 main characters unless the story genuinely needs more. Use 12 to 60 shots. Every speaker_id must match a character id. Do not put multiple speakers in one shot."
+    "Use 2 to 6 main characters unless the story genuinely needs more. Use at least ceil(duration_seconds/15) shots and enough shots to cover the full runtime; for 600 seconds aim for about 50 shots. Every speaker_id and character_ids entry must match a character id. Do not put multiple speakers in one shot."
   ].join(" ");
 
   try {
