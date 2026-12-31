@@ -16,6 +16,7 @@ const clockNode = $("timelineClock");
 
 let renderer, scene, camera, orbit, clock, floor, grid;
 let actorStage = null;
+let activeSpeakerId = null;
 let activeRoot = null;
 let mixer = null;
 let importedClips = [];
@@ -444,7 +445,12 @@ function readAudioLevel() {
   } else if (speechActive) {
     level = performance.now() < speechPulseUntil ? 0.78 : Math.abs(Math.sin(clockElapsed() * 11)) * 0.43;
   }
-  updateMouth(level);
+  if (activeSpeakerId && actorStage?.hasActor(activeSpeakerId) && !actorStage.isPrimary(activeSpeakerId)) {
+    updateMouth(0);
+  } else {
+    updateMouth(level);
+  }
+  actorStage?.updateAudioLevel(activeSpeakerId, level);
 }
 
 function setEnvironment(mode) {
@@ -711,9 +717,9 @@ function startRecording() {
     return;
   }
   const begin = async () => {
-    if ($("dialogueAudio").src) await ensureAudioGraph();
+    await ensureAudioGraph();
     if (audioContext && audioContext.state === "suspended") await audioContext.resume();
-    const canvasStream = renderer.domElement.captureStream(30);
+    const canvasStream = renderer.domElement.captureStream(24);
     const tracks = [...canvasStream.getVideoTracks()];
     if (audioDestination) tracks.push(...audioDestination.stream.getAudioTracks());
     recordStream = new MediaStream(tracks);
@@ -721,7 +727,7 @@ function startRecording() {
     const mimeType = preferred.find((type) => MediaRecorder.isTypeSupported(type));
     recorderChunks = [];
     recorder = mimeType
-      ? new MediaRecorder(recordStream, { mimeType, videoBitsPerSecond: 5000000 })
+      ? new MediaRecorder(recordStream, { mimeType, videoBitsPerSecond: 2600000 })
       : new MediaRecorder(recordStream);
     recorder.ondataavailable = (event) => {
       if (event.data && event.data.size) recorderChunks.push(event.data);
@@ -740,15 +746,17 @@ function startRecording() {
       recordStream = null;
     };
     recorder.start(500);
+    if (window.parent !== window) window.parent.postMessage({ type: "nd-engine:recording-started" }, location.origin);
     $("startRecording").disabled = true;
     $("stopRecording").disabled = false;
     $("recordStatus").textContent = audioDestination
       ? "Recording viewport and imported dialogue audio…"
       : "Recording viewport. Upload dialogue audio to include sound.";
   };
-  begin().catch((error) => {
+  return begin().then(() => true).catch((error) => {
     console.error("ND ENGINE recording failed:", error);
     $("recordStatus").textContent = "Could not start recording in this browser.";
+    return false;
   });
 }
 
@@ -946,6 +954,7 @@ function applyAICamera(direction) {
 
 function applyAICommand(command) {
   if (!command || typeof command !== "object") return;
+  activeSpeakerId = typeof command.speaker_id === "string" ? command.speaker_id : null;
   const motions = new Set(["idle", "walk", "wave", "dance", "run", "jump", "attack", "fly", "cast", "hit", "bow", "kneel", "crouch", "point", "cheer", "lookaround", "sneak", "stretch"]);
   const expressions = new Set(["neutral", "happy", "sad", "angry", "surprised"]);
   const environments = new Set(["night", "sunset", "studio"]);
@@ -1001,6 +1010,70 @@ function applyAICommand(command) {
   }
 }
 
+async function runEngineTimeline(shots) {
+  const started = await startRecording();
+  if (!started) {
+    if (window.parent !== window) window.parent.postMessage({ type: "nd-engine:timeline-error", error: "Recording could not start." }, location.origin);
+    return;
+  }
+  try {
+    const timeline = shots.slice(0, 120);
+    for (let index = 0; index < timeline.length; index += 1) {
+      const shot = timeline[index];
+      applyAICommand(shot);
+      const seconds = Math.max(1, Math.min(30, Number(shot.duration_seconds) || 5));
+      const audioBlob = shot.audio_blob instanceof Blob ? shot.audio_blob : null;
+      if (audioBlob && audioBlob.size) {
+        const file = new File([audioBlob], "nd-dialogue-" + (index + 1) + ".mp3", { type: audioBlob.type || "audio/mpeg" });
+        loadAudio(file);
+        const audio = $("dialogueAudio");
+        await new Promise((resolve) => {
+          let settled = false;
+          let safetyTimer = null;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            if (safetyTimer) clearTimeout(safetyTimer);
+            audio.removeEventListener("error", finish);
+            resolve();
+          };
+          const beginPlayback = async () => {
+            const mediaDuration = Number.isFinite(audio.duration) ? audio.duration : 0;
+            const holdMs = Math.max(seconds, mediaDuration) * 1000;
+            safetyTimer = window.setTimeout(finish, Math.min(60000, holdMs + 250));
+            try {
+              await audio.play();
+            } catch (error) {
+              console.warn("ND ENGINE dialogue autoplay was blocked:", error);
+              finish();
+            }
+          };
+          audio.addEventListener("error", finish, { once: true });
+          if (audio.readyState >= 1) beginPlayback();
+          else audio.addEventListener("loadedmetadata", beginPlayback, { once: true });
+        });
+      } else {
+        await new Promise((resolve) => window.setTimeout(resolve, seconds * 1000));
+      }
+      if (window.parent !== window) window.parent.postMessage({
+        type: "nd-engine:timeline-progress",
+        index: index + 1,
+        total: timeline.length
+      }, location.origin);
+    }
+  } catch (error) {
+    console.error("ND ENGINE timeline render failed:", error);
+    if (window.parent !== window) window.parent.postMessage({
+      type: "nd-engine:timeline-error",
+      error: String(error?.message || error).slice(0, 240)
+    }, location.origin);
+  } finally {
+    $("dialogueAudio").pause();
+    stopRecording();
+    if (window.parent !== window) window.parent.postMessage({ type: "nd-engine:timeline-complete" }, location.origin);
+  }
+}
+
 window.addEventListener("message", (event) => {
   if (event.origin !== location.origin || event.source !== window.parent) return;
   const message = event.data;
@@ -1010,6 +1083,12 @@ window.addEventListener("message", (event) => {
     window.parent.postMessage({ type: "nd-engine:applied", requestId: message.requestId || null }, location.origin);
   } else if (message.type === "nd-engine:record-start") {
     startRecording();
+  } else if (message.type === "nd-engine:audio-unlock") {
+    ensureAudioGraph().then(() => audioContext?.resume()).catch((error) => {
+      console.warn("ND ENGINE audio unlock failed:", error);
+    });
+  } else if (message.type === "nd-engine:render-timeline" && Array.isArray(message.shots)) {
+    runEngineTimeline(message.shots.slice(0, 120));
   } else if (message.type === "nd-engine:record-stop") {
     stopRecording();
   } else if (message.type === "nd-engine:timeline" && Array.isArray(message.shots)) {
