@@ -63,6 +63,7 @@ jobs:
             ["premium 3D cast file intake and reset", stage.includes('id="castModelFiles"') && stage.includes('id="clearCastModels"') && stage.includes('id="castStatus"')],
             ["independent 3D actor runtime", cast.includes("export class NDActorStage") && cast.includes("new THREE.AnimationMixer(root)") && cast.includes("applyStageBlocking") && cast.includes("applyPerformances")],
             ["speaker-specific facial animation", cast.includes("updateAudioLevel(characterId, level)") && runtime.includes("actorStage?.updateAudioLevel(activeSpeakerId, level)")],
+            ["requires true rigged GLB models for every 3D character", client.includes('primary.id !== "char-1"') && client.includes("Number(primary.bones) < 1") && client.includes("Number(actor.bones) < 1")],
             ["AI scene command bridge", runtime.includes("nd-engine:apply") && client.includes("nd-engine:apply")],
             ["AI semantic performance schema", movie.includes("performance:{primary_action:string") && movie.includes("action_beats") && movie.includes("camera_direction") && movie.includes("atmosphere")],
     ["premium multi-character staging schema", movie.includes("stage_blocking") && movie.includes("relationship_to_other_actors") && movie.includes("screen_position")],
