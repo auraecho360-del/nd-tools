@@ -363,6 +363,39 @@ function animateProcedural(time) {
     if (arms?.right) arms.right.rotation.z = -Math.sin(time * 4 + 1) * 0.55;
     if (legs?.left) legs.left.rotation.x = Math.sin(time * 4) * 0.22;
     if (legs?.right) legs.right.rotation.x = -Math.sin(time * 4) * 0.22;
+  } else if (activeMotion === "bow") {
+    activeRoot.rotation.x = 0.22 + Math.sin(time * 1.4) * 0.025;
+    if (arms?.left) arms.left.rotation.z = 0.18;
+    if (arms?.right) arms.right.rotation.z = -0.18;
+  } else if (activeMotion === "kneel") {
+    activeRoot.position.y = -0.28;
+    activeRoot.rotation.x = 0.08;
+    if (arms?.left) arms.left.rotation.z = 0.28;
+    if (arms?.right) arms.right.rotation.z = -0.28;
+  } else if (activeMotion === "crouch") {
+    activeRoot.position.y = -0.22 + Math.sin(time * 2) * 0.025;
+    activeRoot.rotation.x = 0.16;
+    if (legs?.left) legs.left.rotation.x = 0.5;
+    if (legs?.right) legs.right.rotation.x = 0.5;
+  } else if (activeMotion === "point") {
+    activeRoot.rotation.y = Math.sin(time * 0.8) * 0.05;
+    if (arms?.right) arms.right.rotation.z = -1.1;
+    if (arms?.left) arms.left.rotation.z = 0.12;
+  } else if (activeMotion === "cheer") {
+    if (arms?.left) arms.left.rotation.z = 1.05 + Math.sin(time * 3) * 0.08;
+    if (arms?.right) arms.right.rotation.z = -1.05 - Math.sin(time * 3 + 0.5) * 0.08;
+    activeRoot.position.y = Math.abs(Math.sin(time * 3)) * 0.12;
+  } else if (activeMotion === "lookaround") {
+    activeRoot.rotation.y = Math.sin(time * 1.8) * 0.42;
+  } else if (activeMotion === "sneak") {
+    activeRoot.position.y = -0.12 + Math.sin(time * 4) * 0.025;
+    activeRoot.rotation.x = 0.12;
+    if (legs?.left) legs.left.rotation.x = Math.sin(time * 4) * 0.22;
+    if (legs?.right) legs.right.rotation.x = -Math.sin(time * 4) * 0.22;
+  } else if (activeMotion === "stretch") {
+    if (arms?.left) arms.left.rotation.z = 0.82 + Math.sin(time * 1.5) * 0.05;
+    if (arms?.right) arms.right.rotation.z = -0.82 - Math.sin(time * 1.5) * 0.05;
+    activeRoot.rotation.x = -0.08;
   } else {
     activeRoot.rotation.y = Math.sin(time * 0.35) * 0.045;
     if (arms?.left) arms.left.rotation.z = 0.08 + Math.sin(time * 1.2) * 0.035;
@@ -795,6 +828,14 @@ function inferEngineMotion(performancePlan) {
   if (/hit|stagger|recoil|stumble|පහර වැදී/.test(text)) return "hit";
   if (/wave|greet|salute|අත වන|ආචාර/.test(text)) return "wave";
   if (/dance|celebrat|නට|නර්තන/.test(text)) return "dance";
+  if (/bow|bend respectfully|නමස්කාර|හිස නම/.test(text)) return "bow";
+  if (/kneel|one knee|දණ ගස/.test(text)) return "kneel";
+  if (/crouch|duck down|squat|පහත් වෙ/.test(text)) return "crouch";
+  if (/point|pointing|indicate|පෙන්ව|ඇඟිල්ල දිගු/.test(text)) return "point";
+  if (/cheer|raise both arms|ප්‍රීති|ජයග්‍රහණ/.test(text)) return "cheer";
+  if (/look around|search the area|scan the room|වටපිට|සොයමින් බල/.test(text)) return "lookaround";
+  if (/sneak|tiptoe|move quietly|හොරෙන්|සෙමින් පියවර/.test(text)) return "sneak";
+  if (/stretch|relax|yawn|දිග හැර|ඇඟ මැලි/.test(text)) return "stretch";
   if (/walk|approach|step forward|retreat|move toward|ඇවිද|ගමන්|ඉදිරියට|පසුපසට/.test(text)) return "walk";
   return "idle";
 }
@@ -821,7 +862,7 @@ function applyAICamera(direction) {
 
 function applyAICommand(command) {
   if (!command || typeof command !== "object") return;
-  const motions = new Set(["idle", "walk", "wave", "dance", "run", "jump", "attack", "fly", "cast", "hit"]);
+  const motions = new Set(["idle", "walk", "wave", "dance", "run", "jump", "attack", "fly", "cast", "hit", "bow", "kneel", "crouch", "point", "cheer", "lookaround", "sneak", "stretch"]);
   const expressions = new Set(["neutral", "happy", "sad", "angry", "surprised"]);
   const environments = new Set(["night", "sunset", "studio"]);
   const performancePlan = command.performance && typeof command.performance === "object" ? command.performance : null;
