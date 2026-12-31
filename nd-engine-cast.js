@@ -50,8 +50,10 @@ export class NDActorStage {
     }
     const id = actorIdFromFilename(actorId) || "primary";
     this.primaryId = id;
+    let boneCount = 0;
+    root.traverse((node) => { if (node.isBone) boneCount += 1; });
     this.actors.set(id, {
-      id, root, mixer, clips, primary: true, timers: [],
+      id, root, mixer, clips, bones: boneCount, primary: true, timers: [],
       playingClip: false, fallbackMotion: "idle", phase: Math.random() * Math.PI * 2,
       baseY: root.position.y
     });
@@ -112,7 +114,9 @@ export class NDActorStage {
         const mixer = gltf.animations?.length ? new THREE.AnimationMixer(root) : null;
         const morphEntries = [];
         const jawEntries = [];
+        let boneCount = 0;
         root.traverse((node) => {
+          if (node.isBone) boneCount += 1;
           if (node.isBone && String(node.name || "").toLowerCase().includes("jaw")) {
             jawEntries.push({ node, base: node.rotation.clone() });
           }
@@ -127,7 +131,7 @@ export class NDActorStage {
           }
         });
         this.actors.set(id, {
-          id, root, mixer, clips: gltf.animations || [], morphEntries, jawEntries, primary: false, timers: [],
+          id, root, mixer, clips: gltf.animations || [], bones: boneCount, morphEntries, jawEntries, primary: false, timers: [],
           playingClip: false, fallbackMotion: "idle", phase: Math.random() * Math.PI * 2,
           baseY: root.position.y, objectUrl
         });
@@ -269,7 +273,7 @@ export class NDActorStage {
 
   status() {
     return Array.from(this.actors.values()).map((actor) => ({
-      id: actor.id, primary: actor.primary, clips: actor.clips.length
+      id: actor.id, primary: actor.primary, clips: actor.clips.length, bones: actor.bones || 0
     }));
   }
 }
