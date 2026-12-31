@@ -16,102 +16,15 @@ const state = {
   ffmpeg: null,
   finalUrl: null,
   isGenerating: false,
-  signedIn: false,
   servicesReady: false
 };
 
-let authSessionCache = undefined;
-let authReadPromise = null;
-
-async function readAuthSession() {
-  if (authSessionCache !== undefined) return authSessionCache;
-  if (!authReadPromise) {
-    authReadPromise = (async () => {
-      try {
-        let saved = null;
-        if (typeof window.ndAI?.getAuthSession === "function") {
-          saved = await window.ndAI.getAuthSession();
-        } else {
-          saved = localStorage.getItem("nd-ai-auth-session-v1");
-        }
-        const session = typeof saved === "string" ? JSON.parse(saved) : saved;
-        authSessionCache = session?.access_token && session?.refresh_token ? session : null;
-      } catch (_) {
-        authSessionCache = null;
-      }
-      return authSessionCache;
-    })();
-  }
-  return authReadPromise;
-}
-
-async function saveAuthSession(session) {
-  const encoded = JSON.stringify(session);
-  if (typeof window.ndAI?.setAuthSession === "function") {
-    await window.ndAI.setAuthSession(encoded);
-  } else {
-    localStorage.setItem("nd-ai-auth-session-v1", encoded);
-  }
-  authSessionCache = session;
-  authReadPromise = Promise.resolve(session);
-}
-
-async function clearAuthSession() {
-  try {
-    if (typeof window.ndAI?.clearAuthSession === "function") {
-      await window.ndAI.clearAuthSession();
-    } else {
-      localStorage.removeItem("nd-ai-auth-session-v1");
-    }
-  } catch (_) {}
-  authSessionCache = null;
-  authReadPromise = Promise.resolve(null);
-}
-
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) {
-    authSessionCache = undefined;
-    authReadPromise = null;
-    checkServices();
-  }
+  if (!document.hidden) checkServices();
 });
 
-async function refreshAuthSession(session) {
-  const config = window.ND_SUPABASE_CONFIG || {};
-  if (!config.url || !config.anonKey || !session?.refresh_token) return null;
-  try {
-    const response = await fetch(config.url.replace(/\/$/, "") + "/auth/v1/token?grant_type=refresh_token", {
-      method: "POST",
-      headers: { apikey: config.anonKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: session.refresh_token })
-    });
-    const refreshed = await response.json().catch(() => ({}));
-    if (!response.ok || !refreshed.access_token || !refreshed.refresh_token) {
-      await clearAuthSession();
-      return null;
-    }
-    if (!refreshed.expires_at) {
-      refreshed.expires_at = Math.floor(Date.now() / 1000) + Number(refreshed.expires_in || 3600);
-    }
-    await saveAuthSession(refreshed);
-    return refreshed;
-  } catch (_) {
-    return null;
-  }
-}
-
-async function getValidAuthSession(forceRefresh = false) {
-  let session = await readAuthSession();
-  if (!session?.access_token) return null;
-  const expiresAt = Number(session.expires_at || 0);
-  if (forceRefresh || (expiresAt > 0 && expiresAt * 1000 < Date.now() + 60000)) {
-    session = await refreshAuthSession(session);
-  }
-  return session?.access_token ? session : null;
-}
-
 function updatePlanButton() {
-  const locked = !state.signedIn || !state.servicesReady || !$("planConsent").checked || state.isGenerating || state.enhancing;
+  const locked = !state.servicesReady || !$("planConsent").checked || state.isGenerating || state.enhancing;
   for (const id of ["createPlanBtn", "enhancePromptBtn"]) {
     const button = $(id);
     if (button) button.disabled = locked;
@@ -144,32 +57,16 @@ function reveal(id) { $(id).hidden = false; }
 function hide(id) { $(id).hidden = true; }
 
 async function api(path, options = {}) {
-  const needsAuth = path.startsWith("/api/movie/") && path !== "/api/movie/status";
-  let session = needsAuth ? await getValidAuthSession() : null;
-  if (needsAuth && !session?.access_token) {
-    throw new Error("ND AI ගිණුමට පිවිසෙන්න. ඉන්පසු ND ENGINE පිටුව නැවත විවෘත කරන්න.");
+  const headers = {};
+  if (!(options.body instanceof FormData) && options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
   }
-
-  const send = async (accessToken) => {
-    const headers = {};
-    if (!(options.body instanceof FormData) && options.body !== undefined) {
-      headers["Content-Type"] = "application/json";
-    }
-    if (accessToken) headers.Authorization = "Bearer " + accessToken;
-    return fetch(ND_API + path, {
-      method: options.method || "GET",
-      headers,
-      body: options.body instanceof FormData ? options.body : (options.body === undefined ? undefined : JSON.stringify(options.body)),
-      signal: options.signal
-    });
-  };
-
-  let response = await send(session?.access_token);
-  if (needsAuth && response.status === 401) {
-    session = await getValidAuthSession(true);
-    if (session?.access_token) response = await send(session.access_token);
-  }
-
+  const response = await fetch(ND_API + path, {
+    method: options.method || "GET",
+    headers,
+    body: options.body instanceof FormData ? options.body : (options.body === undefined ? undefined : JSON.stringify(options.body)),
+    signal: options.signal
+  });
   const type = response.headers.get("content-type") || "";
   if (!response.ok) {
     const data = type.includes("application/json") ? await response.json().catch(() => ({})) : { error: await response.text().catch(() => "") };
@@ -186,32 +83,27 @@ function escapeText(value) {
 async function checkServices() {
   try {
     const data = await api("/api/movie/status");
-    const session = await getValidAuthSession();
-    state.signedIn = Boolean(session?.access_token);
-    $("signInLink").hidden = state.signedIn;
-    if (!state.signedIn) {
+    if (!data.enabled || !data.guest_access) {
       state.servicesReady = false;
-      $("serviceStatus").textContent = "ND AI ගිණුමට පිවිසෙන්න";
+      $("serviceStatus").textContent = "Login නැතුව භාවිතය සක්‍රීය කර නැහැ";
       $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#ffb36b";
-      status($("planStatus"), "ND ENGINE භාවිත කිරීමට මුලින් ND AI ගිණුමට පිවිසෙන්න.", "error");
+      status($("planStatus"), "ND ENGINE එකට Account Login අවශ්‍ය නැහැ. Guest Mode සක්‍රීය කිරීමට Worker හිමිකරු ND_ENGINE_ENABLED=true සහ ND_ENGINE_GUEST_ENABLED=true සකස් කළ යුතුයි. Allowed website Origin සහ පැයක usage limits ද පරීක්ෂා වේ.", "error");
       updatePlanButton();
       return;
     }
-    const movieAccount = await api("/api/movie/account-id");
-    if (!movieAccount.enabled || !movieAccount.allowed) {
+    if (!data.screenplay_ai) {
       state.servicesReady = false;
-      $("serviceStatus").textContent = "ND ENGINE ආරක්ෂිතව අගුළු දමා ඇත";
+      $("serviceStatus").textContent = "ND AI Story සේවාව සකස් කර නැහැ";
       $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#ffb36b";
-      const accountIdLine = movieAccount.user_id ? " ඔබගේ ND AI account ID: " + movieAccount.user_id + "." : "";
-      status($("planStatus"), "ND ENGINE පිටුව deploy කළත් ගාස්තු ඇති generation දැනට අක්‍රීයයි. ගිණුමේ හිමිකරු / වැඩිහිටි භාරකරු පිරිවැය සහ අවසරය පරීක්ෂා කළ පසු Cloudflare nd-tools2 Worker එකේ ND_ENGINE_ENABLED=true සහ ND_ENGINE_ALLOWED_USER_IDS හි අනුමත account ID එක පමණක් සකස් කළ යුතුයි." + accountIdLine + " API keys කිසිවිටෙක chat එකට හෝ පොදු තැනකට දාන්න එපා.", "error");
+      status($("planStatus"), "Cloudflare Worker හි AI binding එක සකස් කර නැහැ.", "error");
       updatePlanButton();
       return;
     }
     if (!data.elevenlabs_configured) {
       state.servicesReady = false;
-      $("serviceStatus").textContent = "ElevenLabs API key සකස් කර නැහැ";
+      $("serviceStatus").textContent = "ElevenLabs හඬ සේවාව සකස් කර නැහැ";
       $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#ffb36b";
-      status($("planStatus"), "Cloudflare nd-tools2 Worker එකේ ELEVENLABS_API_KEY secret එක සකස් කළ යුතුයි. API key එක Chat එකට එවන්න එපා.", "error");
+      status($("planStatus"), "Sinhala character voices භාවිත කිරීමට Worker හි ELEVENLABS_API_KEY secret එක අවශ්‍යයි. API key එක Chat එකට හෝ website code එකට දාන්න එපා.", "error");
       updatePlanButton();
       return;
     }
@@ -225,7 +117,7 @@ async function checkServices() {
       updatePlanButton();
       return;
     }
-    $("serviceStatus").textContent = "ND AI සහ ElevenLabs සූදානම්";
+    $("serviceStatus").textContent = "ND ENGINE Guest Mode · Login අවශ්‍ය නැහැ";
     $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#71efc3";
     updatePlanButton();
   } catch (error) {
@@ -512,14 +404,6 @@ async function createStoryPlan(options = {}) {
   const prompt = usesBrief
     ? buildCleanPrompt(state.briefChoices)
     : $("moviePrompt").value.trim();
-  const session = await getValidAuthSession();
-  if (!session?.access_token) {
-    state.signedIn = false;
-    $("signInLink").hidden = false;
-    updatePlanButton();
-    status($("planStatus"), "ND AI ගිණුමට පිවිසෙන්න.", "error");
-    return;
-  }
   if (!$("planConsent").checked) {
     status($("planStatus"), "කතාව සැලසුම් කිරීමට පෙර ගිණුමේ හිමිකරුගේ/දෙමාපියන්ගේ අවසරය තහවුරු කරන්න.", "error");
     return;
@@ -552,10 +436,6 @@ async function createStoryPlan(options = {}) {
 
 async function performSmartPromptFlow() {
   const basePrompt = $("moviePrompt").value.trim();
-  if (!state.signedIn) {
-    status($("planStatus"), "ND AI ගිණුමට පිවිසෙන්න.", "error");
-    return;
-  }
   if (!$("planConsent").checked) {
     status($("planStatus"), "Smart Prompt ආරම්භ කිරීමට පෙර අවසරය තහවුරු කරන්න.", "error");
     return;
