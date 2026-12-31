@@ -778,6 +778,7 @@ function bindControls() {
 
 let aiMotionSpeed = 1;
 let aiMotionIntensity = 1;
+let aiBeatTimers = [];
 
 function inferEngineMotion(performancePlan) {
   const text = [
@@ -828,15 +829,34 @@ function applyAICommand(command) {
   if (motions.has(inferredMotion)) applyMotion(inferredMotion);
   if (expressions.has(command.expression)) applyExpression(command.expression);
   if (performancePlan) {
-    const intensity = Number(performancePlan.action_beats?.[0]?.intensity);
-    aiMotionIntensity = Number.isFinite(intensity) ? Math.max(0.2, Math.min(1, intensity)) : 0.75;
-    aiMotionSpeed = /slow|careful|hesitant|gradual/i.test(performancePlan.primary_action || "") ? 0.72
-      : /fast|rapid|swift|sudden|quick/i.test(performancePlan.primary_action || "") ? 1.35 : 1;
-    const face = String(performancePlan.facial_acting || "").toLowerCase();
-    if (/angry|furious|rage|කෝප/.test(face)) applyExpression("angry");
-    else if (/sad|fearful|worried|දුක|බිය/.test(face)) applyExpression("sad");
-    else if (/surpris|shock|wide eyes|පුදුම/.test(face)) applyExpression("surprised");
-    else if (/smile|happy|joy|සතුට/.test(face)) applyExpression("happy");
+    aiBeatTimers.forEach(timer => clearTimeout(timer));
+    aiBeatTimers = [];
+    const applyBeat = (beatText, intensityValue, facialText = "") => {
+      const beatMotion = inferEngineMotion({ primary_action: beatText });
+      applyMotion(beatMotion);
+      const intensity = Number(intensityValue);
+      aiMotionIntensity = Number.isFinite(intensity) ? Math.max(0.2, Math.min(1, intensity)) : 0.75;
+      aiMotionSpeed = /slow|careful|hesitant|gradual/i.test(beatText) ? 0.72
+        : /fast|rapid|swift|sudden|quick/i.test(beatText) ? 1.35 : 1;
+      const face = String(facialText || performancePlan.facial_acting || "").toLowerCase();
+      if (/angry|furious|rage|කෝප/.test(face)) applyExpression("angry");
+      else if (/sad|fearful|worried|දුක|බිය/.test(face)) applyExpression("sad");
+      else if (/surpris|shock|wide eyes|පුදුම/.test(face)) applyExpression("surprised");
+      else if (/smile|happy|joy|සතුට/.test(face)) applyExpression("happy");
+      else if (/neutral|calm|relax/i.test(face)) applyExpression("neutral");
+    };
+    const beats = Array.isArray(performancePlan.action_beats) ? performancePlan.action_beats.slice(0, 5) : [];
+    if (beats.length) {
+      beats.forEach((beat, index) => {
+        const text = [beat.action, beat.body_pose, beat.gesture].filter(Boolean).join(" ");
+        const runBeat = () => applyBeat(text || performancePlan.primary_action, beat.intensity, performancePlan.facial_acting);
+        const delay = Math.max(0, Math.min(30, Number(beat.offset_seconds) || 0)) * 1000;
+        if (delay === 0 && index === 0) runBeat();
+        else aiBeatTimers.push(window.setTimeout(runBeat, delay));
+      });
+    } else {
+      applyBeat(performancePlan.primary_action || "", 0.75, performancePlan.facial_acting);
+    }
   }
   if (command.camera_direction) applyAICamera(command.camera_direction);
   if (environments.has(command.environment)) {
