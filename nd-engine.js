@@ -503,6 +503,10 @@ function renderFrame() {
 function initScene() {
   scene = new THREE.Scene();
   actorStage = new NDActorStage(scene);
+  window.ndEngineStatus = () => ({
+    ready: Boolean(renderer && scene && camera),
+    actors: actorStage?.status() || []
+  });
   scene.background = new THREE.Color(0x080f20);
   scene.fog = new THREE.Fog(0x080f20, 8, 22);
   camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
