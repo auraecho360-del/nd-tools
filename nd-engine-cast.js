@@ -45,6 +45,9 @@ export class NDActorStage {
   }
 
   setPrimary(root, mixer, clips = [], actorId = "primary") {
+    for (const [existingId, actor] of this.actors) {
+      if (actor.primary) this.actors.delete(existingId);
+    }
     const id = actorIdFromFilename(actorId) || "primary";
     this.primaryId = id;
     this.actors.set(id, {
