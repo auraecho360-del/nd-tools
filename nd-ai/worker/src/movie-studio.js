@@ -1,5 +1,4 @@
 const ELEVENLABS_BASE = "https://api.elevenlabs.io";
-const VIDEO_MODEL_DISABLED = true;
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
 const ND_AUTH_SUPABASE_URL = "https://fajcgayhnbjdmvgohdsw.supabase.co";
 const ND_AUTH_SUPABASE_ANON_KEY = "sb_publishable_8lpxj-IpHiGB9jW30pQnxQ_ptWXFTn4";
@@ -378,40 +377,6 @@ async function handleTts(request, env) {
   }
 }
 
-async function handleVideoClip(request, env) {
-  if (!env.AI) return movieJson({ error: "Cloudflare Workers AI is not configured." }, 503);
-  let body;
-  try { body = await request.json(); } catch { return movieJson({ error: "Valid JSON is required." }, 400); }
-  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
-  const seconds = Number(body.seconds);
-  const aspectRatio = ["16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3"].includes(body.aspect_ratio) ? body.aspect_ratio : "16:9";
-  const resolution = body.resolution === "480p" ? "480p" : "720p";
-  const references = Array.isArray(body.reference_images) ? body.reference_images : [];
-  if (!prompt || prompt.length > 2400) return movieJson({ error: "Enter a shot prompt of up to 2,400 characters." }, 400);
-  if (!Number.isInteger(seconds) || seconds < 1 || seconds > 15) return movieJson({ error: "Each generated shot must be between 1 and 15 seconds." }, 400);
-  if (references.length > 10 || references.some(item => typeof item !== "string" || !item.startsWith("data:image/") || item.length > 5_500_000)) {
-    return movieJson({ error: "Use up to 10 supported character reference images, each under 4 MB." }, 400);
-  }
-  try {
-    const input = {
-      prompt,
-      duration: seconds,
-      aspect_ratio: aspectRatio,
-      resolution
-    };
-    if (references.length) input.reference_images = references.map(url => ({ url }));
-    const result = await env.AI.run(VIDEO_MODEL, input);
-    const videoUrl = result?.video || result?.result?.video || result?.result?.url || result?.url;
-    if (typeof videoUrl !== "string" || !videoUrl.startsWith("https://")) {
-      console.error("ND ENGINE video model returned an unexpected response.");
-      return movieJson({ error: "The video model did not return a downloadable video URL.", state: result?.state || "unknown" }, 502);
-    }
-    return movieJson({ ok: true, video_url: videoUrl, model: VIDEO_MODEL, seconds, resolution });
-  } catch (error) {
-    console.error("ND ENGINE video generation failed:", String(error?.message || error).slice(0, 500));
-    return movieJson({ error: "The video shot could not be generated. The video model may be unavailable or the account may not have generation credits." }, 502);
-  }
-}
 
 async function handleLipSyncCreate(request, env) {
   const key = getElevenKey(env);
@@ -539,7 +504,7 @@ export async function handleMovieStudioRequest(request, env, route, url) {
   if (route === "/api/movie/voices" && request.method === "GET") return handleVoices(env);
   if (route === "/api/movie/tts" && request.method === "POST") return handleTts(request, env);
   if (route === "/api/movie/clip") return movieJson({ error: "Hosted video clips are disabled. ND ENGINE renders movies with its existing local 3D runtime." }, 410);
-  if (route === "/api/movie/lipsync" && request.method === "POST") return handleLipSyncCreate(request, env);
+  if (route === "/api/movie/lipsync") return movieJson({ error: "Hosted video lip-sync is disabled. ND ENGINE uses its existing rigged 3D runtime for audio-driven facial animation." }, 410);
   if (route.startsWith("/api/movie/lipsync/") && request.method === "GET") {
     return handleLipSyncStatus(env, decodeURIComponent(route.slice("/api/movie/lipsync/".length)));
   }
