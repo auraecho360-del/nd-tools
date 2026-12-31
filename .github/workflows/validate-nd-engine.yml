@@ -10,6 +10,7 @@ on:
       - "nd-ai/worker/src/movie-studio.js"
       - "sitemap.xml"
       - ".github/workflows/validate-nd-engine.yml"
+      - ".github/workflows/deploy-nd-ai-api.yml"
   workflow_dispatch:
 
 permissions:
@@ -52,6 +53,8 @@ jobs:
             ["ElevenLabs voice routes", movie.includes("/api/movie/voices") && movie.includes("/api/movie/tts")],
             ["video generation route", movie.includes("/api/movie/clip") && movie.includes("xai/grok-imagine-video")],
             ["lip-sync route", movie.includes("/api/movie/lipsync") && movie.includes("eleven_lipsync_v1")],
+            ["authenticated movie CORS", worker.includes('"access-control-allow-headers": "Content-Type, Authorization"')],
+            ["locked-by-default account allowlist", movie.includes("ND_ENGINE_ALLOWED_USER_IDS") && movie.includes("/api/movie/account-id") && client.includes("/api/movie/account-id")],
             ["final video assembly", client.includes("concat-list.txt") && client.includes("nd-engine-final.mp4")],
             ["sitemap entry", sitemap.includes("/nd-engine.html")]
           ];
