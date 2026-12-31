@@ -60,6 +60,14 @@ async function clearAuthSession() {
   authReadPromise = Promise.resolve(null);
 }
 
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    authSessionCache = undefined;
+    authReadPromise = null;
+    checkServices();
+  }
+});
+
 async function refreshAuthSession(session) {
   const config = window.ND_SUPABASE_CONFIG || {};
   if (!config.url || !config.anonKey || !session?.refresh_token) return null;
@@ -365,7 +373,7 @@ async function createStoryPlan() {
   } catch (error) {
     status($("planStatus"), error.message, "error");
   } finally {
-    $("createPlanBtn").disabled = !$("planConsent").checked;
+    updatePlanButton();
   }
 }
 
@@ -432,7 +440,7 @@ async function createVideoShot(shot, index) {
     "Scene action: " + shot.action,
     "Camera: " + shot.camera,
     "Use these character identity references exactly; preserve face, hair, costume, proportions, age and colors. Do not redesign characters.",
-    ...visible.map(c => c.name + " visual identity: " + c.appearance),
+    ...visible.map((c, index) => "Reference image <IMAGE_" + index + "> belongs ONLY to character " + c.name + ". Visual identity: " + c.appearance + ". Never swap this identity with another character."),
     shot.dialogue && speaker
       ? "Dialogue shot: " + speaker.name + " is the ONLY character speaking on screen. Show this character alone or clearly front-facing and well-lit, with the entire mouth visible. No cuts during this dialogue. All other visible characters remain silent, their mouths closed. Do not generate subtitles or written text."
       : "No spoken dialogue in this shot. Characters do not speak. Use cinematic actions, environment ambience and sound effects only.",
@@ -631,7 +639,7 @@ async function generateMovie() {
   } finally {
     state.isGenerating = false;
     $("generateMovieBtn").disabled = false;
-    $("createPlanBtn").disabled = !$("planConsent").checked;
+    updatePlanButton();
   }
 }
 
