@@ -17,6 +17,7 @@ const clockNode = $("timelineClock");
 let renderer, scene, camera, orbit, clock, floor, grid;
 let actorStage = null;
 let activeSpeakerId = null;
+let aiCameraMotion = null;
 let activeRoot = null;
 let mixer = null;
 let importedClips = [];
@@ -487,6 +488,7 @@ function renderFrame() {
     animateProcedural(clockElapsed());
   }
   actorStage?.update(delta, clockElapsed());
+  updateAICameraMotion(delta);
   readAudioLevel();
   updateExpressions();
   orbit.update();
@@ -718,7 +720,7 @@ function removeAudio() {
 function startRecording() {
   if (!renderer || !renderer.domElement.captureStream || !window.MediaRecorder) {
     $("recordStatus").textContent = "Video recording is not supported by this browser.";
-    return;
+    return Promise.resolve(false);
   }
   const begin = async () => {
     await ensureAudioGraph();
@@ -945,24 +947,55 @@ function findImportedClipForAction(actionText) {
   });
   return index >= 0 ? 'clip:' + index : null;
 }
-function applyAICamera(direction) {
+function applyAICamera(direction, cinematic = {}) {
   if (!camera || !orbit || !direction) return;
   const size = String(direction.shot_size || "").toLowerCase();
   const angle = String(direction.angle || "").toLowerCase();
   const movement = String(direction.movement || "").toLowerCase();
+  const path = String(cinematic.camera_path || "locked").toLowerCase();
   const distance = /extreme close|close.?up|close up/.test(size) ? 4.8
     : /wide|establishing|long shot/.test(size) ? 10.2 : 7.6;
-  camera.position.set(
+  const from = camera.position.clone();
+  const fromTarget = orbit.target.clone();
+  const to = new THREE.Vector3(
     /left/.test(angle) ? -1.2 : /right/.test(angle) ? 1.2 : 0,
     /high|overhead|top.?down/.test(angle) ? 4.2 : /low/.test(angle) ? 1.35 : 2.7,
     distance
   );
-  if (/pan left/.test(movement)) camera.position.x = -1.4;
-  else if (/pan right/.test(movement)) camera.position.x = 1.4;
-  if (/dutch|tilt/.test(movement)) camera.rotation.z = /left/.test(movement) ? 0.08 : -0.08;
-  else camera.rotation.z = 0;
-  orbit.target.set(0, /close.?up/.test(size) ? 1.65 : 1.35, 0);
+  const toTarget = new THREE.Vector3(0, /close.?up/.test(size) ? 1.65 : 1.35, 0);
+  if (/pan left/.test(movement) || path === "truck" && /left/.test(movement)) to.x -= 1.0;
+  else if (/pan right/.test(movement) || path === "truck" && /right/.test(movement)) to.x += 1.0;
+  if (path === "dolly") to.z *= 0.78;
+  if (path === "truck") to.x += /left/.test(movement) ? -0.9 : 0.9;
+  if (path === "orbit") {
+    to.x += /left/.test(movement) ? -1.0 : 1.0;
+    to.z *= 0.9;
+  }
+  if (path === "tilt") to.y += /down|low/.test(movement) ? -0.55 : 0.55;
+  const focalLength = clamp(Number(cinematic.lens_mm) || 50, 18, 135);
+  camera.fov = clamp(2 * Math.atan(24 / (2 * focalLength)) * 180 / Math.PI, 15, 75);
+  camera.updateProjectionMatrix();
+  camera.rotation.z = /dutch|tilt/.test(movement) ? (/left/.test(movement) ? 0.08 : -0.08) : 0;
+  const duration = clamp(Number(cinematic.transition_seconds) || 0.8, 0.25, 3.0);
+  aiCameraMotion = {
+    from, to, fromTarget, toTarget, elapsed: 0, duration,
+    active: path !== "locked" || from.distanceTo(to) > 0.05
+  };
+  if (!aiCameraMotion.active) {
+    camera.position.copy(to);
+    orbit.target.copy(toTarget);
+  }
   orbit.update();
+}
+
+function updateAICameraMotion(delta) {
+  if (!aiCameraMotion?.active) return;
+  aiCameraMotion.elapsed += delta;
+  const t = clamp(aiCameraMotion.elapsed / aiCameraMotion.duration, 0, 1);
+  const eased = t * t * (3 - 2 * t);
+  camera.position.lerpVectors(aiCameraMotion.from, aiCameraMotion.to, eased);
+  orbit.target.lerpVectors(aiCameraMotion.fromTarget, aiCameraMotion.toTarget, eased);
+  if (t >= 1) aiCameraMotion.active = false;
 }
 
 function applyAICommand(command) {
@@ -1006,10 +1039,10 @@ function applyAICommand(command) {
       applyBeat(performancePlan.primary_action || "", 0.75, performancePlan.facial_acting);
     }
   }
-  if (command.stage_blocking) actorStage?.applyStageBlocking(command.stage_blocking);
   if (Array.isArray(command.actor_performances)) actorStage?.applyPerformances(command.actor_performances);
-  if (command.camera_direction) applyAICamera(command.camera_direction);
+  if (command.camera_direction) applyAICamera(command.camera_direction, command.cinematic || {});
   if (performancePlan?.movement_path) applyAIMovementPath(performancePlan.movement_path);
+  if (command.stage_blocking) actorStage?.applyStageBlocking(command.stage_blocking);
   if (environments.has(command.environment)) {
     $("backgroundSelect").value = command.environment;
     setEnvironment(command.environment);
@@ -1058,7 +1091,7 @@ async function runEngineTimeline(shots) {
               await audio.play();
             } catch (error) {
               console.warn("ND ENGINE dialogue autoplay was blocked:", error);
-              finish();
+              safetyTimer = window.setTimeout(finish, seconds * 1000);
             }
           };
           audio.addEventListener("error", finish, { once: true });
