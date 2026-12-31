@@ -22,31 +22,308 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script>
 "use strict";
-// Replace YOUR-SUBDOMAIN with the exact workers.dev subdomain shown in Cloudflare.
-const WORKER_URL="https://ndfx-ai.auraecho360.workers.dev/";
-let userSessionId=localStorage.getItem("ndfx_session_id");
-if(!userSessionId){userSessionId="user_"+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2));localStorage.setItem("ndfx_session_id",userSessionId)}
-let chats=[];try{chats=JSON.parse(localStorage.getItem("ndfx_chats")||"[]")}catch(e){chats=[]}if(!Array.isArray(chats))chats=[];
-let currentChatId=null,busy=false;
-const $=id=>document.getElementById(id);
-function save(){try{localStorage.setItem("ndfx_chats",JSON.stringify(chats.slice(0,80)))}catch(e){}}
-function autoResize(el){el.style.height="auto";el.style.height=Math.min(el.scrollHeight,140)+"px"}
-function toggleSidebar(open){$("sidebar").classList.toggle("open",open);$("shade").classList.toggle("show",open)}
-function setStatus(online,label){$("statusDot").classList.toggle("online",online);$("statusLabel").textContent=label;$("connectionStatus").textContent=online?"Connected to local AI":"Local AI gateway"}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function formatMarkdown(text){const html=window.marked?marked.parse(String(text||""),{breaks:true,gfm:true}):"<p>"+escapeHtml(text).replace(/\n/g,"<br>")+"</p>";return window.DOMPurify?DOMPurify.sanitize(html):html}
-function addCopyButtons(container){container.querySelectorAll("pre").forEach(pre=>{const code=pre.querySelector("code");if(!code||pre.querySelector(".code-head"))return;if(window.hljs)hljs.highlightElement(code);const head=document.createElement("div");head.className="code-head";const lang=(code.className.match(/language-([\w-]+)/)||[])[1]||"CODE";const label=document.createElement("span");label.textContent=lang.toUpperCase();const btn=document.createElement("button");btn.className="copy-btn";btn.textContent="Copy Code";btn.onclick=async()=>{try{await navigator.clipboard.writeText(code.innerText);btn.textContent="Copied!";setTimeout(()=>btn.textContent="Copy Code",1300)}catch(e){btn.textContent="Copy unavailable"}};head.append(label,btn);pre.prepend(head)})}
-function appendBubble(text,sender){const box=$("chatBox");$("welcome")?.remove();const row=document.createElement("div");row.className="msg-row "+(sender==="user"?"user":"ai");const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=sender==="user"?"YOU":"ND";const bubble=document.createElement("div");bubble.className="bubble";if(sender==="user")bubble.textContent=text;else{bubble.innerHTML=formatMarkdown(text);addCopyButtons(bubble)}row.append(avatar,bubble);box.append(row);box.scrollTop=box.scrollHeight;return row}
-function renderWelcome(){const w=document.createElement("div");w.className="welcome";w.id="welcome";w.innerHTML='<h1>Meet NDFX.</h1><p>One chat. More possibilities. Ask questions, explore ideas, write code and create something amazing.</p><div class="quick-grid"><button class="quick-card" data-prompt="Help me build a modern website. Plan the structure and write clean HTML, CSS and JavaScript."><h4>⌘ Coding &amp; Web Dev</h4><span>Build websites, apps and debug code.</span></button><button class="quick-card" data-prompt="Explain a beginner-friendly Arduino project and its components."><h4>⌁ Electronics &amp; Arduino</h4><span>Explore circuits, sensors and projects.</span></button><button class="quick-card" data-prompt="Explain this technology topic clearly, with examples and a short summary."><h4>◈ Tech Explanations</h4><span>Understand complex topics simply.</span></button><button class="quick-card" data-prompt="Give me five original creative ideas and help me develop the strongest one."><h4>✧ Creative Ideas</h4><span>Stories, concepts and inspiration.</span></button></div>';$("chatBox").innerHTML="";$("chatBox").append(w);bindPromptCards()}
-function bindPromptCards(){document.querySelectorAll(".quick-card").forEach(card=>card.onclick=()=>{$("userInput").value=card.dataset.prompt;autoResize($("userInput"));$("userInput").focus()})}
-function renderHistory(){const list=$("historyList");list.innerHTML="";if(!chats.length){const empty=document.createElement("div");empty.className="privacy-note";empty.textContent="Your conversations will appear here.";list.append(empty);return}chats.forEach(chat=>{const item=document.createElement("div");item.className="history-item"+(chat.id===currentChatId?" active":"");const title=document.createElement("span");title.className="history-title";title.textContent=chat.title||"New Chat";const del=document.createElement("button");del.className="del-chat";del.textContent="×";del.setAttribute("aria-label","Delete chat");item.append(title,del);item.onclick=e=>{if(e.target===del)return;loadChat(chat.id)};del.onclick=e=>{e.stopPropagation();deleteChat(chat.id)};list.append(item)})}
-function startNewChat(){currentChatId=null;renderWelcome();renderHistory();toggleSidebar(false);$("userInput").focus()}
-function loadChat(id){currentChatId=id;const chat=chats.find(c=>c.id===id);if(!chat)return;$("chatBox").innerHTML="";if(!chat.messages.length)renderWelcome();else chat.messages.forEach(m=>appendBubble(m.text,m.sender));renderHistory();toggleSidebar(false)}
-function deleteChat(id){chats=chats.filter(c=>c.id!==id);save();if(currentChatId===id)startNewChat();else renderHistory()}
-function showTyping(){const row=document.createElement("div");row.className="msg-row ai";row.id="typingRow";row.innerHTML='<div class="avatar">ND</div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';$("chatBox").append(row);$("chatBox").scrollTop=$("chatBox").scrollHeight}
-async function askNdfxAI(message){const response=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:message,sessionId:userSessionId})});let data={};try{data=await response.json()}catch(e){}if(!response.ok)throw Error(data.reply||data.error||("Worker HTTP "+response.status));if(!data.reply)throw Error("No AI reply received");return data.reply}
-async function sendMessage(){if(busy)return;const input=$("userInput"),msg=input.value.trim();if(!msg)return;if(!currentChatId){currentChatId=Date.now().toString();chats.unshift({id:currentChatId,title:msg.slice(0,32),messages:[]})}const chat=chats.find(c=>c.id===currentChatId);chat.messages.push({sender:"user",text:msg});if(chat.messages.length===1)chat.title=msg.slice(0,32);appendBubble(msg,"user");input.value="";autoResize(input);busy=true;$("sendBtn").disabled=true;renderHistory();save();showTyping();try{const reply=await askNdfxAI(msg);$("typingRow")?.remove();chat.messages.push({sender:"ai",text:reply});appendBubble(reply,"ai");setStatus(true,"Online")}catch(error){$("typingRow")?.remove();const reply="⚠️ NDFX AI server එකට සම්බන්ධ වීමට නොහැක. Laptop එකේ AnythingLLM/Ollama සහ Cloudflare Tunnel ක්‍රියාත්මකදැයි පරීක්ෂා කරන්න.\n\n"+(error.message||"Connection failed");chat.messages.push({sender:"ai",text:reply});appendBubble(reply,"ai");setStatus(false,"Offline")}finally{save();renderHistory();busy=false;$("sendBtn").disabled=false;input.focus()}}
-$("newChat").onclick=startNewChat;$("sendBtn").onclick=sendMessage;$("userInput").oninput=()=>autoResize($("userInput"));$("userInput").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage()}};$("menuBtn").onclick=()=>toggleSidebar(true);$("shade").onclick=()=>toggleSidebar(false);
-renderHistory();if(chats.length){currentChatId=chats[0].id;loadChat(currentChatId)}else renderWelcome();setStatus(false,"Backend Offline");
+const WORKER_URL = "https://ndfx-ai.auraecho360.workers.dev/";
+let userSessionId = localStorage.getItem("ndfx_session_id");
+if (!userSessionId) {
+  userSessionId = "user_" + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+  localStorage.setItem("ndfx_session_id", userSessionId);
+}
+let chats = [];
+try { chats = JSON.parse(localStorage.getItem("ndfx_chats") || "[]"); } catch (_) { chats = []; }
+if (!Array.isArray(chats)) chats = [];
+let currentChatId = null;
+let busy = false;
+const $ = id => document.getElementById(id);
+
+function save() {
+  try { localStorage.setItem("ndfx_chats", JSON.stringify(chats.slice(0, 80))); } catch (_) {}
+}
+function autoResize(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 140) + "px";
+}
+function toggleSidebar(open) {
+  $("sidebar").classList.toggle("open", open);
+  $("shade").classList.toggle("show", open);
+}
+function setStatus(online, label) {
+  $("statusDot").classList.toggle("online", online);
+  $("statusLabel").textContent = label;
+  $("connectionStatus").textContent = online ? "Streaming connected" : "Streaming AI gateway";
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+function formatMarkdown(value) {
+  const html = window.marked
+    ? marked.parse(String(value || ""), { breaks: true, gfm: true })
+    : "<p>" + escapeHtml(value).replace(/\n/g, "<br>") + "</p>";
+  return window.DOMPurify ? DOMPurify.sanitize(html) : html;
+}
+function addCopyButtons(container) {
+  container.querySelectorAll("pre").forEach(pre => {
+    const code = pre.querySelector("code");
+    if (!code || pre.querySelector(".code-head")) return;
+    if (window.hljs) hljs.highlightElement(code);
+    const head = document.createElement("div");
+    head.className = "code-head";
+    const language = (code.className.match(/language-([\w-]+)/) || [])[1] || "CODE";
+    const label = document.createElement("span");
+    label.textContent = language.toUpperCase();
+    const button = document.createElement("button");
+    button.className = "copy-btn";
+    button.textContent = "Copy Code";
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(code.innerText);
+        button.textContent = "Copied!";
+        setTimeout(() => button.textContent = "Copy Code", 1300);
+      } catch (_) { button.textContent = "Copy unavailable"; }
+    };
+    head.append(label, button);
+    pre.prepend(head);
+  });
+}
+function appendBubble(text, sender) {
+  const box = $("chatBox");
+  $("welcome")?.remove();
+  const row = document.createElement("div");
+  row.className = "msg-row " + (sender === "user" ? "user" : "ai");
+  const avatar = document.createElement("div");
+  avatar.className = "avatar";
+  avatar.textContent = sender === "user" ? "YOU" : "ND";
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  if (sender === "user") bubble.textContent = text;
+  else {
+    bubble.innerHTML = formatMarkdown(text);
+    addCopyButtons(bubble);
+  }
+  row.append(avatar, bubble);
+  box.append(row);
+  box.scrollTop = box.scrollHeight;
+  return bubble;
+}
+function renderWelcome() {
+  const welcome = document.createElement("div");
+  welcome.className = "welcome";
+  welcome.id = "welcome";
+  welcome.innerHTML = '<h1>Meet NDFX.</h1><p>One chat. More possibilities. Ask questions, explore ideas, write code and create something amazing.</p><div class="quick-grid"><button class="quick-card" data-prompt="Help me build a modern website. Plan the structure and write clean HTML, CSS and JavaScript."><h4>⌘ Coding &amp; Web Dev</h4><span>Build websites, apps and debug code.</span></button><button class="quick-card" data-prompt="Explain a beginner-friendly Arduino project and its components."><h4>⌁ Electronics &amp; Arduino</h4><span>Explore circuits, sensors and projects.</span></button><button class="quick-card" data-prompt="Explain this technology topic clearly, with examples and a short summary."><h4>◈ Tech Explanations</h4><span>Understand complex topics simply.</span></button><button class="quick-card" data-prompt="Give me five original creative ideas and help me develop the strongest one."><h4>✧ Creative Ideas</h4><span>Stories, concepts and inspiration.</span></button></div>';
+  $("chatBox").innerHTML = "";
+  $("chatBox").append(welcome);
+  bindPromptCards();
+}
+function bindPromptCards() {
+  document.querySelectorAll(".quick-card").forEach(card => {
+    card.onclick = () => {
+      $("userInput").value = card.dataset.prompt;
+      autoResize($("userInput"));
+      $("userInput").focus();
+    };
+  });
+}
+function renderHistory() {
+  const list = $("historyList");
+  list.innerHTML = "";
+  if (!chats.length) {
+    const empty = document.createElement("div");
+    empty.className = "privacy-note";
+    empty.textContent = "Your conversations will appear here.";
+    list.append(empty);
+    return;
+  }
+  chats.forEach(chat => {
+    const item = document.createElement("div");
+    item.className = "history-item" + (chat.id === currentChatId ? " active" : "");
+    const title = document.createElement("span");
+    title.className = "history-title";
+    title.textContent = chat.title || "New Chat";
+    const del = document.createElement("button");
+    del.className = "del-chat";
+    del.textContent = "×";
+    del.setAttribute("aria-label", "Delete chat");
+    item.append(title, del);
+    item.onclick = event => { if (event.target !== del) loadChat(chat.id); };
+    del.onclick = event => { event.stopPropagation(); deleteChat(chat.id); };
+    list.append(item);
+  });
+}
+function startNewChat() {
+  currentChatId = null;
+  renderWelcome();
+  renderHistory();
+  toggleSidebar(false);
+  $("userInput").focus();
+}
+function loadChat(id) {
+  const chat = chats.find(item => item.id === id);
+  if (!chat) return;
+  currentChatId = id;
+  $("chatBox").innerHTML = "";
+  if (!chat.messages.length) renderWelcome();
+  else chat.messages.forEach(message => appendBubble(message.text, message.sender));
+  renderHistory();
+  toggleSidebar(false);
+}
+function deleteChat(id) {
+  chats = chats.filter(chat => chat.id !== id);
+  save();
+  if (currentChatId === id) startNewChat();
+  else renderHistory();
+}
+function showTyping() {
+  const row = document.createElement("div");
+  row.className = "msg-row ai";
+  row.id = "typingRow";
+  row.innerHTML = '<div class="avatar">ND</div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+  $("chatBox").append(row);
+  $("chatBox").scrollTop = $("chatBox").scrollHeight;
+}
+function extractText(payload) {
+  if (typeof payload.reply === "string") return payload.reply;
+  if (typeof payload.textResponse === "string") return payload.textResponse;
+  if (typeof payload.response === "string") return payload.response;
+  if (typeof payload.text === "string") return payload.text;
+  const delta = payload.choices?.[0]?.delta?.content;
+  if (typeof delta === "string") return delta;
+  const content = payload.choices?.[0]?.message?.content;
+  if (typeof content === "string") return content;
+  return "";
+}
+async function askNdfxAI(message, onToken) {
+  const response = await fetch(WORKER_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json, text/event-stream" },
+    body: JSON.stringify({ message, sessionId: userSessionId })
+  });
+  if (!response.ok) {
+    let details = "";
+    try {
+      const errorData = await response.json();
+      details = errorData.reply || errorData.error || errorData.message || "";
+    } catch (_) {}
+    throw new Error(details || ("Worker HTTP " + response.status));
+  }
+
+  const contentType = (response.headers.get("content-type") || "").toLowerCase();
+
+  // Existing NDFX Worker returns a normal JSON object such as { reply: "..." }.
+  if (contentType.includes("application/json") || !response.body) {
+    const data = await response.json();
+    const reply = extractText(data);
+    if (!reply) throw new Error("Worker response did not contain an AI reply.");
+    onToken(reply);
+    return reply;
+  }
+
+  // Also support Server-Sent Events from a streaming Worker / gateway.
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+  let fullReply = "";
+  let finished = false;
+  while (!finished) {
+    const chunk = await reader.read();
+    finished = chunk.done;
+    buffer += decoder.decode(chunk.value || new Uint8Array(), { stream: !finished });
+    const lines = buffer.split(/\r?\n/);
+    buffer = lines.pop() || "";
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith("data:")) continue;
+      const raw = trimmed.slice(5).trim();
+      if (!raw || raw === "[DONE]") continue;
+      try {
+        const payload = JSON.parse(raw);
+        const token = extractText(payload);
+        if (token) {
+          fullReply += token;
+          onToken(fullReply);
+        }
+      } catch (_) {
+        // Ignore non-JSON SSE keep-alive or metadata lines.
+      }
+    }
+  }
+  if (buffer.trim().startsWith("data:")) {
+    const raw = buffer.trim().slice(5).trim();
+    if (raw && raw !== "[DONE]") {
+      try {
+        const token = extractText(JSON.parse(raw));
+        if (token) { fullReply += token; onToken(fullReply); }
+      } catch (_) {}
+    }
+  }
+  if (!fullReply) throw new Error("Streaming connection ended without an AI response.");
+  return fullReply;
+}
+async function sendMessage() {
+  if (busy) return;
+  const input = $("userInput");
+  const message = input.value.trim();
+  if (!message) return;
+
+  if (!currentChatId) {
+    currentChatId = Date.now().toString();
+    chats.unshift({ id: currentChatId, title: message.slice(0, 32), messages: [] });
+  }
+  const chat = chats.find(item => item.id === currentChatId);
+  chat.messages.push({ sender: "user", text: message });
+  if (chat.messages.length === 1) chat.title = message.slice(0, 32);
+  appendBubble(message, "user");
+  input.value = "";
+  autoResize(input);
+  busy = true;
+  $("sendBtn").disabled = true;
+  renderHistory();
+  save();
+  showTyping();
+
+  let aiBubble = null;
+  try {
+    $("typingRow")?.remove();
+    aiBubble = appendBubble("", "ai");
+    const reply = await askNdfxAI(message, partial => {
+      aiBubble.innerHTML = formatMarkdown(partial);
+      addCopyButtons(aiBubble);
+      $("chatBox").scrollTop = $("chatBox").scrollHeight;
+    });
+    chat.messages.push({ sender: "ai", text: reply });
+    setStatus(true, "Online");
+  } catch (error) {
+    $("typingRow")?.remove();
+    const reply = "⚠️ NDFX AI server එකට සම්බන්ධ වීමට නොහැක. Laptop එකේ AnythingLLM/Ollama සහ Cloudflare Tunnel ක්‍රියාත්මකදැයි පරීක්ෂා කරන්න.\n\n" + (error.message || "Connection failed");
+    if (aiBubble) {
+      aiBubble.innerHTML = formatMarkdown(reply);
+      addCopyButtons(aiBubble);
+    } else appendBubble(reply, "ai");
+    chat.messages.push({ sender: "ai", text: reply });
+    setStatus(false, "Offline");
+  } finally {
+    $("typingRow")?.remove();
+    save();
+    renderHistory();
+    busy = false;
+    $("sendBtn").disabled = false;
+    input.focus();
+  }
+}
+$("newChat").onclick = startNewChat;
+$("sendBtn").onclick = sendMessage;
+$("userInput").oninput = () => autoResize($("userInput"));
+$("userInput").onkeydown = event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
+};
+$("menuBtn").onclick = () => toggleSidebar(true);
+$("shade").onclick = () => toggleSidebar(false);
+renderHistory();
+if (chats.length) loadChat(chats[0].id);
+else renderWelcome();
+setStatus(false, "Backend Ready");
 </script>
 </body></html>
