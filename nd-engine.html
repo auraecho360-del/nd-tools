@@ -40,10 +40,36 @@
       </div>
       <label class="consent-row"><input id="planConsent" type="checkbox"><span>කතාව සැලසුම් කිරීමේදීත් AI සේවා භාවිතය හෝ credits වැය විය හැකි බව මට වැටහේ. ගිණුමේ හිමිකරුගේ/දෙමාපියන්ගේ අවසරය ඇත.</span></label>
       <div class="action-row">
-        <button class="primary-button" id="createPlanBtn" type="button" disabled>✦ කතාව සහ චරිත සකස් කරන්න</button>
-        <span class="small-note">පළමුව වීඩියෝ නිර්මාණය නොකර කතාව සහ දර්ශන සැලැස්ම පෙන්වයි.</span>
+        <button class="primary-button" id="enhancePromptBtn" type="button" disabled>✦ Smart Prompt · AI Director</button>
+        <button class="secondary-button" id="createPlanBtn" type="button" disabled>⚡ කෙලින්ම සැලැස්ම හදන්න</button>
       </div>
+      <p class="small-note">Smart Prompt එක AI Director මගින් ඔබේ අදහස සම්පූර්ණ චිත්‍රපට විස්තරයක් බවට පත් කරයි. අඩුවෙන් තිබෙන තොරතුරු ගැන පොප්අප් එකකින් අසා, ඔබ තෝරන දේ එකතු කර සම්පූර්ණ ඇනිමේෂන් චිත්‍රපටය සකසයි. පළමුව වීඩියෝ නිර්මාණය නොකර කතාව සහ දර්ශන සැලැස්ම පෙන්වයි.</p>
       <p id="planStatus" class="status-line" role="status" aria-live="polite"></p>
+
+      <div id="smartBriefPanel" class="smart-brief-panel" hidden>
+        <div class="smart-brief-head">
+          <div>
+            <p class="step-label">SMART PROMPT · AI DIRECTOR</p>
+            <h3 id="smartBriefTitle">AI Director විස්තරය</h3>
+          </div>
+          <span class="count-pill" id="smartBriefPill">සකස් වුණා</span>
+        </div>
+        <div id="smartBriefChips" class="smart-chip-row"></div>
+        <p id="smartBriefLogline" class="smart-brief-logline"></p>
+        <div id="smartBriefCharacters" class="smart-brief-grid"></div>
+        <details class="smart-brief-outline">
+          <summary>දර්ශන සැලැස්ම සහ සම්පූර්ණ Smart Prompt එක බලන්න</summary>
+          <div id="smartBriefShots" class="smart-brief-shots"></div>
+          <label class="field">
+            <span>Smart Prompt (අවශ්‍ය නම් සංස්කරණය කරන්න)</span>
+            <textarea id="smartPromptText" rows="8" maxlength="5000"></textarea>
+          </label>
+        </details>
+        <div class="action-row">
+          <button class="secondary-button" id="buildPlanFromBriefBtn" type="button">⚡ Smart Prompt එකෙන් සැලැස්ම හදන්න</button>
+          <button class="secondary-button" id="editSmartBriefBtn" type="button">✎ අඩුවෙන් තිබෙන තෝරාගැනීම් නැවත වෙනස් කරන්න</button>
+        </div>
+      </div>
     </section>
 
     <section id="planPanel" class="panel plan-panel" hidden>
@@ -81,6 +107,36 @@
         <button class="secondary-button" id="newMovieBtn" type="button">අලුත් චිත්‍රපටයක්</button>
       </div>
     </section>
+
+    <dialog id="smartDetailsDialog" class="smart-dialog" aria-labelledby="smartDialogTitle">
+      <form method="dialog" class="smart-dialog-form" id="smartDialogForm">
+        <div class="smart-dialog-head">
+          <div>
+            <p class="step-label">AI DIRECTOR · අඩුවෙන් තිබෙන තොරතුරු</p>
+            <h2 id="smartDialogTitle">ඔයාට වඩාත් ගැළපෙන විකල්ප තෝරන්න</h2>
+          </div>
+          <button class="icon-button" type="button" id="smartDialogClose" aria-label="වසන්න">✕</button>
+        </div>
+        <p class="small-note">පහත තෝරාගැනීම් සමඟ ඔබේ අදහස තවත් පැහැදිලි වේ. AI Director යෝජනා කරන විකල්පය සෑම ප්‍රශ්නයකම මුලින්ම දක්වා ඇත.</p>
+        <label class="smart-auto-row">
+          <input id="smartAutoPick" type="checkbox">
+          <span><strong>AI යෝජනා කරන දේම පාවිච්චි කරන්න</strong> — සෑම ප්‍රශ්නයකටම AI Director තෝරන වඩාත් ගැළපෙන විකල්පය ගනී.</span>
+        </label>
+        <div id="smartDialogQuestions" class="smart-question-list"></div>
+        <label class="field smart-extra-field">
+          <span>අමතර උපදෙස් (අවශ්‍ය නම් පමණක්)</span>
+          <textarea id="smartExtraInstructions" rows="3" maxlength="600" placeholder="උදා: අවසානයේ හැරවුමක් තිබිය යුතුයි, පසුබිම් සංගීතය ගැඹුරු විය යුතුයි…"></textarea>
+        </label>
+        <label class="smart-auto-row smart-movie-consent">
+          <input id="smartMovieConsent" type="checkbox">
+          <span><strong>තෝරාගැනීම් එකතු කර, චරිත සහ දර්ශන සැලැස්මත් එකම වරෙන් සකස් කරන්න.</strong> ගෙවීම් ඇති AI සේවා (වීඩියෝ, හඬ, Lip Sync) භාවිත විය හැකි බව මට වැටහේ. ගිණුමේ හිමිකරුගේ/දෙමාපියන්ගේ අවසරය ඇත.</span>
+        </label>
+        <div class="smart-dialog-actions">
+          <button class="secondary-button" type="button" id="smartDialogCancel">අවලංගු කරන්න</button>
+          <button class="primary-button" type="submit" id="smartDialogApply">✓ තෝරාගැනීම් එකතු කරන්න</button>
+        </div>
+      </form>
+    </dialog>
 
     <section class="workflow-note">
       <strong>ND ENGINE එකේ ස්වයංක්‍රීය ක්‍රියාවලිය</strong>
