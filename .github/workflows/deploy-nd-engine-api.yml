@@ -1,0 +1,69 @@
+name: Deploy ND ENGINE API
+
+concurrency:
+  group: nd-engine-worker-deploy
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "nd-engine-worker/**"
+      - "nd-engine-worker/wrangler.toml"
+      - ".github/workflows/deploy-nd-engine-api.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy ND ENGINE API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Deploy ND ENGINE Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config nd-engine-worker/wrangler.toml
+
+      - name: Verify ND ENGINE Worker routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKER_URL="https://nd-tools2.auraecho360.workers.dev"
+
+          echo "Checking live health paths..."
+          for PATH_TO_CHECK in "/" "/health" "/api/health"; do
+            STATUS="$(curl -sS -o /tmp/nd-ai-health.json -w "%{http_code}" "$WORKER_URL$PATH_TO_CHECK")"
+            echo "GET $PATH_TO_CHECK -> HTTP $STATUS"
+            cat /tmp/nd-ai-health.json
+            echo
+          done
+
+          echo "Checking ND ENGINE authenticated-route CORS preflight..."
+          PREFLIGHT_STATUS="$(curl -sS -D /tmp/nd-engine-cors-headers.txt -o /dev/null -w "%{http_code}" \
+            -X OPTIONS "$WORKER_URL/api/movie/plan" \
+            -H "Origin: https://auraecho360-del.github.io" \
+            -H "Access-Control-Request-Method: POST" \
+            -H "Access-Control-Request-Headers: authorization,content-type")"
+          echo "OPTIONS /api/movie/plan -> HTTP $PREFLIGHT_STATUS"
+          if [ "$PREFLIGHT_STATUS" != "204" ] || ! grep -Eqi "^access-control-allow-headers:.*authorization" /tmp/nd-ai-cors-headers.txt; then
+            echo "ND ENGINE CORS preflight did not allow the Authorization header."
+            cat /tmp/nd-ai-cors-headers.txt
+            exit 1
+          fi
+
+          echo "Checking ND ENGINE movie status route..."
+          MOVIE_STATUS="$(curl -sS -o /tmp/nd-engine-status.json -w "%{http_code}" "$WORKER_URL/api/movie/status")"
+          echo "GET /api/movie/status -> HTTP $MOVIE_STATUS"
+          cat /tmp/nd-engine-status.json
+          if [ "$MOVIE_STATUS" != "200" ] || ! grep -q '"service"[[:space:]]*:[[:space:]]*"ND ENGINE Movie Studio"' /tmp/nd-engine-status.json; then
+            echo "ND ENGINE movie status route is not available."
+            exit 1
+          fi
+
+          echo "ND ENGINE health, CORS preflight and movie status checks passed."
