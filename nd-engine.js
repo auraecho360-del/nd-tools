@@ -84,7 +84,8 @@ function createSampleCharacter() {
   makePart(new THREE.SphereGeometry(0.49, 24, 18), hairMat, root, [0, 2.48, -0.04], [1.06, 0.55, 1.02], "Hair");
 
   for (const side of [-1, 1]) {
-    makePart(new THREE.SphereGeometry(0.065, 16, 12), eyeMat, root, [side * 0.19, 2.23, 0.435], [1, 1.15, 0.5], "Eye");
+    const eye = makePart(new THREE.SphereGeometry(0.065, 16, 12), eyeMat, root, [side * 0.19, 2.23, 0.435], [1, 1.15, 0.5], "Eye");
+    eyes.push(eye);
     makePart(new THREE.SphereGeometry(0.027, 10, 8), darkMat, root, [side * 0.19, 2.23, 0.46], [1, 1, 0.55], "Pupil");
   }
   sampleFace = makePart(new THREE.SphereGeometry(0.11, 18, 12), darkMat, root, [0, 2.015, 0.448], [1.12, 0.16, 0.38], "Mouth");
@@ -93,6 +94,8 @@ function createSampleCharacter() {
   chest.rotation.z = Math.PI / 4;
 
   const arms = {};
+  const legs = {};
+  const eyes = [];
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
     arm.position.set(side * 0.49, 1.52, 0);
@@ -107,8 +110,11 @@ function createSampleCharacter() {
     leg.name = side < 0 ? "LeftLeg" : "RightLeg";
     root.add(leg);
     makePart(new THREE.CylinderGeometry(0.14, 0.16, 0.68, 16), bodyMat, leg, [0, -0.31, 0], [1, 1, 1], "LegSegment");
+    legs[side < 0 ? "left" : "right"] = leg;
   }
   root.userData.sampleArms = arms;
+  root.userData.sampleLegs = legs;
+  root.userData.sampleEyes = eyes;
   const aura = new THREE.Mesh(
     new THREE.TorusGeometry(0.9, 0.018, 8, 80),
     new THREE.MeshBasicMaterial({ color: "#47bfff", transparent: true, opacity: 0.2, side: THREE.DoubleSide })
@@ -220,6 +226,7 @@ function setModel(root, name, clips = []) {
   fitModel(activeRoot);
   scene.add(activeRoot);
   collectRigData(activeRoot);
+  sampleFace = activeRoot.getObjectByName("Mouth") || null;
   importedClips = clips;
   if (clips.length) mixer = new THREE.AnimationMixer(activeRoot);
   populateClipSelect(clips);
@@ -257,7 +264,11 @@ function applyExpression(name) {
 
 function updateMouth(value) {
   mouthLevel = mouthLevel * 0.68 + value * 0.32;
-  if (sampleFace) sampleFace.scale.y = 0.018 + mouthLevel * 0.13;
+  if (sampleFace) {
+    const expressionBase = { neutral: 0.018, happy: 0.04, sad: 0.026, angry: 0.014, surprised: 0.065 };
+    sampleFace.scale.x = activeExpression === "happy" ? 1.3 : 1.12;
+    sampleFace.scale.y = (expressionBase[activeExpression] || 0.018) + mouthLevel * 0.13;
+  }
   const mouthNames = ["mouthopen", "jawopen", "visemeaa", "moutha", "vrcvaa", "aa"];
   for (const entry of morphEntries) {
     if (mouthNames.some((candidate) => entry.name.includes(candidate))) {
@@ -268,6 +279,10 @@ function updateMouth(value) {
 }
 
 function updateExpressions() {
+  if (activeRoot?.userData.sampleEyes) {
+    const eyeScale = activeExpression === "surprised" ? 1.55 : activeExpression === "angry" ? 0.78 : activeExpression === "sad" ? 0.9 : 1.15;
+    activeRoot.userData.sampleEyes.forEach((eye) => { eye.scale.y = eyeScale; });
+  }
   const aliases = {
     happy: ["happy", "joy", "smile"],
     sad: ["sad", "sorrow"],
@@ -285,6 +300,7 @@ function updateExpressions() {
 function animateProcedural(time) {
   if (!activeRoot || activeMotion.startsWith("clip:")) return;
   const arms = activeRoot.userData.sampleArms;
+  const legs = activeRoot.userData.sampleLegs;
   if (activeRoot.userData.aura) {
     activeRoot.userData.aura.rotation.z = time * 0.2;
     activeRoot.userData.aura.material.opacity = 0.13 + Math.sin(time * 1.6) * 0.04;
@@ -294,6 +310,8 @@ function animateProcedural(time) {
     activeRoot.rotation.y = Math.sin(time * 3.5) * 0.12;
     if (arms?.left) arms.left.rotation.z = Math.sin(time * 7) * 0.22;
     if (arms?.right) arms.right.rotation.z = -Math.sin(time * 7) * 0.22;
+    if (legs?.left) legs.left.rotation.x = Math.sin(time * 7) * 0.38;
+    if (legs?.right) legs.right.rotation.x = -Math.sin(time * 7) * 0.38;
   } else if (activeMotion === "wave") {
     activeRoot.rotation.y = Math.sin(time * 0.7) * 0.08;
     if (arms?.right) arms.right.rotation.z = -0.25 - Math.max(0, Math.sin(time * 4.2)) * 0.7;
@@ -302,10 +320,14 @@ function animateProcedural(time) {
     activeRoot.rotation.y = Math.sin(time * 2.1) * 0.35;
     if (arms?.left) arms.left.rotation.z = Math.sin(time * 4) * 0.55;
     if (arms?.right) arms.right.rotation.z = -Math.sin(time * 4 + 1) * 0.55;
+    if (legs?.left) legs.left.rotation.x = Math.sin(time * 4) * 0.22;
+    if (legs?.right) legs.right.rotation.x = -Math.sin(time * 4) * 0.22;
   } else {
     activeRoot.rotation.y = Math.sin(time * 0.35) * 0.045;
     if (arms?.left) arms.left.rotation.z = 0.08 + Math.sin(time * 1.2) * 0.035;
     if (arms?.right) arms.right.rotation.z = -0.08 - Math.sin(time * 1.2) * 0.035;
+    if (legs?.left) legs.left.rotation.x = 0;
+    if (legs?.right) legs.right.rotation.x = 0;
   }
 
   for (const entry of boneEntries) {
@@ -605,6 +627,7 @@ function startRecording() {
     return;
   }
   const begin = async () => {
+    if ($("dialogueAudio").src) await ensureAudioGraph();
     if (audioContext && audioContext.state === "suspended") await audioContext.resume();
     const canvasStream = renderer.domElement.captureStream(30);
     const tracks = [...canvasStream.getVideoTracks()];
