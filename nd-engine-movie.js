@@ -631,6 +631,7 @@ async function convertEngineCaptureToMp4(webmBlob) {
 
 async function generateMovie() {
   if (state.isGenerating || !state.plan) return;
+  state.outputConfig.aspectRatio = $("aspectSelect").value || "16:9";
   state.isGenerating = true;
   $("generateMovieBtn").disabled = true;
   $("createPlanBtn").disabled = true;
