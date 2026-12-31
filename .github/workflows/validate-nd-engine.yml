@@ -1,0 +1,50 @@
+name: Validate ND ENGINE
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "nd-engine.html"
+      - "nd-engine.css"
+      - "nd-engine.js"
+      - "sitemap.xml"
+      - ".github/workflows/validate-nd-engine.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: |
+          cp nd-engine.js /tmp/nd-engine.mjs
+          node --check /tmp/nd-engine.mjs
+      - name: Verify homepage card and linked files
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, existsSync } from "node:fs";
+          const home = readFileSync("index.html", "utf8");
+          const page = readFileSync("nd-engine.html", "utf8");
+          const script = readFileSync("nd-engine.js", "utf8");
+          const checks = [
+            ["homepage card", home.includes("ND ENGINE") && home.includes('href="nd-engine.html"')],
+            ["page stylesheet", page.includes('href="./nd-engine.css"') && existsSync("nd-engine.css")],
+            ["page script", page.includes('src="./nd-engine.js"') && existsSync("nd-engine.js")],
+            ["3D model loader", script.includes("GLTFLoader")],
+            ["audio lip sync", script.includes("getByteTimeDomainData")],
+            ["video recording", script.includes("MediaRecorder")],
+            ["sitemap entry", readFileSync("sitemap.xml", "utf8").includes("/nd-engine.html")]
+          ];
+          for (const [name, ok] of checks) {
+            console.log((ok ? "PASS " : "FAIL ") + name);
+          }
+          if (checks.some(([, ok]) => !ok)) process.exit(1);
+          NODE
