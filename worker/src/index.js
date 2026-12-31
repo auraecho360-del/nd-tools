@@ -311,7 +311,7 @@ export default {
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
-      return json({ ok: true, service: "ND TOOLS Worker", video_secret_configured: Boolean(env.POLLINATIONS_API_KEY), features: ["direct-media-validation", "ai-image-generation", "free-only-ai-video"] });
+      return json({ ok: true, service: "ND TOOLS Worker", video_secret_configured: Boolean(env.POLLINATIONS_VIDEO_API_KEY), features: ["direct-media-validation", "ai-image-generation", "free-only-ai-video"] });
     }
 
     if (url.pathname === "/topup/demo/order" && request.method === "POST") {
@@ -408,7 +408,7 @@ export default {
 
     // Safe diagnostic: lists only model metadata. It never starts a generation or returns credentials.
     if (url.pathname === "/video/models/check" && request.method === "GET") {
-      const apiKey = env.POLLINATIONS_API_KEY;
+      const apiKey = env.POLLINATIONS_VIDEO_API_KEY;
       if (!apiKey) return json({ ok: false, configured: false, error: "Pollinations API key is not configured." }, 503);
 
       const headers = {
@@ -474,7 +474,7 @@ export default {
     }
 
     if (url.pathname === "/video/create" && request.method === "POST") {
-      const apiKey = env.POLLINATIONS_API_KEY;
+      const apiKey = env.POLLINATIONS_VIDEO_API_KEY;
       if (!apiKey) return json({ error: "Pollinations video is not configured. Add the Worker secret POLLINATIONS_API_KEY." }, 503);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Please send valid JSON." }, 400); }
@@ -579,7 +579,7 @@ export default {
     }
 
     if (url.pathname === "/video/status" && request.method === "GET") {
-      const apiKey = env.POLLINATIONS_API_KEY;
+      const apiKey = env.POLLINATIONS_VIDEO_API_KEY;
       const videoId = url.searchParams.get("video_id");
       if (!apiKey) return json({ error: "Pollinations video is not configured." }, 503);
       if (!videoId || videoId.length > 200 || !/^[a-zA-Z0-9_-]+$/.test(videoId)) return json({ error: "A valid video job ID is required." }, 400);

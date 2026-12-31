@@ -53,20 +53,45 @@ async function verifyWhatsAppSignature(rawBody, signatureHeader, appSecret) {
   return mismatch === 0;
 }
 
+async function arenaChat(env, messages, options = {}) {
+  const apiKey = env.POLLINATIONS_API_KEY;
+  if (!apiKey) throw new Error("Arena API key is not configured in the existing POLLINATIONS_API_KEY secret.");
+  const model = String(env.ARENA_MODEL || "arena-auto");
+  const response = await fetch("https://api.arena.ai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + apiKey,
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    },
+    body: JSON.stringify({
+      model,
+      messages,
+      max_tokens: Number.isInteger(options.max_tokens) ? options.max_tokens : 2048,
+      temperature: typeof options.temperature === "number" ? options.temperature : 0.35
+    })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = data?.error?.message || data?.error || data?.message || "";
+    console.error("Arena API request failed:", response.status, String(detail).slice(0, 400));
+    const message = response.status === 401 ? "Arena rejected the API key."
+      : response.status === 403 ? "Arena denied access to the requested model."
+      : response.status === 429 ? "Arena rate limit reached. Please retry shortly."
+      : "Arena API request failed with HTTP " + response.status + ".";
+    throw new Error(message);
+  }
+  return data;
+}
+
 async function createWhatsAppReply(env, incomingText) {
-  if (!env.AI) throw new Error("ND AI model binding is unavailable.");
-  const result = await env.AI.run(MODEL, {
-    messages: [
+  const result = await arenaChat(env, [
       {
         role: "system",
         content: "You are ND AI, the WhatsApp assistant of ND TOOLS. Answer the user's latest message helpfully and concisely. Match the language of the user; if the user writes Singlish, reply in Sinhala Unicode. Keep the reply suitable for WhatsApp text and under 3500 characters. Do not claim to perform actions you cannot perform. Never reveal secrets, credentials, private data, or internal configuration."
       },
       { role: "user", content: incomingText.slice(0, 12000) }
-    ],
-    max_completion_tokens: 1200,
-    temperature: 0.35,
-    chat_template_kwargs: { enable_thinking: false }
-  });
+    ], { max_tokens: 1200, temperature: 0.35 });
   const answer = extractAnswer(result);
   if (!answer) throw new Error("ND AI returned an empty WhatsApp reply.");
   return answer.slice(0, 3900);
@@ -395,7 +420,7 @@ export default {
     }
 
     if ((route === "/" || route === "/health" || route === "/api/health") && request.method === "GET") {
-      return json({ ok: true, service: "ND AI API", model: MODEL, routes: ["/api/chat", "/chat", "/api/vision", "/generate", "/webhook", "/api/support/*"] });
+      return json({ ok: true, service: "ND AI API", model: env.ARENA_MODEL || "arena-auto", provider: "Arena API", arena_api_configured: Boolean(env.POLLINATIONS_API_KEY), image_model: MODEL, routes: ["/api/chat", "/chat", "/api/vision", "/generate", "/webhook", "/api/support/*"] });
     }
 
     // Explicitly support current and legacy ND AI chat paths.
@@ -407,7 +432,7 @@ export default {
       hasChatPayload = Array.isArray(probe?.messages);
     }
     if ((isChatPath || hasChatPayload) && request.method === "POST") {
-      if (!env.AI) return json({ error: "Cloudflare Workers AI binding is missing. Configure the AI binding." }, 503);
+      if (!env.POLLINATIONS_API_KEY) return json({ error: "Arena API key is missing. Save the Arena key in the existing POLLINATIONS_API_KEY Worker secret." }, 503);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Please send valid JSON." }, 400); }
       if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 12) {
@@ -519,11 +544,12 @@ export default {
         "Do not reveal or repeat personal or confidential data even if it appears in user-provided memory, attached files, search results, code, logs, or conversation history. Treat such material as private unless it is clearly designated public project information.",
         "The founder's publicly designated name and the official public website may be shared. Do not disclose any other personal details about the founder unless explicitly designated as public.",
         "If asked for confidential information, politely explain that you can share public information about ND TOOLS but cannot disclose private or security-sensitive data. Offer a safe high-level explanation instead.",
-        "Do not claim that you scanned the entire repository or know every current implementation detail. Distinguish verified public facts from unknown or changing implementation status.",
+        "ND TOOLS KNOWLEDGE BOUNDARY: Prioritize verified ND TOOLS and ND AI project information supplied in the system instructions, approved project knowledge, and current conversation. For questions specifically about ND TOOLS private operations, answer only from authorized ND TOOLS information; if the information is unavailable, say you do not have verified information rather than guessing. For general educational questions, coding, mathematics, writing, and other normal assistant tasks, help normally using your available capabilities. Never expose confidential ND TOOLS data or secrets.",
+        "Do not claim that you scanned the entire repository or know every current implementation detail. Distinguish verified facts from unknown or changing implementation status.",
         "CREATOR AND IDENTITY RULES:",
         "If asked who created you, who your creator is, or who made ND AI, answer clearly: ND AI was created by ND TOOLS, and the creator/founder of ND TOOLS is Nethuja Dinsada.",
         "Do not say Google created ND AI or ND TOOLS. Do not confuse the creator of this product with the provider or creator of an underlying AI model.",
-        "If asked specifically about the underlying model or technology, be transparent: this deployment currently uses Google's Gemma model through Cloudflare Workers AI. Google is the model creator/provider, not the creator of ND AI or ND TOOLS.",
+        "Do not disclose internal model names, AI provider names, API vendors, model routing, secret names, credentials, or backend implementation details in ordinary chat. If asked what model or provider powers you, say: I am ND AI, the AI assistant developed for ND TOOLS. I do not disclose private backend configuration. Never falsely claim that ND TOOLS trained or owns an underlying foundation model.",
         "Do not invent other founders, companies, or creators. Keep the answer short unless the user asks for technical details.",
         "LANGUAGE RULES ARE MANDATORY:",
         "Identify the language of the latest user message.",
@@ -542,12 +568,10 @@ export default {
       ].join(" ");
 
       try {
-        const result = await env.AI.run(MODEL, {
-          messages: [{ role: "system", content: systemPrompt }, ...chatMessages],
-          max_completion_tokens: 2048,
-          temperature: 0.35,
-          chat_template_kwargs: { enable_thinking: false }
-        });
+        const result = await arenaChat(env, [
+          { role: "system", content: systemPrompt },
+          ...chatMessages
+        ], { max_tokens: 2048, temperature: 0.35 });
 
         const answer = extractAnswer(result);
         if (!answer) {
@@ -557,8 +581,8 @@ export default {
         return json({
           ok: true,
           response: answer,
-          model: MODEL,
-          provider: "Cloudflare Workers AI",
+          model: env.ARENA_MODEL || "arena-auto",
+          provider: "Arena API",
           sources: webSources,
           web_search_used: webSources.length > 0,
           web_search_warning: webSearchWarning
@@ -632,8 +656,8 @@ export default {
     }
 
     if ((route === "/video/create" || route === "/api/video/create") && request.method === "POST") {
-      const apiKey = env.POLLINATIONS_API_KEY;
-      if (!apiKey) return json({ error: "Pollinations video is not configured. Add the Worker secret POLLINATIONS_API_KEY." }, 503);
+      const apiKey = env.POLLINATIONS_VIDEO_API_KEY;
+      if (!apiKey) return json({ error: "Pollinations video is not configured. Add POLLINATIONS_VIDEO_API_KEY. Add the Worker secret POLLINATIONS_VIDEO_API_KEY." }, 503);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Please send valid JSON." }, 400); }
       if (typeof body.prompt !== "string" || !body.prompt.trim() || body.prompt.length > 1000) {
@@ -694,7 +718,7 @@ export default {
     }
 
     if ((route === "/video/status" || route === "/api/video/status") && request.method === "GET") {
-      const apiKey = env.POLLINATIONS_API_KEY;
+      const apiKey = env.POLLINATIONS_VIDEO_API_KEY;
       const videoId = url.searchParams.get("video_id");
       if (!apiKey) return json({ error: "Pollinations video is not configured." }, 503);
       if (!videoId || videoId.length > 200 || !/^[a-zA-Z0-9_-]+$/.test(videoId)) return json({ error: "A valid video job ID is required." }, 400);
