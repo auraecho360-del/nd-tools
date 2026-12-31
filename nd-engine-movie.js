@@ -90,8 +90,30 @@ function createVoiceSelect(character, index) {
     select.value = candidate.voice_id;
     state.voiceAssignments.set(character.id, candidate.voice_id);
   }
-  select.addEventListener("change", () => state.voiceAssignments.set(character.id, select.value));
+  select.addEventListener("change", () => {
+    state.voiceAssignments.set(character.id, select.value);
+    updateGenerateButton();
+  });
   return { label, select };
+}
+
+function updateGenerateButton() {
+  if (!state.plan) {
+    $("generateMovieBtn").disabled = true;
+    return;
+  }
+  const assigned = state.plan.characters.map(character => state.voiceAssignments.get(character.id)).filter(Boolean);
+  const enoughDistinctVoices = state.voices.length >= state.plan.characters.length &&
+    assigned.length === state.plan.characters.length &&
+    new Set(assigned).size === state.plan.characters.length;
+  $("generateMovieBtn").disabled = !enoughDistinctVoices || !$("paidConsent").checked || state.isGenerating;
+  if (!enoughDistinctVoices) {
+    status($("generationStatus"), "සෑම චරිතයකටම වෙනස් හඬක් තෝරන්න. ලබාගත හැකි හඬ ගණන: " + state.voices.length, "error");
+  } else if ($("paidConsent").checked) {
+    status($("generationStatus"), "සියලු චරිතවලට වෙන වෙනම හඬ තෝරා ඇත.", "good");
+  } else {
+    status($("generationStatus"), "චිත්‍රපටය ආරම්භ කිරීමට පෙර අවසරය තහවුරු කරන්න.");
+  }
 }
 
 function renderPlan(plan) {
@@ -174,7 +196,7 @@ function renderPlan(plan) {
     " පමණ. එකතුව: ඇ.ඩො. " + (videoCost + lipsyncCost).toFixed(2) +
     " පමණ. හඬ සහ චරිත රූප ගාස්තු මෙයට ඇතුළත් නැහැ.";
   $("paidConsent").checked = false;
-  $("generateMovieBtn").disabled = true;
+  updateGenerateButton();
   reveal("planPanel");
   $("planPanel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -486,9 +508,7 @@ function resetStudio() {
 function bindEvents() {
   $("createPlanBtn").addEventListener("click", createStoryPlan);
   $("generateMovieBtn").addEventListener("click", generateMovie);
-  $("paidConsent").addEventListener("change", (event) => {
-    $("generateMovieBtn").disabled = !event.target.checked || !state.plan || state.isGenerating;
-  });
+  $("paidConsent").addEventListener("change", updateGenerateButton);
   $("newMovieBtn").addEventListener("click", resetStudio);
   $("resolutionSelect").addEventListener("change", () => {
     if (state.plan) renderPlan(state.plan);
