@@ -72,7 +72,7 @@ async function refreshAuthSession(session) {
   const config = window.ND_SUPABASE_CONFIG || {};
   if (!config.url || !config.anonKey || !session?.refresh_token) return null;
   try {
-    const response = await fetch(config.url.replace(/\\/$/, "") + "/auth/v1/token?grant_type=refresh_token", {
+    const response = await fetch(config.url.replace(/\/$/, "") + "/auth/v1/token?grant_type=refresh_token", {
       method: "POST",
       headers: { apikey: config.anonKey, "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: session.refresh_token })
