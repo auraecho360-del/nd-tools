@@ -725,6 +725,10 @@ function previewShotInExistingEngine(shot) {
         interaction: performance.interaction || "",
         recovery: performance.recovery || ""
       },
+      stage_blocking: {
+        actors: Array.isArray(shot.stage_blocking?.actors) ? shot.stage_blocking.actors : []
+      },
+      actor_performances: Array.isArray(shot.actor_performances) ? shot.actor_performances : [],
       camera_direction: {
         shot_size: cameraDirection.shot_size || "medium shot",
         angle: cameraDirection.angle || "eye level",
@@ -750,6 +754,10 @@ window.addEventListener("message", (event) => {
   }
   if (event.data?.type === "nd-engine:applied") {
     $("engineBridgeStatus").textContent = "ND AI විසින් තේරුම්ගත් scene performance එක පවතින Engine එකට යොමු කළා.";
+  }
+  if (event.data?.type === "nd-engine:cast-ready") {
+    const actors = Array.isArray(event.data.actors) ? event.data.actors : [];
+    $("engineBridgeStatus").textContent = "Premium 3D Cast: " + actors.length + " independent rig(s) registered.";
   }
 });
 
