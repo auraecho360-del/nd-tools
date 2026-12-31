@@ -40,7 +40,8 @@ const checks = [
   ["hosted video generator removed", !movie.includes("handleVideoClip") && movie.includes("Hosted video clips are disabled")],
   ["hosted video lip-sync removed", !movie.includes("eleven_lipsync_v1") && movie.includes("Hosted video lip-sync is disabled")],
   ["Worker imports movie module", worker.includes('from "./movie-studio.js"') && worker.includes("handleMovieStudioRequest")],
-  ["generation stays locked by account allowlist", movie.includes("ND_ENGINE_ALLOWED_USER_IDS") && movie.includes("/api/movie/account-id")],
+  ["ND ENGINE guest mode has no account login", movie.includes("ND_ENGINE_GUEST_ENABLED") && movie.includes("login_required: false") && !movie.includes("authorizeMovieRequest") && !client.includes("getValidAuthSession") && !page.includes("signInLink")],
+  ["guest endpoints enforce allowed website origin and per-IP limits", movie.includes("ND_ENGINE_ALLOWED_ORIGINS") && movie.includes("cf-connecting-ip") && movie.includes("GUEST_ROUTE_LIMITS")],
   ["ND ENGINE sitemap entry", sitemap.includes("/nd-engine.html")]
 ];
 
