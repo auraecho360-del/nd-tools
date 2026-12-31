@@ -871,6 +871,35 @@ function applyAIMovementPath(path) {
   else if (/fast|rapid|sprint|sudden|ඉක්මනින්/.test(travel)) aiMotionSpeed = Math.max(aiMotionSpeed, 1.25);
 }
 
+function findImportedClipForAction(actionText) {
+  const text = String(actionText || '').toLowerCase();
+  if (!Array.isArray(importedClips) || !importedClips.length) return null;
+  const aliases = [
+    ['walk', /walk|approach|step forward/],
+    ['run', /run|sprint|chase/],
+    ['jump', /jump|leap|hop/],
+    ['idle', /idle|stand still|wait/],
+    ['wave', /wave|greet/],
+    ['dance', /dance/],
+    ['sit', /sit|take a seat/],
+    ['stand', /stand up|rise/],
+    ['turn', /turn around|rotate/],
+    ['look', /look around|search/],
+    ['nod', /nod|agree/],
+    ['bow', /bow/],
+    ['fly', /fly|soar/],
+    ['clap', /clap|applaud/],
+    ['cheer', /cheer|celebrate/],
+    ['sneak', /sneak|tiptoe/]
+  ];
+  const wanted = aliases.filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
+  if (!wanted.length) return null;
+  const index = importedClips.findIndex(clip => {
+    const name = String(clip?.name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+    return wanted.some(term => name.includes(term));
+  });
+  return index >= 0 ? 'clip:' + index : null;
+}
 function applyAICamera(direction) {
   if (!camera || !orbit || !direction) return;
   const size = String(direction.shot_size || "").toLowerCase();
@@ -904,7 +933,8 @@ function applyAICommand(command) {
     aiBeatTimers.forEach(timer => clearTimeout(timer));
     aiBeatTimers = [];
     const applyBeat = (beatText, intensityValue, facialText = "") => {
-      const beatMotion = inferEngineMotion({ primary_action: beatText });
+      const importedMotion = findImportedClipForAction(beatText);
+      const beatMotion = importedMotion || inferEngineMotion({ primary_action: beatText });
       applyMotion(beatMotion);
       const intensity = Number(intensityValue);
       aiMotionIntensity = Number.isFinite(intensity) ? Math.max(0.2, Math.min(1, intensity)) : 0.75;
