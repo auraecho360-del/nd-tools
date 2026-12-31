@@ -26,6 +26,15 @@
       <div class="service-pill"><span class="live-dot"></span><span id="serviceStatus">Login නැතුව Guest Mode සේවා පරීක්ෂා කරමින්…</span></div>
     </section>
 
+    <section class="panel" id="ndEngineRuntimePanel">
+      <div class="panel-title">
+        <div><p class="step-label">ND ENGINE · 3D RUNTIME</p><h2>චරිත Models Load කරන්න</h2></div>
+        <span class="count-pill">Existing Three.js Engine</span>
+      </div>
+      <p class="small-note">චිත්‍රපටයේ සෑම Character එකකටම rigged GLB model එකක් අවශ්‍යයි. Lead Character එක char-1.glb ලෙසත් අනෙක් අය char-2.glb, char-3.glb ලෙසත් Load කරන්න. මෙය Account Login එකක් නොවේ.</p>
+      <iframe id="engineStageFrame" src="./nd-engine-stage.html" title="ND ENGINE 3D Runtime" loading="eager" allow="autoplay" style="display:block;width:100%;height:720px;border:1px solid #263955;border-radius:16px;background:#070b14"></iframe>
+    </section>
+
     <section class="panel prompt-panel">
       <div class="panel-title">
         <div><p class="step-label">01 / ඔබේ අදහස</p><h2>ඔබට අවශ්‍ය චිත්‍රපටය විස්තර කරන්න</h2></div>
@@ -77,16 +86,10 @@
         <span id="shotCount" class="count-pill"></span>
       </div>
       <p id="movieLogline" class="logline"></p>
-      <div class="section-subtitle"><h3>චරිත සහ හඬ</h3><span>එක් එක් චරිතයට වෙනස් හඬක් තෝරන්න</span></div>
+      <div class="section-subtitle"><h3>චරිත සහ හඬ</h3><span>හඬ සේවාව තිබේ නම් පමණක් විකල්ප ලෙස භාවිත කරන්න</span></div>
       <div id="characterGrid" class="character-grid"></div>
       <div class="section-subtitle shots-heading"><h3>දර්ශන සහ සිංහල දෙබස්</h3><span>එක් shot එකක කතා කරන්නේ එක් චරිතයක් පමණි.</span></div>
       <div id="shotList" class="shot-list"></div>
-      <div class="estimate-box">
-        <strong>ආසන්න API පිරිවැය</strong>
-        <p id="costEstimate">කාලය සහ දර්ශන ගණන අනුව ඇස්තමේන්තුව පෙන්වයි.</p>
-        <small>වීඩියෝ, හඬ, රූප සහ Lip Sync සඳහා ගාස්තු අදාළ විය හැකියි. සැබෑ මුදල ගිණුමේ සැලැස්ම සහ භාවිතය අනුව වෙනස් වේ.</small>
-      </div>
-      <label class="consent-row"><input id="paidConsent" type="checkbox"><span>ගෙවීම් ඇති AI සේවා භාවිත විය හැකි බව මට වැටහේ. ඉදිරියට යාමට පෙර ගිණුමේ හිමිකරුගේ/දෙමාපියන්ගේ අවසරය ඇත.</span></label>
       <button class="primary-button movie-generate-btn" id="generateMovieBtn" type="button" disabled>🎬 සම්පූර්ණ චිත්‍රපටය නිර්මාණය කරන්න</button>
       <p id="generationStatus" class="status-line" role="status" aria-live="polite"></p>
     </section>

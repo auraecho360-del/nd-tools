@@ -2,21 +2,16 @@ const ND_API = "https://nd-tools2.auraecho360.workers.dev";
 const $ = (id) => document.getElementById(id);
 const state = {
   plan: null,
-  brief: null,
-  briefChoices: [],
-  popupChoices: null,
-  autoMovieAfterPopup: false,
-  autoMovieArmed: false,
-  autoMovieRunning: false,
-  popupOpened: false,
-  enhancing: false,
   voices: [],
   characterImages: new Map(),
   voiceAssignments: new Map(),
   ffmpeg: null,
   finalUrl: null,
   isGenerating: false,
-  servicesReady: false
+  servicesReady: false,
+  engineReady: false,
+  engineActors: [],
+  pendingEngineRender: null
 };
 
 document.addEventListener("visibilitychange", () => {
@@ -24,15 +19,9 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function updatePlanButton() {
-  const locked = !state.servicesReady || !$("planConsent").checked || state.isGenerating || state.enhancing;
-  for (const id of ["createPlanBtn", "enhancePromptBtn"]) {
-    const button = $(id);
-    if (button) button.disabled = locked;
-  }
-  const buildBtn = $("buildPlanFromBriefBtn");
-  if (buildBtn) buildBtn.disabled = !state.brief || locked;
-  const retryBtn = $("editSmartBriefBtn");
-  if (retryBtn) retryBtn.disabled = !state.brief || state.enhancing || state.isGenerating;
+  const button = $("createPlanBtn");
+  if (!button) return;
+  button.disabled = !state.servicesReady || !$("planConsent").checked || state.isGenerating;
 }
 
 function status(node, message, kind = "") {
@@ -67,6 +56,7 @@ async function api(path, options = {}) {
     body: options.body instanceof FormData ? options.body : (options.body === undefined ? undefined : JSON.stringify(options.body)),
     signal: options.signal
   });
+
   const type = response.headers.get("content-type") || "";
   if (!response.ok) {
     const data = type.includes("application/json") ? await response.json().catch(() => ({})) : { error: await response.text().catch(() => "") };
@@ -85,40 +75,28 @@ async function checkServices() {
     const data = await api("/api/movie/status");
     if (!data.enabled || !data.guest_access) {
       state.servicesReady = false;
-      $("serviceStatus").textContent = "Login නැතුව භාවිතය සක්‍රීය කර නැහැ";
+      $("serviceStatus").textContent = "Guest Mode සක්‍රීය නැහැ";
       $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#ffb36b";
-      status($("planStatus"), "ND ENGINE එකට Account Login අවශ්‍ය නැහැ. Guest Mode සක්‍රීය කිරීමට Worker හිමිකරු ND_ENGINE_ENABLED=true සහ ND_ENGINE_GUEST_ENABLED=true සකස් කළ යුතුයි. Allowed website Origin සහ පැයක usage limits ද පරීක්ෂා වේ.", "error");
+      status($("planStatus"), "ND ENGINE Login අවශ්‍ය නොවේ. Worker Guest Mode සක්‍රීය කළ යුතුයි.", "error");
       updatePlanButton();
       return;
     }
-    if (!data.screenplay_ai) {
-      state.servicesReady = false;
-      $("serviceStatus").textContent = "ND AI Story සේවාව සකස් කර නැහැ";
-      $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#ffb36b";
-      status($("planStatus"), "Cloudflare Worker හි AI binding එක සකස් කර නැහැ.", "error");
-      updatePlanButton();
-      return;
+    if (!data.screenplay_ai) throw new Error("Cloudflare Worker හි ND AI model binding එක සකස් කර නැහැ.");
+    state.voices = [];
+    if (data.elevenlabs_configured) {
+      try {
+        const voiceData = await api("/api/movie/voices");
+        state.voices = Array.isArray(voiceData.voices) ? voiceData.voices : [];
+      } catch (voiceError) {
+        console.warn("Optional ElevenLabs voices unavailable:", voiceError);
+      }
     }
-    if (!data.elevenlabs_configured) {
-      state.servicesReady = false;
-      $("serviceStatus").textContent = "ElevenLabs හඬ සේවාව සකස් කර නැහැ";
-      $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#ffb36b";
-      status($("planStatus"), "Sinhala character voices භාවිත කිරීමට Worker හි ELEVENLABS_API_KEY secret එක අවශ්‍යයි. API key එක Chat එකට හෝ website code එකට දාන්න එපා.", "error");
-      updatePlanButton();
-      return;
-    }
-    const voiceData = await api("/api/movie/voices");
-    state.voices = Array.isArray(voiceData.voices) ? voiceData.voices : [];
-    state.servicesReady = state.voices.length > 0;
-    if (!state.servicesReady) {
-      $("serviceStatus").textContent = "ElevenLabs හඬ ලැයිස්තුව හිස්";
-      $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#ffb36b";
-      status($("planStatus"), "ElevenLabs ගිණුමේ භාවිත කළ හැකි හඬක් හමු වුණේ නැහැ.", "error");
-      updatePlanButton();
-      return;
-    }
-    $("serviceStatus").textContent = "ND ENGINE Guest Mode · Login අවශ්‍ය නැහැ";
+    state.servicesReady = true;
+    $("serviceStatus").textContent = "ND ENGINE Guest Mode · Account Login අවශ්‍ය නැහැ";
     $("serviceStatus").parentElement.querySelector(".live-dot").style.background = "#71efc3";
+    status($("planStatus"), state.voices.length
+      ? "Story planning සූදානම්. Voice generation optional; voice නොමැතිවද 3D movie render කළ හැකියි."
+      : "Story planning සූදානම්. External voice service නොමැතිව silent 3D movie render කළ හැකියි.");
     updatePlanButton();
   } catch (error) {
     state.servicesReady = false;
@@ -155,22 +133,9 @@ function createVoiceSelect(character, index) {
 }
 
 function updateGenerateButton() {
-  if (!state.plan) {
-    $("generateMovieBtn").disabled = true;
-    return;
-  }
-  const assigned = state.plan.characters.map(character => state.voiceAssignments.get(character.id)).filter(Boolean);
-  const enoughDistinctVoices = state.voices.length >= state.plan.characters.length &&
-    assigned.length === state.plan.characters.length &&
-    new Set(assigned).size === state.plan.characters.length;
-  $("generateMovieBtn").disabled = !enoughDistinctVoices || !$("paidConsent").checked || state.isGenerating;
-  if (!enoughDistinctVoices) {
-    status($("generationStatus"), "සෑම චරිතයකටම වෙනස් හඬක් තෝරන්න. ලබාගත හැකි හඬ ගණන: " + state.voices.length, "error");
-  } else if ($("paidConsent").checked) {
-    status($("generationStatus"), "සියලු චරිතවලට වෙන වෙනම හඬ තෝරා ඇත.", "good");
-  } else {
-    status($("generationStatus"), "චිත්‍රපටය ආරම්භ කිරීමට පෙර අවසරය තහවුරු කරන්න.");
-  }
+  $("generateMovieBtn").disabled = !state.plan || state.isGenerating;
+  if (!state.plan) status($("generationStatus"), "පළමුව චිත්‍රපට සැලැස්ම සකස් කරන්න.");
+  else status($("generationStatus"), "Login අවශ්‍ය නැහැ. Character voices optional; 3D movie එක ND ENGINE එකෙන් render වේ.", "good");
 }
 
 function renderPlan(plan) {
@@ -238,6 +203,12 @@ function renderPlan(plan) {
       silent.textContent = "දෙබස් නැති දර්ශනය";
       card.append(silent);
     }
+    const preview = document.createElement("button");
+    preview.type = "button";
+    preview.className = "secondary-button";
+    preview.textContent = "පවතින 3D Engine එකේ පෙරදසුන් කරන්න";
+    preview.addEventListener("click", () => previewShotInExistingEngine(shot));
+    card.appendChild(preview);
     shotList.appendChild(card);
   });
 
@@ -252,158 +223,13 @@ function renderPlan(plan) {
     " පමණ; Lip Sync: ඇ.ඩො. " + lipsyncCost.toFixed(2) +
     " පමණ. එකතුව: ඇ.ඩො. " + (videoCost + lipsyncCost).toFixed(2) +
     " පමණ. ND AI කතා සැලසුම් කිරීම, චරිත රූප සහ ElevenLabs හඬ ගාස්තු මෙයට ඇතුළත් නැහැ.";
-  $("paidConsent").checked = false;
   updateGenerateButton();
   reveal("planPanel");
   $("planPanel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-function h(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined && text !== null) node.textContent = text;
-  return node;
-}
-
-function currentTargetDuration() {
-  return Number($("durationSelect").value);
-}
-
-function renderSmartBrief(brief) {
-  const panel = $("smartBriefPanel");
-  if (!brief) {
-    panel.hidden = true;
-    return;
-  }
-  $("smartBriefTitle").textContent = brief.movie_title || "AI Director විස්තරය";
-  $("smartBriefPill").textContent = "Smart Prompt සූදානම්";
-  const chips = $("smartBriefChips");
-  chips.replaceChildren();
-  [brief.genre, brief.tone, brief.setting, brief.visual_style, brief.sound_design].filter(Boolean).forEach(value => {
-    chips.appendChild(h("span", "smart-chip", String(value)));
-  });
-  $("smartBriefLogline").textContent = brief.logline || "";
-  const grid = $("smartBriefCharacters");
-  grid.replaceChildren();
-  (brief.characters || []).slice(0, 6).forEach(character => {
-    const card = h("div", "smart-brief-card");
-    card.appendChild(h("strong", "", character.name + (character.role ? " · " + character.role : "")));
-    card.appendChild(h("p", "", character.personality || character.appearance || character.voice_description || ""));
-    grid.appendChild(card);
-  });
-  const shots = $("smartBriefShots");
-  shots.replaceChildren();
-  (brief.shot_plan || []).slice(0, 12).forEach(shot => {
-    const row = h("div", "smart-brief-shot");
-    const title = h("b", "", shot.index + ". " + shot.scene_title + " · " + shot.seconds + "ත");
-    row.appendChild(title);
-    row.appendChild(document.createTextNode(" — " + [shot.action, shot.camera, shot.speaker && shot.dialogue ? shot.speaker + ": “" + shot.dialogue + "”" : ""].filter(Boolean).join(" · ")));
-    shots.appendChild(row);
-  });
-  if (!(brief.shot_plan || []).length) {
-    shots.appendChild(h("p", "small-note", "දර්ශන සැලැස්ම සකස් කිරීම කතාවේ කොටසක් ලෙසම සිදු කෙරේ."));
-  }
-  $("smartPromptText").value = brief.enhanced_prompt || "";
-  panel.hidden = false;
-}
-
-function renderSmartQuestions(questions, disabled) {
-  const list = $("smartDialogQuestions");
-  list.replaceChildren();
-  questions.forEach((question, qIndex) => {
-    const box = h("div", "smart-question");
-    box.appendChild(h("h4", "", question.label || "තෝරාගැනීම"));
-    box.appendChild(h("p", "", question.question || ""));
-    const row = h("div", "smart-choices");
-    question.options.forEach((option, oIndex) => {
-      const label = h("label", "smart-choice");
-      const input = document.createElement("input");
-      input.type = "radio";
-      input.name = "smart-q-" + qIndex;
-      input.value = option;
-      input.dataset.questionIndex = String(qIndex);
-      input.checked = question.answer ? option === question.answer : oIndex === 0;
-      input.disabled = Boolean(disabled);
-      const chip = h("span");
-      chip.appendChild(document.createTextNode(option));
-      if (option === question.answer) chip.appendChild(h("em", "ai-tag", "AI යෝජනාව"));
-      label.append(input, chip);
-      row.appendChild(label);
-    });
-    box.appendChild(row);
-    list.appendChild(box);
-  });
-}
-
-function setPopupDisabled(disabled) {
-  const dialog = $("smartDetailsDialog");
-  dialog.classList.toggle("disabled", disabled);
-  $("smartAutoPick").disabled = disabled;
-  $("smartExtraInstructions").disabled = disabled;
-  $("smartDialogApply").disabled = disabled;
-  $("smartDialogQuestions").querySelectorAll("input").forEach(input => { input.disabled = disabled; });
-}
-
-function collectPopupChoices() {
-  const questions = state.brief?.missing_details || [];
-  const auto = $("smartAutoPick").checked;
-  const choices = questions.map((question, index) => {
-    if (auto) return { label: question.label, answer: question.answer || question.options[0] };
-    const picked = $("smartDialogQuestions").querySelector('input[name="smart-q-' + index + '"]:checked');
-    return { label: question.label, answer: picked ? picked.value : (question.answer || question.options[0]) };
-  }).filter(choice => choice.label && choice.answer);
-  const extra = $("smartExtraInstructions").value.trim();
-  if (extra) choices.push({ label: "අමතර උපදෙස්", answer: extra });
-  return choices;
-}
-
-function openSmartDialog(brief) {
-  const dialog = $("smartDetailsDialog");
-  const questions = brief?.missing_details || [];
-  const hasQuestions = questions.length > 0;
-  $("smartDialogTitle").textContent = hasQuestions ? "ඔයාට වඩාත් ගැළපෙන විකල්ප තෝරන්න" : "අමතර උපදෙස් එකතු කරන්න";
-  $("smartDialogQuestions").hidden = !hasQuestions;
-  renderSmartQuestions(questions, false);
-  $("smartAutoPick").checked = false;
-  $("smartExtraInstructions").value = "";
-  $("smartMovieConsent").checked = false;
-  setPopupDisabled(false);
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else dialog.setAttribute("open", "");
-  state.popupOpened = true;
-}
-
-function closeSmartDialog() {
-  const dialog = $("smartDetailsDialog");
-  if (typeof dialog.close === "function" && dialog.open) dialog.close();
-  else dialog.removeAttribute("open");
-}
-
-function syncSmartDialogState() {
-  const auto = $("smartAutoPick").checked;
-  $("smartDialogQuestions").querySelectorAll("input").forEach(input => { input.disabled = auto; });
-  $("smartDialogQuestions").classList.toggle("disabled", auto);
-}
-
-function buildCleanPrompt(extra) {
-  const lines = [
-    state.brief.enhanced_prompt,
-    "Confirmed film settings: total length " + currentTargetDuration() + " seconds, aspect ratio " + $("aspectSelect").value + ", video quality " + $("resolutionSelect").value + ". Sinhala dialogue only.",
-    "Every scene must be 5 to 15 seconds with at most one speaking character.",
-    extra.length
-      ? "User selected choices: " + extra.map(choice => choice.label + " = " + choice.answer).join("; ") + "."
-      : "Use the AI Director recommendations exactly as written in this brief.",
-    "Create the full storyboard now, following this brief exactly."
-  ];
-  return lines.join("\n").slice(0, 4950);
-}
-
-async function createStoryPlan(options = {}) {
-  const silent = Boolean(options.silent);
-  const usesBrief = Boolean(state.brief) && Boolean(state.briefChoices);
-  const prompt = usesBrief
-    ? buildCleanPrompt(state.briefChoices)
-    : $("moviePrompt").value.trim();
+async function createStoryPlan() {
+  const prompt = $("moviePrompt").value.trim();
   if (!$("planConsent").checked) {
     status($("planStatus"), "කතාව සැලසුම් කිරීමට පෙර ගිණුමේ හිමිකරුගේ/දෙමාපියන්ගේ අවසරය තහවුරු කරන්න.", "error");
     return;
@@ -413,117 +239,19 @@ async function createStoryPlan(options = {}) {
     return;
   }
   $("createPlanBtn").disabled = true;
-  $("enhancePromptBtn").disabled = true;
-  status($("planStatus"), silent
-    ? "Smart Prompt එකෙන් කතාව, චරිත සහ දර්ශන සැලැස්ම සකස් කරමින්…"
-    : "ND AI කතාව, චරිත සහ දර්ශන සැලැස්ම සකස් කරමින්…");
+  status($("planStatus"), "ND AI කතාව, චරිත සහ දර්ශන සැලැස්ම සකස් කරමින්…");
   hide("planPanel");
   try {
     const planResponse = await api("/api/movie/plan", {
       method: "POST",
-      body: { prompt, duration_seconds: currentTargetDuration() }
+      body: { prompt, duration_seconds: Number($("durationSelect").value) }
     });
     renderPlan(planResponse.plan);
     status($("planStatus"), "කතාව සහ දර්ශන සැලැස්ම සූදානම්.", "good");
-    return true;
   } catch (error) {
     status($("planStatus"), error.message, "error");
-    return false;
   } finally {
     updatePlanButton();
-  }
-}
-
-async function performSmartPromptFlow() {
-  const basePrompt = $("moviePrompt").value.trim();
-  if (!$("planConsent").checked) {
-    status($("planStatus"), "Smart Prompt ආරම්භ කිරීමට පෙර අවසරය තහවුරු කරන්න.", "error");
-    return;
-  }
-  if (!basePrompt) {
-    status($("planStatus"), "පළමුව චිත්‍රපට අදහස ලියන්න.", "error");
-    return;
-  }
-  state.enhancing = true;
-  state.popupOpened = false;
-  state.autoMovieArmed = false;
-  state.briefChoices = null;
-  updatePlanButton();
-  status($("planStatus"), "AI Director ඔබේ අදහස විශ්ලේෂණය කර සම්පූර්ණ චිත්‍රපට විස්තරයක් සකස් කරමින්…");
-  try {
-    const response = await api("/api/movie/enhance-prompt", {
-      method: "POST",
-      body: {
-        prompt: basePrompt,
-        duration_seconds: currentTargetDuration(),
-        aspect_ratio: $("aspectSelect").value,
-        resolution: $("resolutionSelect").value
-      }
-    });
-    state.brief = response.brief;
-    renderSmartBrief(state.brief);
-    status($("planStatus"), "AI Director විස්තරය සූදානම්. අඩුවෙන් තිබෙන තෝරාගැනීම් තහවුරු කරන්න.", "good");
-    openSmartDialog(state.brief);
-  } catch (error) {
-    status($("planStatus"), error.message, "error");
-  } finally {
-    state.enhancing = false;
-    updatePlanButton();
-  }
-}
-
-async function applyPopupAndContinue(extraChoices, autoMovie) {
-  if (!state.brief) return;
-  const extra = Array.isArray(extraChoices) ? extraChoices.slice() : [];
-  setPopupDisabled(true);
-  closeSmartDialog();
-  if (autoMovie) {
-    state.autoMovieArmed = true;
-  }
-  status($("planStatus"), extra.length
-    ? "ඔබ තෝරාගත් විකල්ප Smart Prompt එකට එකතු කරමින්…"
-    : "AI යෝජනා පමණක් භාවිත කරමින් Smart Prompt එක සකසමින්…");
-  try {
-    if (extra.length) {
-      const response = await api("/api/movie/enhance-prompt", {
-        method: "POST",
-        body: {
-          prompt: $("moviePrompt").value.trim(),
-          duration_seconds: currentTargetDuration(),
-          aspect_ratio: $("aspectSelect").value,
-          resolution: $("resolutionSelect").value,
-          choices: extra
-        }
-      });
-      state.brief = response.brief;
-      renderSmartBrief(state.brief);
-    }
-    state.briefChoices = extra;
-    const planned = await createStoryPlan({ silent: true });
-    if (planned && state.autoMovieArmed) {
-      state.autoMovieArmed = false;
-      await autoContinueMovie();
-    }
-  } catch (error) {
-    status($("planStatus"), error.message, "error");
-    setPopupDisabled(false);
-  }
-}
-
-async function autoContinueMovie() {
-  if (!state.plan || state.autoMovieRunning || state.isGenerating) return;
-  state.autoMovieRunning = true;
-  try {
-    $("paidConsent").checked = true;
-    updateGenerateButton();
-    if ($("generateMovieBtn").disabled) {
-      status($("generationStatus"), "ස්වයංක්‍රීය චිත්‍රපට නිර්මාණය ආරම්භ කළ නොහැක: සියලු චරිතවලට වෙනස් හඬ ලබා ගත හැකිදැයි පරීක්ෂා කරන්න.", "error");
-      return;
-    }
-    await generateMovie();
-  } finally {
-    state.autoMovieRunning = false;
-    updateGenerateButton();
   }
 }
 
@@ -726,51 +454,213 @@ async function assembleMovie(clipItems) {
   return new Blob([output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength)], { type: "video/mp4" });
 }
 
-async function generateMovie() {
-  if (state.isGenerating || !state.plan) return;
-  if (!$("paidConsent").checked) {
-    status($("generationStatus"), "ඉදිරියට යාමට පෙර ගෙවීම් සහ ගිණුම් හිමිකරුගේ අවසරය තහවුරු කරන්න.", "error");
-    return;
-  }
-  for (const character of state.plan.characters) {
-    if (!state.voiceAssignments.get(character.id)) {
-      status($("generationStatus"), character.name + " සඳහා හඬක් තෝරන්න.", "error");
+function buildEngineShotCommand(shot, audioBlob = null) {
+  const performance = shot.performance || {};
+  const cameraDirection = shot.camera_direction || {};
+  const atmosphere = shot.atmosphere || {};
+  const ids = selectedCharacterIds(shot);
+  const stageActors = Array.isArray(shot.stage_blocking?.actors) && shot.stage_blocking.actors.length
+    ? shot.stage_blocking.actors
+    : ids.map((character_id, index) => ({
+        character_id,
+        screen_position: { x: (index - (ids.length - 1) / 2) * 0.65, depth: 0 },
+        facing_target: shot.speaker_id === character_id ? "toward camera" : "toward scene partner",
+        gaze_target: shot.speaker_id === character_id ? "camera" : "speaking character",
+        body_pose: shot.speaker_id === character_id ? "speaking naturally" : "listening attentively",
+        relationship_to_other_actors: "Maintain cinematic eyeline continuity."
+      }));
+  const actorPerformances = Array.isArray(shot.actor_performances) && shot.actor_performances.length
+    ? shot.actor_performances
+    : ids.map((character_id) => ({
+        character_id,
+        primary_action: character_id === shot.speaker_id
+          ? (performance.primary_action || shot.action || "Speak naturally")
+          : "Listen and react silently to the speaking character",
+        body_language: character_id === shot.speaker_id
+          ? (performance.body_language || "")
+          : "Attentive listening posture",
+        facial_acting: character_id === shot.speaker_id
+          ? (performance.facial_acting || shot.emotion || "neutral")
+          : "Subtle attentive expression",
+        gaze_target: character_id === shot.speaker_id ? "scene partner or camera" : "speaking character",
+        action_beats: character_id === shot.speaker_id
+          ? (performance.action_beats || [])
+          : []
+      }));
+  const description = [
+    shot.action, performance.primary_action, performance.facial_acting,
+    ...(performance.action_beats || []).flatMap((beat) => [beat.action, beat.body_pose, beat.gesture])
+  ].filter(Boolean).join(" ").toLowerCase();
+  let expression = ["neutral", "happy", "sad", "angry", "surprised"].includes(shot.engine_expression)
+    ? shot.engine_expression : "neutral";
+  if (/happy|joy|smile|සතුට|හිනා/.test(description)) expression = "happy";
+  else if (/sad|sorrow|දුක/.test(description)) expression = "sad";
+  else if (/angry|rage|furious|කෝප/.test(description)) expression = "angry";
+  else if (/surpris|shock|astonish|පුදුම/.test(description)) expression = "surprised";
+  return {
+    duration_seconds: shot.seconds,
+    motion: shot.engine_motion || "custom",
+    expression,
+    environment: /sunset|dawn|golden hour/i.test((atmosphere.lighting || "") + " " + (atmosphere.environment || ""))
+      ? "sunset" : /studio|interior|bright/i.test((atmosphere.lighting || "") + " " + (atmosphere.environment || ""))
+        ? "studio" : "night",
+    dialogue: shot.dialogue || "",
+    speaker_id: shot.speaker_id || null,
+    performance: {
+      primary_action: performance.primary_action || shot.action || "",
+      preparation: performance.preparation || "",
+      action_beats: Array.isArray(performance.action_beats) ? performance.action_beats.slice(0, 5) : [],
+      body_language: performance.body_language || "",
+      facial_acting: performance.facial_acting || "",
+      gaze_target: performance.gaze_target || "",
+      movement_path: performance.movement_path || {},
+      interaction: performance.interaction || "",
+      recovery: performance.recovery || ""
+    },
+    stage_blocking: { actors: stageActors },
+    actor_performances: actorPerformances,
+    cinematic: shot.cinematic || {},
+    camera_direction: {
+      shot_size: cameraDirection.shot_size || "medium shot",
+      angle: cameraDirection.angle || "eye level",
+      movement: cameraDirection.movement || shot.camera || "",
+      focus_target: cameraDirection.focus_target || "",
+      transition: cameraDirection.transition || "cut"
+    },
+    atmosphere: {
+      lighting: atmosphere.lighting || "",
+      environment: atmosphere.environment || "",
+      visual_effects: Array.isArray(atmosphere.visual_effects) ? atmosphere.visual_effects : [],
+      sound_cues: Array.isArray(atmosphere.sound_cues) ? atmosphere.sound_cues : []
+    },
+    audio_blob: audioBlob
+  };
+}
+
+async function waitForEngineReady() {
+  const frame = $("engineStageFrame");
+  if (!frame?.contentWindow) throw new Error("ND ENGINE 3D stage is not available.");
+  if (state.engineReady) return;
+  try {
+    const snapshot = frame.contentWindow.ndEngineStatus?.();
+    if (snapshot?.ready) {
+      state.engineReady = true;
+      state.engineActors = Array.isArray(snapshot.actors) ? snapshot.actors : [];
       return;
     }
+  } catch (error) {
+    console.warn("ND ENGINE same-origin readiness probe failed:", error);
   }
+  await new Promise((resolve, reject) => {
+    const timeout = window.setTimeout(() => {
+      window.removeEventListener("message", onMessage);
+      reject(new Error("ND ENGINE 3D stage did not become ready. Reload the movie studio."));
+    }, 25000);
+    const onMessage = (event) => {
+      if (event.origin !== location.origin || event.source !== frame.contentWindow || event.data?.type !== "nd-engine:ready") return;
+      clearTimeout(timeout);
+      window.removeEventListener("message", onMessage);
+      state.engineReady = true;
+      resolve();
+    };
+    window.addEventListener("message", onMessage);
+  });
+}
+
+function renderWithExistingEngine(commands) {
+  const frame = $("engineStageFrame");
+  return new Promise((resolve, reject) => {
+    const totalSeconds = commands.reduce((sum, shot) => sum + (Number(shot.duration_seconds) || 5), 0);
+    const timeout = window.setTimeout(() => {
+      state.pendingEngineRender = null;
+      reject(new Error("ND ENGINE render timed out. The local browser may not have enough memory for this movie."));
+    }, totalSeconds * 1000 + 180000);
+    state.pendingEngineRender = {
+      resolve: (blob) => {
+        clearTimeout(timeout);
+        state.pendingEngineRender = null;
+        resolve(blob);
+      },
+      reject: (error) => {
+        clearTimeout(timeout);
+        state.pendingEngineRender = null;
+        reject(error);
+      }
+    };
+    frame.contentWindow.postMessage({
+      type: "nd-engine:render-timeline",
+      shots: commands
+    }, location.origin);
+  });
+}
+
+async function convertEngineCaptureToMp4(webmBlob) {
+  if (!(webmBlob instanceof Blob) || !webmBlob.size) throw new Error("ND ENGINE did not return a recorded movie.");
+  const ffmpeg = await getFFmpeg();
+  await writeBlob(ffmpeg, "nd-engine-capture.webm", webmBlob);
+  $("progressLabel").textContent = "ND ENGINE recording එක MP4 බවට පරිවර්තනය කරමින්…";
+  const exit = await ffmpeg.exec([
+    "-i", "nd-engine-capture.webm",
+    "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28", "-threads", "2",
+    "-c:a", "aac", "-b:a", "96k", "-pix_fmt", "yuv420p",
+    "-movflags", "+faststart", "nd-engine-final.mp4"
+  ]);
+  if (exit !== 0) throw new Error("ND ENGINE recording එක MP4 බවට පරිවර්තනය කළ නොහැකි විය.");
+  const output = await ffmpeg.readFile("nd-engine-final.mp4");
+  try { await ffmpeg.deleteFile("nd-engine-capture.webm"); } catch (_) {}
+  return new Blob([output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength)], { type: "video/mp4" });
+}
+
+async function generateMovie() {
+  if (state.isGenerating || !state.plan) return;
   state.isGenerating = true;
   $("generateMovieBtn").disabled = true;
   $("createPlanBtn").disabled = true;
   reveal("progressPanel");
   $("progressLog").replaceChildren();
-  setProgress(0, "නිර්මාණය ආරම්භ කරමින්…");
-  const outputItems = [];
+  setProgress(0, "පවතින ND ENGINE එක සූදානම් කරමින්…");
   try {
-    await generateCharacterReferenceImages();
-    logProgress("සියලු චරිත සඳහා visual reference images සූදානම්.", "done");
-    const total = state.plan.shots.length;
-    for (let i = 0; i < total; i++) {
-      const shot = state.plan.shots[i];
-      const start = 15 + (i / total) * 58;
-      setProgress(start, "දර්ශනය " + (i + 1) + "/" + total + " නිර්මාණය කරමින්…");
-      logProgress("දර්ශනය " + (i + 1) + "/" + total + ": " + shot.scene_title);
-      const originalUrl = await createVideoShot(shot, i);
-      let finalUrl = originalUrl;
-      if (shot.speaker_id && shot.dialogue) {
-        logProgress("සිංහල දෙබස් හඬ නිර්මාණය කරමින්: " + shot.scene_title);
-        const audioFile = await generateVoiceForShot(shot);
-        finalUrl = await makeLipSyncedVideo(originalUrl, audioFile, shot);
-        logProgress("Lip Sync සාර්ථකයි: " + shot.scene_title, "done");
-      }
-      outputItems.push({
-        originalUrl,
-        finalUrl,
-        hasDialogue: Boolean(shot.speaker_id && shot.dialogue)
-      });
-      setProgress(15 + ((i + 1) / total) * 63, "දර්ශනය " + (i + 1) + "/" + total + " සම්පූර්ණයි");
-      logProgress("දර්ශනය " + (i + 1) + " සම්පූර්ණයි.", "done");
+    const frame = $("engineStageFrame");
+    if (!frame?.contentWindow) throw new Error("ND ENGINE 3D stage එක විවෘත නැහැ.");
+    frame.contentWindow.postMessage({ type: "nd-engine:audio-unlock" }, location.origin);
+    await waitForEngineReady();
+    const loaded = Array.isArray(state.engineActors) ? state.engineActors : [];
+    const primary = loaded.find((actor) => actor.primary);
+    const extrasById = new Map(loaded.filter((actor) => !actor.primary).map((actor) => [actor.id, actor]));
+    const missing = state.plan.characters.slice(1).filter((character) => !extrasById.has(character.id));
+    const unrigged = [];
+    if (primary && Number(primary.bones) < 1) unrigged.push("char-1.glb (rig skeleton missing)");
+    for (const character of state.plan.characters.slice(1)) {
+      const actor = extrasById.get(character.id);
+      if (actor && Number(actor.bones) < 1) unrigged.push(character.id + ".glb (rig skeleton missing)");
     }
-    const finalBlob = await assembleMovie(outputItems);
+    if (!primary || primary.id !== "char-1" || missing.length || unrigged.length) {
+      const needed = missing.map((character) => character.id + ".glb");
+      throw new Error("3D Movie render එකට සෑම චරිතයකටම rigged GLB model අවශ්‍යයි. Lead එක char-1.glb විය යුතුයි. Load කරන්න: " + [...needed, ...unrigged].join(", "));
+    }
+    loaded.filter((actor) => Number(actor.clips) < 1).forEach((actor) =>
+      logProgress(actor.id + ": embedded animation clips නැහැ; available procedural fallback motion භාවිතා වේ."));
+    logProgress("3D Character Models සූදානම්. Portrait generation හෝ paid video API භාවිත නොකරයි.", "done");
+
+    const audioByShot = new Map();
+    const spokenShots = state.plan.shots.filter((shot) => shot.speaker_id && shot.dialogue && state.voiceAssignments.get(shot.speaker_id));
+    for (let index = 0; index < spokenShots.length; index += 1) {
+      const shot = spokenShots[index];
+      setProgress(8 + ((index + 1) / Math.max(1, spokenShots.length)) * 22, "විකල්ප character voice " + (index + 1) + "/" + spokenShots.length + " සකස් කරමින්…");
+      try {
+        audioByShot.set(shot.id, await generateVoiceForShot(shot));
+        logProgress(shot.scene_title + ": optional voice audio සූදානම්.", "done");
+      } catch (voiceError) {
+        logProgress(shot.scene_title + ": voice service නොලැබුණි; මේ shot එක silent ලෙස render කරයි.");
+      }
+    }
+    const commands = state.plan.shots.map((shot) => buildEngineShotCommand(shot, audioByShot.get(shot.id) || null));
+    logProgress("සියලු shots පවතින ND ENGINE 3D timeline එකට යොමු කරමින්…", "done");
+    setProgress(35, "Three.js ND ENGINE එකෙන් movie render කරමින්…");
+    const webmBlob = await renderWithExistingEngine(commands);
+    logProgress("ND ENGINE timeline recording එක ලැබුණා.", "done");
+    setProgress(82, "MP4 ගොනුව සකස් කරමින්…");
+    const finalBlob = await convertEngineCaptureToMp4(webmBlob);
     if (state.finalUrl) URL.revokeObjectURL(state.finalUrl);
     state.finalUrl = URL.createObjectURL(finalBlob);
     $("finalVideo").src = state.finalUrl;
@@ -779,12 +669,13 @@ async function generateMovie() {
     setProgress(100, "චිත්‍රපටය සූදානම්!");
     reveal("outputPanel");
     $("outputPanel").scrollIntoView({ behavior: "smooth", block: "start" });
-    logProgress("සම්පූර්ණ චිත්‍රපටය MP4 ලෙස සකස් කළා.", "done");
-    status($("generationStatus"), "චිත්‍රපටය සාර්ථකව නිර්මාණය කළා.", "good");
+    logProgress("පවතින ND ENGINE animation runtime එකෙන් MP4 render කළා.", "done");
+    status($("generationStatus"), "ND ENGINE movie render සාර්ථකයි.", "good");
   } catch (error) {
     console.error("ND ENGINE movie generation failed:", error);
+    if (state.pendingEngineRender) state.pendingEngineRender.reject(error);
     logProgress(error.message, "error");
-    status($("generationStatus"), error.message + " සාර්ථකව නිර්මාණය කළ දර්ශන නැවත භාවිත නොකරන අතර, මෙම උත්සාහය නතර කළා.", "error");
+    status($("generationStatus"), error.message, "error");
     $("progressLabel").textContent = "නිර්මාණය නතර විය";
   } finally {
     state.isGenerating = false;
@@ -797,63 +688,125 @@ function resetStudio() {
   if (state.finalUrl) URL.revokeObjectURL(state.finalUrl);
   state.finalUrl = null;
   state.plan = null;
-  state.brief = null;
-  state.briefChoices = null;
-  state.autoMovieArmed = false;
-  state.autoMovieRunning = false;
   state.characterImages.clear();
   state.voiceAssignments.clear();
   hide("planPanel");
   hide("progressPanel");
   hide("outputPanel");
-  hide("smartBriefPanel");
   $("finalVideo").removeAttribute("src");
   $("downloadFinal").removeAttribute("href");
   $("moviePrompt").focus();
-  updatePlanButton();
   status($("planStatus"), "අලුත් චිත්‍රපට අදහසක් ලබාදෙන්න.");
 }
 
+function previewShotInExistingEngine(shot) {
+  const frame = $("engineStageFrame");
+  if (!frame?.contentWindow) {
+    status($("planStatus"), "ND ENGINE 3D runtime එක තවම සූදානම් නැහැ.", "error");
+    return;
+  }
+  const performance = shot.performance || {};
+  const description = [
+    shot.action, shot.visual_prompt, shot.camera, shot.emotion,
+    performance.primary_action, performance.preparation, performance.body_language,
+    performance.facial_acting, performance.gaze_target, performance.interaction,
+    performance.recovery, ...(performance.action_beats || []).flatMap(beat => [beat.action, beat.body_pose, beat.gesture])
+  ].filter(Boolean).join(" ").toLowerCase();
+  const motionHints = ["idle", "walk", "wave", "dance", "run", "jump", "attack", "fly", "cast", "hit"];
+  let motion = motionHints.includes(shot.engine_motion) ? shot.engine_motion : "idle";
+  if (!shot.engine_motion) {
+    if (/fly|soar|පියාඹ|පියාසර/.test(description)) motion = "fly";
+    else if (/jump|leap|පනි|පැන/.test(description)) motion = "jump";
+    else if (/attack|strike|fight|සටන්|පහර/.test(description)) motion = "attack";
+    else if (/run|chase|දුව/.test(description)) motion = "run";
+    else if (/walk|move|travel|approach|ගමන්/.test(description)) motion = "walk";
+    else if (/cast|magic|energy|spell|ශක්ති|මන්ත්‍ර/.test(description)) motion = "cast";
+    else if (/hit|impact|stumble|පහර වැදී/.test(description)) motion = "hit";
+    else if (/wave|greet|hello|hand|අත වන|ආචාර/.test(description)) motion = "wave";
+    else if (/dance|celebrat|නට|සතුට/.test(description)) motion = "dance";
+  }
+  let expression = ["neutral", "happy", "sad", "angry", "surprised"].includes(shot.engine_expression) ? shot.engine_expression : "neutral";
+  if (/happy|joy|smile|සතුට|හිනා/.test(description)) expression = "happy";
+  else if (/sad|cry|sorrow|දුක/.test(description)) expression = "sad";
+  else if (/angry|rage|furious|කෝප/.test(description)) expression = "angry";
+  else if (/surpris|shock|astonish|පුදුම/.test(description)) expression = "surprised";
+  const cameraDirection = shot.camera_direction || {};
+  const atmosphere = shot.atmosphere || {};
+  frame.contentWindow.postMessage({
+    type: "nd-engine:apply",
+    requestId: String(shot.id || shot.scene_title || Date.now()),
+    command: {
+      motion, expression,
+      speaker_id: shot.speaker_id || null,
+      cinematic: shot.cinematic || {},
+      environment: /sunset|dawn|golden hour/i.test(atmosphere.lighting + " " + atmosphere.environment) ? "sunset" : /studio|interior|bright/i.test(atmosphere.lighting + " " + atmosphere.environment) ? "studio" : "night",
+      dialogue: shot.dialogue || "",
+      performance: {
+        primary_action: performance.primary_action || shot.action || "",
+        preparation: performance.preparation || "",
+        action_beats: Array.isArray(performance.action_beats) ? performance.action_beats.slice(0, 5) : [],
+        body_language: performance.body_language || "",
+        facial_acting: performance.facial_acting || "",
+        gaze_target: performance.gaze_target || "",
+        movement_path: performance.movement_path || {},
+        interaction: performance.interaction || "",
+        recovery: performance.recovery || ""
+      },
+      stage_blocking: {
+        actors: Array.isArray(shot.stage_blocking?.actors) ? shot.stage_blocking.actors : []
+      },
+      actor_performances: Array.isArray(shot.actor_performances) ? shot.actor_performances : [],
+      camera_direction: {
+        shot_size: cameraDirection.shot_size || "medium shot",
+        angle: cameraDirection.angle || "eye level",
+        movement: cameraDirection.movement || shot.camera || "",
+        focus_target: cameraDirection.focus_target || "",
+        transition: cameraDirection.transition || "cut"
+      },
+      atmosphere: {
+        lighting: atmosphere.lighting || "",
+        visual_effects: Array.isArray(atmosphere.visual_effects) ? atmosphere.visual_effects : [],
+        sound_cues: Array.isArray(atmosphere.sound_cues) ? atmosphere.sound_cues : []
+      }
+    }
+  }, location.origin);
+  $("engineBridgeStatus").textContent = "ND AI scene instruction → existing Three.js engine: " + motion + " / " + expression;
+  frame.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+window.addEventListener("message", (event) => {
+  if (event.origin !== location.origin || event.source !== $("engineStageFrame")?.contentWindow) return;
+  if (event.data?.type === "nd-engine:ready") {
+    state.engineReady = true;
+    $("engineBridgeStatus").textContent = "පවතින ND ENGINE 3D runtime එක සාර්ථකව සම්බන්ධයි.";
+  }
+  if (event.data?.type === "nd-engine:applied") {
+    $("engineBridgeStatus").textContent = "ND AI විසින් තේරුම්ගත් scene performance එක පවතින Engine එකට යොමු කළා.";
+  }
+  if (event.data?.type === "nd-engine:cast-ready") {
+    const actors = Array.isArray(event.data.actors) ? event.data.actors : [];
+    state.engineActors = actors;
+    $("engineBridgeStatus").textContent = "Premium 3D Cast: " + actors.length + " independent rig(s) registered.";
+  }
+  if (event.data?.type === "nd-engine:timeline-progress") {
+    const progress = Math.round((Number(event.data.index) / Math.max(1, Number(event.data.total))) * 100);
+    setProgress(35 + progress * 0.44, "ND ENGINE shot " + event.data.index + "/" + event.data.total);
+  }
+  if (event.data?.type === "nd-engine:timeline-error") {
+    state.pendingEngineRender?.reject(new Error(event.data.error || "ND ENGINE timeline failed."));
+  }
+  if (event.data?.type === "nd-engine:recording-ready" && event.data.blob instanceof Blob) {
+    state.pendingEngineRender?.resolve(event.data.blob);
+  }
+});
+
 function bindEvents() {
   $("planConsent").addEventListener("change", updatePlanButton);
-  $("createPlanBtn").addEventListener("click", () => {
-    if (state.brief && Array.isArray(state.briefChoices)) {
-      createStoryPlan({ silent: true });
-    } else {
-      createStoryPlan();
-    }
-  });
-  $("enhancePromptBtn").addEventListener("click", performSmartPromptFlow);
+  $("createPlanBtn").addEventListener("click", createStoryPlan);
   $("generateMovieBtn").addEventListener("click", generateMovie);
-  $("paidConsent").addEventListener("change", updateGenerateButton);
   $("newMovieBtn").addEventListener("click", resetStudio);
   $("resolutionSelect").addEventListener("change", () => {
     if (state.plan) renderPlan(state.plan);
-  });
-  $("buildPlanFromBriefBtn").addEventListener("click", () => {
-    if (!state.brief) return;
-    const promptNode = $("smartPromptText");
-    const edited = promptNode && promptNode.value.trim();
-    if (edited) state.brief = { ...state.brief, enhanced_prompt: edited };
-    state.briefChoices = state.briefChoices || [];
-    createStoryPlan({ silent: true });
-  });
-  $("editSmartBriefBtn").addEventListener("click", () => {
-    if (!state.brief) return;
-    openSmartDialog(state.brief);
-  });
-  $("smartAutoPick").addEventListener("change", syncSmartDialogState);
-  $("smartDialogClose").addEventListener("click", () => { state.autoMovieArmed = false; closeSmartDialog(); });
-  $("smartDialogCancel").addEventListener("click", () => { state.autoMovieArmed = false; closeSmartDialog(); });
-  $("smartDetailsDialog").addEventListener("cancel", (event) => {
-    state.autoMovieArmed = false;
-    if (state.enhancing) event.preventDefault();
-  });
-  $("smartDialogForm").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const choices = collectPopupChoices();
-    const autoMovie = $("smartMovieConsent").checked;
-    applyPopupAndContinue(choices, autoMovie);
   });
 }
 
