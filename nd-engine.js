@@ -83,6 +83,7 @@ function createSampleCharacter() {
   makePart(new THREE.SphereGeometry(0.49, 32, 24), skinMat, root, [0, 2.2, 0], [0.53, 0.59, 0.48], "Head");
   makePart(new THREE.SphereGeometry(0.49, 24, 18), hairMat, root, [0, 2.48, -0.04], [1.06, 0.55, 1.02], "Hair");
 
+  const eyes = [];
   for (const side of [-1, 1]) {
     const eye = makePart(new THREE.SphereGeometry(0.065, 16, 12), eyeMat, root, [side * 0.19, 2.23, 0.435], [1, 1.15, 0.5], "Eye");
     eyes.push(eye);
@@ -95,7 +96,6 @@ function createSampleCharacter() {
 
   const arms = {};
   const legs = {};
-  const eyes = [];
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
     arm.position.set(side * 0.49, 1.52, 0);
