@@ -21,7 +21,7 @@ document.addEventListener("visibilitychange", () => {
 function updatePlanButton() {
   const button = $("createPlanBtn");
   if (!button) return;
-  button.disabled = !state.servicesReady || state.isGenerating;
+  button.disabled = !state.servicesReady || !$("planConsent").checked || state.isGenerating;
 }
 
 function status(node, message, kind = "") {
@@ -219,6 +219,10 @@ function renderPlan(plan) {
 
 async function createStoryPlan() {
   const prompt = $("moviePrompt").value.trim();
+  if (!$("planConsent").checked) {
+    status($("planStatus"), "AI සේවා quota භාවිතයට ගිණුමේ හිමිකරුගේ/දෙමාපියන්ගේ අවසරය තහවුරු කරන්න.", "error");
+    return;
+  }
   if (!prompt) {
     status($("planStatus"), "පළමුව චිත්‍රපට අදහස ලියන්න.", "error");
     return;
@@ -786,6 +790,7 @@ window.addEventListener("message", (event) => {
 });
 
 function bindEvents() {
+  $("planConsent").addEventListener("change", updatePlanButton);
   $("createPlanBtn").addEventListener("click", createStoryPlan);
   $("generateMovieBtn").addEventListener("click", generateMovie);
   $("newMovieBtn").addEventListener("click", resetStudio);
