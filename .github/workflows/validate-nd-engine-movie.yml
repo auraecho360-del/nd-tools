@@ -1,0 +1,59 @@
+name: Validate ND ENGINE Movie Studio
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "nd-engine.html"
+      - "nd-engine-movie.css"
+      - "nd-engine-movie.js"
+      - "nd-ai/worker/src/index.js"
+      - "nd-ai/worker/src/movie-studio.js"
+      - ".github/workflows/validate-nd-engine-movie.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-movie-studio:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: |
+          cp nd-engine-movie.js /tmp/nd-engine-movie.mjs
+          cp nd-ai/worker/src/index.js /tmp/nd-ai-worker.mjs
+          cp nd-ai/worker/src/movie-studio.js /tmp/movie-studio.mjs
+          node --check /tmp/nd-engine-movie.mjs
+          node --check /tmp/nd-ai-worker.mjs
+          node --check /tmp/movie-studio.mjs
+      - name: Verify ND ENGINE page and movie workflow connections
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, existsSync } from "node:fs";
+          const page = readFileSync("nd-engine.html", "utf8");
+          const home = readFileSync("index.html", "utf8");
+          const client = readFileSync("nd-engine-movie.js", "utf8");
+          const worker = readFileSync("nd-ai/worker/src/index.js", "utf8");
+          const movie = readFileSync("nd-ai/worker/src/movie-studio.js", "utf8");
+          const sitemap = readFileSync("sitemap.xml", "utf8");
+          const checks = [
+            ["homepage ND ENGINE card", home.includes('href="nd-engine.html"') && home.includes("ND ENGINE")],
+            ["movie studio stylesheet", page.includes("nd-engine-movie.css") && existsSync("nd-engine-movie.css")],
+            ["movie studio script", page.includes("nd-engine-movie.js") && existsSync("nd-engine-movie.js")],
+            ["movie studio worker module", worker.includes('from "./movie-studio.js"') && existsSync("nd-ai/worker/src/movie-studio.js")],
+            ["story and shot planning route", movie.includes("/api/movie/plan")],
+            ["character voice route", movie.includes("/api/movie/voices") && movie.includes("/api/movie/tts")],
+            ["video generation route", movie.includes("/api/movie/clip") && movie.includes("xai/grok-imagine-video")],
+            ["ElevenLabs lip-sync routes", movie.includes("/api/movie/lipsync") && movie.includes("eleven_lipsync_v1")],
+            ["client movie assembly", client.includes("concat-list.txt") && client.includes("nd-engine-final.mp4")],
+            ["ND ENGINE sitemap entry", sitemap.includes("/nd-engine.html")]
+          ];
+          for (const [name, ok] of checks) console.log((ok ? "PASS " : "FAIL ") + name);
+          if (checks.some(([, ok]) => !ok)) process.exit(1);
+          NODE
