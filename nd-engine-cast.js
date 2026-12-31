@@ -145,6 +145,10 @@ export class NDActorStage {
     return results;
   }
 
+  getPrimaryId() {
+    return this.primaryId;
+  }
+
   hasActor(characterId) {
     return this.actors.has(actorIdFromFilename(characterId));
   }
