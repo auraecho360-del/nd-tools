@@ -1,3 +1,4 @@
+import { handleMovieStudioRequest } from "./movie-studio.js";
 // ND AI API deployment refresh: keep the public Worker routes synchronized with the web client.
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
@@ -8,7 +9,7 @@ function json(data, status = 200) {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, POST, OPTIONS",
-      "access-control-allow-headers": "Content-Type",
+      "access-control-allow-headers": "Content-Type, Authorization",
       "cache-control": "no-store"
     }
   });
@@ -144,7 +145,7 @@ export default {
         headers: {
           "access-control-allow-origin": "*",
           "access-control-allow-methods": "GET, POST, OPTIONS",
-          "access-control-allow-headers": "Content-Type",
+          "access-control-allow-headers": "Content-Type, Authorization",
           "access-control-max-age": "86400"
         }
       });
@@ -155,6 +156,10 @@ export default {
     // cause valid ND AI requests to fall through to HTTP 404.
     const route = (url.pathname.replace(/\/+$/, "") || "/").toLowerCase();
     const routeParts = route.split("/").filter(Boolean);
+    // ND ENGINE automated movie creation endpoints. API credentials remain server-side.
+    const movieStudioResponse = await handleMovieStudioRequest(request, env, route, url);
+    if (movieStudioResponse) return movieStudioResponse;
+
     // Meta WhatsApp Cloud API webhook verification handshake.
     if (route === "/webhook" && request.method === "GET") {
       const mode = url.searchParams.get("hub.mode");

@@ -1,160 +1,93 @@
 <!doctype html>
-<html lang="en">
+<html lang="si">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080d1b">
-  <meta name="description" content="ND ENGINE is a browser-based 3D character animation studio with audio-reactive lip sync, Sinhala speech preview, facial expressions, motion controls and video recording.">
+  <meta name="theme-color" content="#070b14">
+  <meta name="description" content="ND ENGINE — එක Prompt එකකින් කතාව, චරිත, සිංහල හඬ, Lip Sync සහ සම්පූර්ණ AI චිත්‍රපටයක් නිර්මාණය කරන්න.">
   <link rel="canonical" href="https://auraecho360-del.github.io/nd-tools/nd-engine.html">
-  <title>ND ENGINE — 3D Character & Animation Studio | ND TOOLS</title>
-  <link rel="stylesheet" href="./nd-engine.css">
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-      }
-    }
-  </script>
-  <script type="module" src="./nd-engine.js"></script>
+  <title>ND ENGINE — AI Movie Studio | ND TOOLS</title>
+  <link rel="stylesheet" href="./nd-engine-movie.css">
+  <script src="./nd-ai/supabase-config.js"></script>
+  <script type="module" src="./nd-engine-movie.js"></script>
 </head>
 <body>
-  <header class="engine-topbar">
-    <a class="brand" href="./index.html" aria-label="Back to ND TOOLS">
-      <span class="brand-mark">ND</span><span>ND TOOLS</span>
-    </a>
-    <a class="back-link" href="./index.html">← Back to Tools</a>
+  <header class="movie-topbar">
+    <a class="brand" href="./index.html"><span class="brand-mark">ND</span><span>ND TOOLS</span></a>
+    <a class="back-link" href="./index.html">← ND TOOLS වෙත</a>
   </header>
-  <main class="engine-shell">
-    <section class="engine-heading">
+
+  <main class="movie-shell">
+    <section class="hero">
       <div>
-        <p class="eyebrow">CREATIVE PRODUCTION SUITE</p>
+        <p class="eyebrow">AI FILM PRODUCTION STUDIO</p>
         <h1>ND <span>ENGINE</span></h1>
-        <p class="heading-copy">Build a character scene, sync speech to a 3D face, direct motion and record your animation.</p>
+        <p class="hero-copy">ඔයාගේ එක අදහසකින් කතාව, චරිත, සිංහල දෙබස්, හඬ, Lip Sync සහ සම්පූර්ණ ඇනිමේෂන් චිත්‍රපටයක් නිර්මාණය කරන්න.</p>
       </div>
-      <div class="engine-version"><span class="live-dot"></span> BROWSER 3D STUDIO</div>
+      <div class="service-pill"><span class="live-dot"></span><span id="serviceStatus">AI සේවා පරීක්ෂා කරමින්…</span><a id="signInLink" href="./nd-ai/index.html" hidden>ND AI ගිණුමට පිවිසෙන්න</a></div>
     </section>
-    <section class="engine-layout" aria-label="ND ENGINE workspace">
-      <div class="stage-column">
-        <div class="stage-card">
-          <div class="stage-toolbar">
-            <div><span class="stage-kicker">LIVE VIEWPORT</span><strong id="stageModelName">ND ENGINE Character</strong></div>
-            <span class="stage-status" id="engineStatus" role="status" aria-live="polite">Starting 3D engine…</span>
-          </div>
-          <div id="engineViewport" class="engine-viewport">
-            <div class="viewport-loading" id="viewportLoading">
-              <span class="loader-orbit"></span><strong>Preparing 3D scene</strong><small>Loading the real-time character stage</small>
-            </div>
-            <div class="viewport-error" id="viewportError" hidden></div>
-          </div>
-          <div class="stage-controls">
-            <button class="control-button" id="resetCamera" type="button">Reset view</button>
-            <button class="control-button" id="toggleMotion" type="button">Pause motion</button>
-            <button class="control-button" id="fullscreenStage" type="button">Fullscreen</button>
-          </div>
-        </div>
-        <div class="timeline-card">
-          <div class="panel-heading">
-            <div><span class="stage-kicker">ANIMATION</span><h2>Motion timeline</h2></div>
-            <span class="muted-label" id="motionLabel">Idle</span>
-          </div>
-          <div class="timeline-track"><span id="timelineProgress"></span></div>
-          <div class="timeline-bottom"><span>LIVE PREVIEW</span><span id="timelineClock">00:00</span></div>
-          <div class="motion-presets" role="group" aria-label="Motion presets">
-            <button type="button" class="motion-chip active" data-motion="idle">Idle</button>
-            <button type="button" class="motion-chip" data-motion="walk">Walk</button>
-            <button type="button" class="motion-chip" data-motion="wave">Wave</button>
-            <button type="button" class="motion-chip" data-motion="dance">Dance</button>
-          </div>
-        </div>
-        <div class="record-card">
-          <div>
-            <span class="stage-kicker">FINAL OUTPUT</span><h2>Record your scene</h2>
-            <p>Capture the 3D viewport as a WebM video. Imported dialogue audio is included when supported.</p>
-          </div>
-          <div class="record-actions">
-            <button class="primary-button" id="startRecording" type="button">● Start recording</button>
-            <button class="control-button" id="stopRecording" type="button" disabled>Stop</button>
-          </div>
-          <p class="record-status" id="recordStatus" role="status" aria-live="polite">Ready to record.</p>
-          <a id="downloadRecording" class="download-link" hidden download="nd-engine-animation.webm">Download recorded video</a>
-        </div>
+
+    <section class="panel prompt-panel">
+      <div class="panel-title">
+        <div><p class="step-label">01 / ඔබේ අදහස</p><h2>ඔබට අවශ්‍ය චිත්‍රපටය විස්තර කරන්න</h2></div>
+        <span class="panel-icon">✦</span>
       </div>
-      <aside class="control-column">
-        <section class="control-panel">
-          <div class="panel-heading">
-            <div><span class="stage-kicker">01 / CHARACTER</span><h2>3D character</h2></div><span class="panel-icon">◇</span>
-          </div>
-          <p class="panel-copy">Start with the built-in character or load your own rigged model.</p>
-          <label class="file-drop" for="modelFile">
-            <span class="upload-symbol">＋</span><strong>Import 3D character</strong><small>Choose a .GLB or .GLTF model</small>
-            <input id="modelFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
-          </label>
-          <p class="hint-text">A self-contained .GLB file is recommended. For face animation, use a model with mouth / viseme morph targets or a jaw bone.</p>
-          <div class="inline-row">
-            <button class="secondary-button" id="useSampleCharacter" type="button">Use sample character</button>
-            <span id="modelInfo" class="micro-status">Built-in character loaded</span>
-          </div>
-          <label class="field-label" for="animationClip">Model animation clip</label>
-          <select id="animationClip" class="engine-select">
-            <option value="idle">Procedural idle</option><option value="walk">Procedural walk</option><option value="wave">Procedural wave</option><option value="dance">Procedural dance</option>
-          </select>
-        </section>
-        <section class="control-panel">
-          <div class="panel-heading">
-            <div><span class="stage-kicker">02 / VOICE</span><h2>Dialogue & lip sync</h2></div><span class="panel-icon">♫</span>
-          </div>
-          <label class="field-label" for="dialogueText">Sinhala dialogue</label>
-          <textarea id="dialogueText" rows="4" maxlength="1200" placeholder="මෙතැන සිංහල දෙබස ලියන්න…">මගේ නම සෙයිරාන්. මේ ලෝකය ආරක්ෂා කිරීම මගේ වගකීමයි.</textarea>
-          <div class="voice-row">
-            <label class="field-label" for="voiceSelect">Available Sinhala voice</label>
-            <select id="voiceSelect" class="engine-select"><option value="">Checking device voices…</option></select>
-          </div>
-          <div class="button-row">
-            <button class="primary-button" id="speakSinhala" type="button">▶ Speak Sinhala</button>
-            <button class="secondary-button" id="stopSpeech" type="button">Stop voice</button>
-          </div>
-          <p id="voiceStatus" class="hint-text" role="status" aria-live="polite">Sinhala voice availability depends on the browser and device.</p>
-          <div class="divider-line"></div>
-          <label class="field-label" for="audioFile">Or import recorded dialogue audio</label>
-          <input id="audioFile" class="file-input" type="file" accept="audio/*">
-          <audio id="dialogueAudio" controls preload="metadata" hidden></audio>
-          <div class="button-row">
-            <button class="secondary-button" id="removeAudio" type="button" disabled>Remove audio</button>
-            <span class="micro-status" id="audioStatus">No audio loaded</span>
-          </div>
-          <p class="hint-text">Audio-reactive lip sync follows dialogue volume and drives compatible mouth morph targets or a jaw bone. This is an audio-based approximation, not phoneme-perfect Sinhala viseme recognition.</p>
-        </section>
-        <section class="control-panel">
-          <div class="panel-heading">
-            <div><span class="stage-kicker">03 / PERFORMANCE</span><h2>Face & expression</h2></div><span class="panel-icon">✧</span>
-          </div>
-          <div class="expression-grid">
-            <button class="expression-button active" data-expression="neutral" type="button"><span>😐</span>Neutral</button>
-            <button class="expression-button" data-expression="happy" type="button"><span>😊</span>Happy</button>
-            <button class="expression-button" data-expression="sad" type="button"><span>😔</span>Sad</button>
-            <button class="expression-button" data-expression="angry" type="button"><span>😠</span>Angry</button>
-            <button class="expression-button" data-expression="surprised" type="button"><span>😮</span>Surprised</button>
-          </div>
-          <label class="field-label" for="expressionStrength">Expression strength <output id="expressionValue">70%</output></label>
-          <input id="expressionStrength" class="engine-range" type="range" min="0" max="100" value="70">
-          <p class="hint-text">Expressions are applied when the imported model contains compatible facial morph targets. The sample character uses its own simple facial controls.</p>
-        </section>
-        <section class="control-panel compact-panel">
-          <div class="panel-heading"><div><span class="stage-kicker">04 / SCENE</span><h2>Stage settings</h2></div></div>
-          <label class="field-label" for="backgroundSelect">Environment</label>
-          <select id="backgroundSelect" class="engine-select">
-            <option value="night">Midnight blue</option><option value="sunset">Sunset glow</option><option value="studio">Dark studio</option>
-          </select>
-          <label class="check-row"><input id="showGrid" type="checkbox" checked> Show floor grid</label>
-        </section>
-      </aside>
+      <textarea id="moviePrompt" rows="6" maxlength="5000" placeholder="ඔබේ චිත්‍රපටයේ කතාව මෙහි ලියන්න…">සෙයිරාන් නම් සුදු හිසකෙස් සහ නිල් ඇස් ඇති තරුණ සටන්කරුවෙක්, මීරා නම් නිර්භීත තරුණිය සහ වෝර්ක්ස් නම් අඳුරු බලයක් ඇති සතුරා සමඟ මුහුණ දෙන අද්භූත 3D ඇනිමේෂන් ෆැන්ටසි චිත්‍රපටයක් නිර්මාණය කරන්න. චරිත තුනේම පෙනුම සියලු දර්ශනවල එකම ලෙස තබන්න. සෑම දෙබසක්ම සිංහලෙන් විය යුතුයි.</textarea>
+      <div class="prompt-options">
+        <label class="field"><span>චිත්‍රපට කාලය</span><select id="durationSelect"><option value="60" selected>විනාඩි 1 · පරීක්ෂණය</option><option value="180">විනාඩි 3</option><option value="300">විනාඩි 5</option><option value="600">විනාඩි 10</option></select></label>
+        <label class="field"><span>තිර ආකෘතිය</span><select id="aspectSelect"><option value="16:9" selected>16:9 සිනමාත්මක</option><option value="9:16">9:16 සිරස්</option><option value="1:1">1:1 චතුරස්‍ර</option></select></label>
+        <label class="field"><span>වීඩියෝ තත්ත්වය</span><select id="resolutionSelect"><option value="480p" selected>480p · අඩු වියදම</option><option value="720p">720p HD</option></select></label>
+      </div>
+      <label class="consent-row"><input id="planConsent" type="checkbox"><span>කතාව සැලසුම් කිරීමේදීත් AI සේවා භාවිතය හෝ credits වැය විය හැකි බව මට වැටහේ. ගිණුමේ හිමිකරුගේ/දෙමාපියන්ගේ අවසරය ඇත.</span></label>
+      <div class="action-row">
+        <button class="primary-button" id="createPlanBtn" type="button" disabled>✦ කතාව සහ චරිත සකස් කරන්න</button>
+        <span class="small-note">පළමුව වීඩියෝ නිර්මාණය නොකර කතාව සහ දර්ශන සැලැස්ම පෙන්වයි.</span>
+      </div>
+      <p id="planStatus" class="status-line" role="status" aria-live="polite"></p>
     </section>
-    <section class="engine-notice">
-      <strong>What this first version does</strong>
-      <p>ND ENGINE provides a real-time 3D stage, GLB/GLTF character loading, basic procedural motion, expression controls, Sinhala speech preview where the device has a Sinhala voice, audio-reactive mouth movement and WebM recording. Full text-to-3D generation, neural Sinhala voice generation and phoneme-accurate lip sync need separate AI services and specially rigged character assets; they are not falsely presented as enabled here.</p>
+
+    <section id="planPanel" class="panel plan-panel" hidden>
+      <div class="panel-title">
+        <div><p class="step-label">02 / කතාව සහ චරිත</p><h2 id="movieTitle">චිත්‍රපට සැලැස්ම</h2></div>
+        <span id="shotCount" class="count-pill"></span>
+      </div>
+      <p id="movieLogline" class="logline"></p>
+      <div class="section-subtitle"><h3>චරිත සහ හඬ</h3><span>එක් එක් චරිතයට වෙනස් හඬක් තෝරන්න</span></div>
+      <div id="characterGrid" class="character-grid"></div>
+      <div class="section-subtitle shots-heading"><h3>දර්ශන සහ සිංහල දෙබස්</h3><span>එක් shot එකක කතා කරන්නේ එක් චරිතයක් පමණි.</span></div>
+      <div id="shotList" class="shot-list"></div>
+      <div class="estimate-box">
+        <strong>ආසන්න API පිරිවැය</strong>
+        <p id="costEstimate">කාලය සහ දර්ශන ගණන අනුව ඇස්තමේන්තුව පෙන්වයි.</p>
+        <small>වීඩියෝ, හඬ, රූප සහ Lip Sync සඳහා ගාස්තු අදාළ විය හැකියි. සැබෑ මුදල ගිණුමේ සැලැස්ම සහ භාවිතය අනුව වෙනස් වේ.</small>
+      </div>
+      <label class="consent-row"><input id="paidConsent" type="checkbox"><span>ගෙවීම් ඇති AI සේවා භාවිත විය හැකි බව මට වැටහේ. ඉදිරියට යාමට පෙර ගිණුමේ හිමිකරුගේ/දෙමාපියන්ගේ අවසරය ඇත.</span></label>
+      <button class="primary-button movie-generate-btn" id="generateMovieBtn" type="button" disabled>🎬 සම්පූර්ණ චිත්‍රපටය නිර්මාණය කරන්න</button>
+      <p id="generationStatus" class="status-line" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="progressPanel" class="panel progress-panel" hidden>
+      <div class="panel-title"><div><p class="step-label">03 / නිර්මාණය වෙමින් පවතී</p><h2>ND ENGINE Production</h2></div><span class="working-spinner"></span></div>
+      <div class="progress-track"><span id="progressBar"></span></div>
+      <div class="progress-meta"><span id="progressLabel">සූදානම් වෙමින්…</span><strong id="progressPercent">0%</strong></div>
+      <div id="progressLog" class="progress-log" aria-live="polite"></div>
+    </section>
+
+    <section id="outputPanel" class="panel output-panel" hidden>
+      <div class="panel-title"><div><p class="step-label">04 / අවසාන ප්‍රතිඵලය</p><h2>ඔබේ චිත්‍රපටය සූදානම්</h2></div><span class="success-mark">✓</span></div>
+      <video id="finalVideo" controls playsinline></video>
+      <div class="output-actions">
+        <a id="downloadFinal" class="primary-button download-button" download="ND-ENGINE-Movie.mp4">⬇ සම්පූර්ණ වීඩියෝව බාගන්න</a>
+        <button class="secondary-button" id="newMovieBtn" type="button">අලුත් චිත්‍රපටයක්</button>
+      </div>
+    </section>
+
+    <section class="workflow-note">
+      <strong>ND ENGINE එකේ ස්වයංක්‍රීය ක්‍රියාවලිය</strong>
+      <p>කතාව සහ පිටපත → ස්ථිර චරිත රූප → shot-by-shot වීඩියෝ → එක් එක් චරිතයට වෙන් කළ සිංහල හඬ → කතා කරන චරිතයට Lip Sync → සියලු දර්ශන එක් අවසන් වීඩියෝවකට.</p>
+      <small>වීඩියෝ ආකෘතිවල සීමා නිසා චිත්‍රපටය කෙටි දර්ශන ලෙස නිර්මාණය කර අවසානයේ එකතු කරයි. සෑම දර්ශනයකම චරිත පෙනුම එකසේ තබා ගැනීමට reference images භාවිත කරයි.</small>
     </section>
   </main>
-  <footer class="engine-footer">ND ENGINE · Part of ND TOOLS · One Platform. Endless Possibilities.</footer>
+  <footer class="movie-footer">ND ENGINE · K.A Nethuja Dinsanda · ND TOOLS</footer>
 </body>
 </html>
