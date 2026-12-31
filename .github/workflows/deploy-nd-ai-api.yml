@@ -100,15 +100,24 @@ jobs:
           fi
 
           echo "Checking ND ENGINE authenticated-route CORS preflight..."
-          PREFLIGHT_STATUS="$(curl -sS -D /tmp/nd-ai-cors-headers.txt -o /dev/null -w "%{http_code}" \\
-            -X OPTIONS "$WORKER_URL/api/movie/plan" \\
-            -H "Origin: https://auraecho360-del.github.io" \\
-            -H "Access-Control-Request-Method: POST" \\
+          PREFLIGHT_STATUS="$(curl -sS -D /tmp/nd-ai-cors-headers.txt -o /dev/null -w "%{http_code}" \
+            -X OPTIONS "$WORKER_URL/api/movie/plan" \
+            -H "Origin: https://auraecho360-del.github.io" \
+            -H "Access-Control-Request-Method: POST" \
             -H "Access-Control-Request-Headers: authorization,content-type")"
           echo "OPTIONS /api/movie/plan -> HTTP $PREFLIGHT_STATUS"
           if [ "$PREFLIGHT_STATUS" != "204" ] || ! grep -Eqi "^access-control-allow-headers:.*authorization" /tmp/nd-ai-cors-headers.txt; then
             echo "ND ENGINE CORS preflight did not allow the Authorization header."
             cat /tmp/nd-ai-cors-headers.txt
+            exit 1
+          fi
+
+          echo "Checking ND ENGINE movie status route..."
+          MOVIE_STATUS="$(curl -sS -o /tmp/nd-engine-status.json -w "%{http_code}" "$WORKER_URL/api/movie/status")"
+          echo "GET /api/movie/status -> HTTP $MOVIE_STATUS"
+          cat /tmp/nd-engine-status.json
+          if [ "$MOVIE_STATUS" != "200" ] || ! grep -q '"service"[[:space:]]*:[[:space:]]*"ND ENGINE Movie Studio"' /tmp/nd-engine-status.json; then
+            echo "ND ENGINE movie status route is not available."
             exit 1
           fi
 
